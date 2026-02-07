@@ -1,0 +1,200 @@
+---
+name: git-interactive-rebase
+description: Interactive rebase workflow using VS Code as editor, allowing AI to see and help edit the rebase-todo file. Use for squashing, reordering, editing commits, or fixing post-rebase issues where changes were missed.
+---
+
+# Interactive Rebase (VS Code)
+
+## Prerequisites
+
+Ensure VS Code is the configured git editor:
+
+```
+git var GIT_EDITOR
+```
+
+Expected output contains: `code --wait`.
+
+## Rebase Plan (Workspace Root)
+
+Always create or update a rebase plan in the **workspace root** (not the repository root):
+
+- Plan file: `REBASE-PLAN.md`
+- Template file: `assets/REBASE-PLAN.template.md`
+
+Template lives under `assets/`. Copy it into the workspace root if missing.
+
+**Rules**
+
+- Use file reads to understand plan + relevant files.
+- Avoid shell actions to edit files; use editor-based edits.
+- Log each conflict + resolution (file, markers/context, decision, rationale).
+- Use the plan to track intended “pull-through” changes from earlier conflicts so they aren’t dropped later.
+- Keep the plan updated continuously.
+
+## Workflow
+
+### 1) Backup branches (before anything else)
+
+```
+git branch backup/<wip-branch>-pre-rebase
+```
+
+Then create a descriptive backup for the rebase session:
+
+```
+git branch backup/<descriptive-name>
+```
+
+### 1a) Worktrees for base/target
+
+Purpose: stable refs for context + validation without stashing.
+
+Guidelines:
+
+- Keep rebase-in-progress in main working directory.
+- Use separate worktrees for base and target branches.
+- Compare context above/below conflicts using worktrees.
+- No refactors; conflict resolution only.
+
+Example commands (run only after user approval):
+
+```
+git worktree add ../wt-base <base-branch>
+git worktree add ../wt-target <target-branch>
+```
+
+### 2) Start interactive rebase
+
+```
+git rebase -i HEAD~N
+```
+
+Where N is the number of commits to include. VS Code opens the rebase-todo file.
+
+### 3) Edit rebase-todo
+
+- Reorder lines, change commands, confirm intent.
+
+### 4) Execute
+
+Save and close the rebase-todo file to run the plan.
+
+## Rebase-todo Commands
+
+| Command  | Effect                               |
+| -------- | ------------------------------------ |
+| `pick`   | Use commit as-is                     |
+| `reword` | Use commit, edit message             |
+| `edit`   | Stop for amending                    |
+| `squash` | Meld into previous, combine messages |
+| `fixup`  | Meld into previous, discard message  |
+| `drop`   | Remove commit                        |
+
+## Failure Handling
+
+When a rebase fails or conflicts:
+
+1. Analyze the error and current state.
+2. Update `REBASE-PLAN.md` with conflict details and proposed resolution.
+3. Formulate a recovery plan.
+4. Present the plan to the user and wait for confirmation before executing any commands.
+
+### Conflict Resolution Principles
+
+- Read both target (current) and base (rebased-onto) versions around the conflict.
+- Look above/below to preserve context; resolve without refactoring.
+- Focus on conflict resolution over unrelated fixes.
+- Avoid taking an entire file from one side unless extremely confident.
+- Compare functionality from both commits to ensure nothing is lost.
+- Verify intended “pull-through” changes (from earlier conflict resolutions) are still present after later conflicts.
+- Record decisions in `REBASE-PLAN.md` (rationale + follow-ups).
+- Prefer base/target worktrees for comparison + validation.
+- Use worktrees to check whether the original commit already had failing tests before your resolutions.
+- Use git CLI to detect conflicts (e.g., `git status`, `git diff --name-only --diff-filter=U`), not grep for conflict markers.
+- Do not rely solely on conflict markers; validate intent, logic, behavior.
+- Run relevant test suites after resolving merge conflicts; record results in `REBASE-PLAN.md`.
+
+Never execute recovery commands without user approval.
+
+### Recovery Commands
+
+```
+git rebase --abort      # Cancel in-progress rebase
+git reflog              # Find pre-rebase state
+git reset --hard backup/<name>  # Restore from backup branch
+```
+
+---
+
+## Fixing Missed Changes After Rebase
+
+When a rebase completes but changes belong in earlier commits:
+
+### 1. Create Backup Branch
+
+```
+git branch backup/<descriptive-name>-pre-fixup
+```
+
+### 2) Identify target commits
+
+```
+git log --oneline -20
+```
+
+Map each changed file to the commit it belongs in.
+
+### 3) Create fixup commits
+
+For each file, stage and create a fixup commit:
+
+```
+git add path/to/file
+git commit -m "fixup! <target commit message or hash>"
+```
+
+### 4) Interactive rebase
+
+Choose approach based on situation:
+
+#### Option A: Autosquash
+
+Use when fixup messages are properly formatted and no manual reorder is needed:
+
+```
+git rebase -i --autosquash HEAD~N
+```
+
+Git will reorder fixups below targets and mark `fixup`.
+
+#### Option B: Manual with VS Code
+
+Use when manual reordering or complex edits are required:
+
+```
+git rebase -i HEAD~N
+```
+
+For fixups, move fixup lines directly below their target `pick` line and change `pick` to `fixup`.
+
+### 5) Verify
+
+```
+git log --oneline -10
+```
+
+Confirm fixups are squashed into targets.
+
+---
+
+## Pre-Push Validation (Required)
+
+Before pushing or changing origin, validate each logged resolution in `REBASE-PLAN.md`:
+
+1. Review every logged conflict resolution.
+2. Validate against base/target worktree context + current file state.
+3. Confirm intent/behavior (not just clean merge).
+4. If incorrect, create an **autofixup** commit and rebase again **before** updating origin.
+
+Track validations and outcomes in the plan.
