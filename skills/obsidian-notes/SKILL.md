@@ -41,8 +41,8 @@ File naming: `YYYYMMDD.md` (e.g., `20260207.md`)
 **Always append to the end of the file.**
 
 ```markdown
-## AI Session Summary - HH:MM
-**Topic:** Brief topic description
+## AI Session Summary - Brief topic description
+**HH:MM**
 - What was accomplished
 - Key decisions made
 - Open items or next steps
