@@ -1,0 +1,33 @@
+@startuml
+skinparam backgroundColor #FEFEFE
+skinparam defaultFontName "Segoe UI"
+skinparam shadowing false
+skinparam roundCorner 8
+
+skinparam rectangle {
+  BackgroundColor #E3F2FD
+  BorderColor #1565C0
+  FontColor #0D47A1
+}
+
+title Test Architecture Diagram
+
+package "Frontend" <<UI>> #F3E5F5 {
+  [React App] as react
+  [Admin Panel] as admin
+}
+
+package "Backend" <<API>> #E8F5E9 {
+  [REST API] as api
+  [Auth Service] as auth
+}
+
+database "PostgreSQL" as db #FFF9C4
+
+react -[#1565C0,bold]-> api : HTTP/JSON
+admin -[#1565C0,bold]-> api : HTTP/JSON
+api -[#455A64]-> auth : validate token
+api -[#455A64]-> db : queries
+
+note right of auth : OAuth2 + JWT
+@enduml
