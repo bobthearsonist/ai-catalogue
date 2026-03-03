@@ -1,0 +1,15 @@
+#!/bin/bash
+# win-gsudo-encoded: Run elevated PowerShell command via EncodedCommand
+# Usage: win-gsudo-encoded 'Your-PowerShell-Command'
+
+set -e
+
+if [ -z "$1" ]; then
+  echo "Usage: win-gsudo-encoded 'PowerShell-Command'" >&2
+  echo "Example: win-gsudo-encoded 'Restart-Service W3SVC'" >&2
+  exit 1
+fi
+
+cmd="$1"
+encoded=$(echo -n "$cmd" | iconv -t UTF-16LE | base64 -w0)
+gsudo powershell -EncodedCommand "$encoded"

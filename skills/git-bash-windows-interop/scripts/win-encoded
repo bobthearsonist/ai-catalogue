@@ -1,0 +1,15 @@
+#!/bin/bash
+# win-encoded: Run PowerShell command via EncodedCommand to avoid escaping issues
+# Usage: win-encoded 'Your-PowerShell-Command'
+
+set -e
+
+if [ -z "$1" ]; then
+  echo "Usage: win-encoded 'PowerShell-Command'" >&2
+  echo "Example: win-encoded 'Get-Service | Where-Object {\$_.Status -eq \"Running\"}'" >&2
+  exit 1
+fi
+
+cmd="$1"
+encoded=$(echo -n "$cmd" | iconv -t UTF-16LE | base64 -w0)
+powershell -EncodedCommand "$encoded"
