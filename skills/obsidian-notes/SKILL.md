@@ -2,26 +2,32 @@
 name: obsidian-notes
 description: >-
   Save session summaries and notes to an Obsidian vault. Use when saving a session
-  summary, appending to daily notes, creating Obsidian notes, or writing to the
-  configured daily notes. AUTO-TRIGGER: When all items in the
-  session's todo list are marked completed. Also triggered at end of sessions when
-  the user wants to capture work done. Triggers on: "obsidian", "daily note",
-  "session summary", "save notes", "save to obsidian",
-  "end of session", todo-list-complete.
+  summary, appending to daily notes, creating Obsidian notes, writing to the
+  configured daily notes, running Dataview queries, or reading
+  vault content. AUTO-TRIGGER: When all items in the session's todo list are marked
+  completed. Also triggered at end of sessions when the user wants to capture work
+  done. Triggers on: "obsidian", "daily note", "Work Log",
+  "session summary", "save notes", "save to obsidian", "end of session",
+  "dataview", "vault query", todo-list-complete.
 ---
 
 # Obsidian Notes
 
-Save session summaries and notes to an Obsidian vault.
+Interact with Obsidian vaults using the **Obsidian CLI** (`obsidian`).
 
-## Capabilities
+## Obsidian CLI
 
-- Append session summaries to personal or work daily notes
-- Read from `~/ai/local.yaml` for machine-specific vault paths
+The CLI controls the running Obsidian app from the terminal. **Prefer the CLI over direct file system operations** — it respects vault settings, updates internal caches, and handles link resolution.
+
+- Obsidian must be running (first command launches it if not)
+- Run `obsidian help` for all commands, `obsidian help <command>` for details
+- Use `vault=<name>` as the first parameter to target a specific vault
+- Multiline content: use `\n` for newline
+- Fallback to direct file system operations only if the CLI is unavailable
 
 ## Configuration
 
-Vault paths are stored in `~/ai/local.yaml` (per-machine, gitignored):
+Folder names are stored in `~/ai/local.yaml` (per-machine, gitignored):
 
 ```yaml
 obsidian:
@@ -30,15 +36,32 @@ obsidian:
   work_daily_folder: Work/Daily
 ```
 
-**Always read `local.yaml` first** to resolve the vault path. Never hardcode paths.
+Read `local.yaml` to resolve folder names when constructing `path=` arguments.
 
-## Daily Note Format
+## Dataview Queries
 
-File naming: `YYYYMMDD.md` (e.g., `20260207.md`)
+Dataview queries are not built into the CLI — use `obsidian eval` with the Dataview JS API. Async calls must be wrapped in an IIFE.
 
-## Session Summary Format
+```bash
+# DQL query (LIST, TABLE, TASK) — returns rendered markdown
+obsidian eval code="(async()=>{const dv=app.plugins.plugins.dataview.api;const r=await dv.queryMarkdown('LIST FROM \"folder\" SORT file.name DESC LIMIT 10');return r.value})()"
 
-**Always append to the end of the file.**
+# JS API — page count, filtering, etc.
+obsidian eval code="app.plugins.plugins.dataview.api.pages().length + ' pages'"
+
+# Check if Dataview is loaded
+obsidian eval code="app.plugins.plugins.dataview ? 'loaded' : 'not found'"
+```
+
+- Folder paths in DQL use escaped quotes: `'LIST FROM \"folder/subfolder\"'`
+- `dv.queryMarkdown()` returns `{successful, value}` — use `.value`
+- `dv.pages()` returns a DataArray with `.filter()`, `.map()`, `.sort()`
+
+## Session Summary Workflow (auto-trigger)
+
+Daily note naming: `YYYYMMDD.md` (e.g., `20260303.md`)
+
+### Summary format
 
 ```markdown
 ## AI Session Summary - Brief topic description
@@ -48,13 +71,14 @@ File naming: `YYYYMMDD.md` (e.g., `20260207.md`)
 - Open items or next steps
 ```
 
-Keep summaries concise -- 3-6 bullet points. Use task syntax (`- [ ]`) for open items so they show up in Obsidian task queries.
+Keep summaries concise — 3-6 bullet points. Use `- [ ]` for open items.
 
-## Workflow
+### Steps
 
-1. **Read** `~/ai/local.yaml` to get `obsidian.vault_path` and folder names
-2. **Ask** the user using the `ask_questions` tool: personal or work?
-3. **Resolve** the full path: `{vault_path}/{folder}/{YYYYMMDD}.md`
-4. **Check** if today's note exists
-5. **If exists**: Read it, append the summary to the end of the file
-6. **If not exists**: Do not create a new file. Inform the user that today's daily note doesn't exist yet.
+1. **Read** `~/ai/local.yaml` to get folder names
+2. **Ask** the user (via `ask_questions` tool): personal or work?
+3. **Append** the summary:
+   ```bash
+   obsidian append path="{folder}/{YYYYMMDD}.md" content="## AI Session Summary - topic\n**HH:MM**\n- bullet points"
+   ```
+4. **If file doesn't exist**: Run `obsidian daily` first (creates note from template), then append.
