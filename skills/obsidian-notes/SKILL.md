@@ -76,9 +76,10 @@ Keep summaries concise — 3-6 bullet points. Use `- [ ]` for open items.
 ### Steps
 
 1. **Read** `~/ai/local.yaml` to get folder names
-2. **Ask** the user (via `ask_questions` tool): personal or work?
-3. **Append** the summary:
+2. **Get the current local time** from the terminal — the AI context only provides the date, not the time. Never guess.
+3. **Ask** the user (via `ask_questions` tool): personal or work?
+4. **Append** the summary:
    ```bash
    obsidian append path="{folder}/{YYYYMMDD}.md" content="## AI Session Summary - topic\n**HH:MM**\n- bullet points"
    ```
-4. **If file doesn't exist**: Run `obsidian daily` first (creates note from template), then append.
+5. **If file doesn't exist**: Run `obsidian daily` first (creates note from template), then append.
