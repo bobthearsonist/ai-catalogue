@@ -127,24 +127,10 @@ Need both bash AND PowerShell variables?
 ### PowerShell - Simple Commands
 
 ```bash
-# Single quotes prevent bash interpretation
+# Single quotes prevent bash interpretation (see Variable Handling for why)
 powershell -Command 'Get-Service W3SVC'
 powershell -Command 'Get-Process | Where-Object {$_.CPU -gt 10}'
 powershell -Command 'Write-Host "Hello World"'
-```
-
-### PowerShell - With Variables
-
-```bash
-# WRONG - bash expands $_ and $service before PowerShell sees them
-powershell -Command "Get-Service $service | Where-Object {$_.Status -eq 'Running'}"
-
-# RIGHT - single quotes preserve PowerShell variables
-powershell -Command 'Get-Service W3SVC | Where-Object {$_.Status -eq "Running"}'
-
-# RIGHT - pass bash variable safely via argument
-service="W3SVC"
-powershell -Command "Get-Service '$service'"
 ```
 
 ### PowerShell - File Execution
@@ -158,24 +144,6 @@ powershell -File "$(cygpath -w "$HOME/My Scripts/run.ps1")"
 
 # With parameters
 powershell -File /c/scripts/deploy.ps1 -Environment prod -Verbose
-```
-
-### PowerShell - EncodedCommand (Complex Cases)
-
-For complex scripts with special characters, use Base64 encoding:
-
-```bash
-# Build and run encoded command
-cmd='Get-Service | Where-Object {$_.Status -eq "Running"} | Select-Object -First 5'
-encoded=$(echo -n "$cmd" | iconv -t UTF-16LE | base64 -w0)
-powershell -EncodedCommand "$encoded"
-```
-
-Or use the helper script:
-
-```bash
-bash "$HOME/.claude/skills/git-bash-windows-interop/scripts/win-encoded" \
-  'Get-Service | Where-Object {$_.Status -eq "Running"}'
 ```
 
 ### Elevated Commands (gsudo)
@@ -240,9 +208,6 @@ cmd //c "echo %USERNAME%"
 ## Anti-Patterns (Don't Do These)
 
 ```bash
-# WRONG: Double quotes let bash expand $_ 
-powershell -Command "Get-Process | Where-Object {$_.CPU -gt 10}"
-
 # WRONG: Nested quotes without escaping
 powershell -Command "Write-Host 'Hello' | Out-File 'C:\log.txt'"
 
@@ -254,6 +219,8 @@ powershell -Command "Write-Host `"Hello`""
 
 # WRONG: Complex script blocks through multiple shells
 gsudo powershell -Command 'Start-Job { Get-Content $using:file }'
+
+# See "Variable Handling" section for $-expansion anti-patterns
 ```
 
 ## Path Handling
