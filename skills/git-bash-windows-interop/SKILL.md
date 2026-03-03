@@ -32,6 +32,96 @@ When Git Bash is the default shell, running PowerShell/cmd/gsudo requires carefu
 4. **Convert paths when needed** - `cygpath -w` converts to Windows format
 5. **Never nest more than 2 shells** - Escaping becomes unmaintainable
 
+## Variable Handling (Critical!)
+
+The `$` character is the #1 source of cross-shell failures. Bash and PowerShell both use `$` for variables, so you must control which shell interprets them.
+
+### The Problem
+
+```bash
+# Bash sees $_ and $env and expands them BEFORE PowerShell runs
+# Since they're undefined in bash, they become empty strings
+powershell -Command "Get-Process | Where-Object {$_.CPU -gt 10}"
+# PowerShell receives: Get-Process | Where-Object {.CPU -gt 10}  ← BROKEN
+```
+
+### Solution 1: Single Quotes (Recommended)
+
+Single quotes prevent bash from interpreting anything inside:
+
+```bash
+# PowerShell variables - use single quotes
+powershell -Command 'Get-Process | Where-Object {$_.CPU -gt 10}'
+powershell -Command '$env:USERPROFILE'
+powershell -Command 'Get-ChildItem | ForEach-Object {$_.Name}'
+powershell -Command 'Get-Service | Select-Object -ExpandProperty Status'
+
+# Works with all PowerShell special variables
+powershell -Command '$PSVersionTable'
+powershell -Command '$Host.UI.RawUI.WindowTitle'
+powershell -Command '$args[0]' -args "hello"
+```
+
+### Solution 2: Pass Bash Variables Safely
+
+When you need BOTH bash and PowerShell variables:
+
+```bash
+# Bash variable outside quotes, PS variable inside single quotes
+mypath="/c/Users/ExampleUser"
+powershell -Command "Get-ChildItem '$mypath' | Where-Object {\$_.Length -gt 1000}"
+
+# Or use argument passing (cleaner)
+service="W3SVC"
+powershell -Command 'param($svc) Get-Service $svc' -args "$service"
+
+# Or build the command with bash, keeping PS vars escaped
+powershell -Command "Get-Service '$service' | Where-Object {\`$_.Status -eq 'Running'}"
+```
+
+### Solution 3: EncodedCommand (Bulletproof)
+
+For complex scripts, bypass escaping entirely:
+
+```bash
+cmd='Get-Process | Where-Object {$_.CPU -gt 10} | Select-Object Name, $_.CPU'
+encoded=$(echo -n "$cmd" | iconv -t UTF-16LE | base64 -w0)
+powershell -EncodedCommand "$encoded"
+
+# Or use the helper script
+bash "$HOME/.claude/skills/git-bash-windows-interop/scripts/win-encoded" \
+  'Get-Process | Where-Object {$_.CPU -gt 10}'
+```
+
+### Common PowerShell Variables Reference
+
+| Variable | Purpose | Example |
+|----------|---------|---------|
+| `$_` | Pipeline current object | `Where-Object {$_.Name -eq "x"}` |
+| `$PSItem` | Same as `$_` (verbose) | `ForEach-Object {$PSItem.Name}` |
+| `$env:VAR` | Environment variable | `$env:USERPROFILE` |
+| `$using:var` | Variable from outer scope | `Start-Job {$using:data}` |
+| `$args` | Script arguments | `$args[0]` |
+| `$input` | Pipeline input | `$input \| Measure-Object` |
+| `$?` | Last command success | `if ($?) { "ok" }` |
+| `$LASTEXITCODE` | Last exit code | `exit $LASTEXITCODE` |
+
+### Quick Decision Guide
+
+```
+Need PowerShell variables ($_, $env, etc.)?
+  └─► Use SINGLE quotes: powershell -Command '...$_...'
+
+Need bash variables in the command?
+  └─► Simple: powershell -Command "Get-Thing '$bashvar'"
+  └─► Complex: Use EncodedCommand or win-encoded script
+
+Need both bash AND PowerShell variables?
+  └─► Escape PS vars: powershell -Command "Get-X '$bashvar' | Where {\`$_.Y}"
+  └─► Or: Use argument passing with -args
+  └─► Or: Use EncodedCommand (safest)
+```
+
 ## Patterns That Work
 
 ### PowerShell - Simple Commands
@@ -220,11 +310,14 @@ bash "$HOME/.claude/skills/git-bash-windows-interop/scripts/win-gsudo-encoded" \
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| `$_` is empty | Bash expanded it | Use single quotes |
+| `$_` is empty or missing | Bash expanded it | Use single quotes |
+| `$env:VAR` returns nothing | Bash expanded `$env` | Use single quotes |
+| Unexpected empty string in output | Bash ate a `$variable` | Use single quotes |
 | `The term 'C:/...' is not recognized` | Path issue | Use `cygpath -w` |
 | `Missing closing '}'` | Quote mismatch | Check quote pairing |
 | Command does nothing | Eaten by wrong shell | Add `Write-Host` to debug |
 | `bash: !: event not found` | History expansion | Use single quotes or `set +H` |
+| `$?` always true in bash after PS | Bash `$?` vs PS `$?` | Check `$LASTEXITCODE` in PS |
 
 ## Related Skills
 
