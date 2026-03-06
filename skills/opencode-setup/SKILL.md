@@ -92,7 +92,7 @@ Agents are defined in `.md` files with YAML frontmatter:
 ---
 description: Agent description for selection
 mode: primary  # or 'subagent'
-model: github-copilot/claude-opus-4.5
+model: github-copilot/claude-opus-4.6
 temperature: 0.3
 permission:
   task:
@@ -118,6 +118,28 @@ Agent instructions in markdown...
 | `temperature` | Sampling temperature |
 | `permission` | Permission overrides (avoid unless necessary) |
 | `tools` | Enable/disable specific tools |
+
+### Agent Model Configuration
+
+The `model` field uses the format `provider/model-id`. Model IDs are **provider-specific** — there is no provider-agnostic model name.
+
+**Common provider model ID formats:**
+
+| Provider | Format | Example |
+|----------|--------|---------|
+| GitHub Copilot | `github-copilot/<model>` | `github-copilot/claude-sonnet-4.5` |
+| Anthropic | `anthropic/<model>` | `anthropic/claude-sonnet-4-20250514` |
+| OpenCode Zen | `opencode/<model>` | `opencode/claude-sonnet-4` |
+
+**If `model` is omitted** from a subagent, it inherits the model of the primary agent that invoked it. This is the most portable option but means all agents use the same model.
+
+**ProviderModelNotFoundError**: This error means the model ID doesn't match any model available from the active provider. Common causes:
+- Using a bare model name like `claude-sonnet-4` instead of `github-copilot/claude-sonnet-4.5`
+- Using one provider's format with a different provider (e.g., `anthropic/...` with GitHub Copilot)
+
+**Known limitation**: Agent files with provider-specific model IDs must be updated when switching providers. Feature requests tracking provider-agnostic model aliases:
+- [#16009](https://github.com/anomalyco/opencode/issues/16009) - Provider/model normalization (assigned to thdxr)
+- [#14739](https://github.com/anomalyco/opencode/issues/14739) - Model de-duplication/grouping + provider routing (assigned to thdxr)
 
 ## Shell Configuration
 
@@ -148,6 +170,75 @@ grep -r "bash" ~/ai/agents/opencode/
 ### "Always Allow" Patterns
 
 OpenCode's "Always Allow" button generates patterns like `pwd*`, `cat*` (command + asterisk, no space). These appear at the END of the ruleset, so they work because last-match wins.
+
+## Orchestrator/Subagent Delegation Pattern
+
+To create an orchestrator that delegates work to subagents (instead of doing work itself):
+
+### The Problem
+
+If an orchestrator has `write`, `edit`, and `bash` tools enabled, the model often chooses to do work directly rather than delegating - even with explicit instructions to delegate. The model makes this decision based on available capabilities.
+
+### The Solution
+
+**Orchestrator agent** - Only read-only tools + task:
+```yaml
+tools:
+  write: false
+  edit: false
+  bash: false
+  task: true
+  glob: true
+  grep: true
+  read: true
+```
+
+**Subagents** - Execution tools + no task:
+```yaml
+mode: subagent
+tools:
+  write: true
+  edit: true
+  bash: true
+  task: false  # subagents don't delegate further
+```
+
+### Why This Works
+
+- Orchestrator CAN'T write code, so it MUST delegate
+- Orchestrator CAN read/search files to understand context before delegating
+- Subagents CAN execute but CAN'T spawn more subagents (prevents recursion)
+- This mirrors OpenCode's built-in `plan` agent pattern
+
+### Required Permissions
+
+The orchestrator needs permission to invoke subagents:
+```yaml
+permission:
+  task:
+    '*': 'allow'
+    'orchestrator-*': 'allow'
+```
+
+### Complete Tool Matrix for Agent Roles
+
+**CRITICAL**: All agents need `glob`, `grep`, `read` to explore the codebase. Without these, they are blind!
+
+| Agent Role | write | edit | bash | task | glob | grep | read | skill |
+|------------|-------|------|------|------|------|------|------|-------|
+| **Orchestrator** | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **Architect** | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ |
+| **Implementer** | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
+| **Tester** | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
+| **Reviewer** | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
+| **Domain Expert** | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
+
+**Key principles:**
+- Orchestrator: Only `task` + read-only tools (forces delegation)
+- Architect/Reviewer: Read-only (analyze, don't modify)
+- Implementer/Tester/Experts: Full tools (do the work)
+- ALL agents: Need glob/grep/read to explore code
+- ALL agents: Need skill to load domain procedures
 
 ## Recommended Permission Config
 
