@@ -64,7 +64,17 @@ git worktree add ../wt-base <base-branch>
 git worktree add ../wt-target <target-branch>
 ```
 
-### 2) Start interactive rebase
+### 2) Stash uncommitted changes
+
+Interactive rebase fails with unstaged changes. Always stash first:
+
+```
+git stash
+```
+
+Restore after rebase completes with `git stash pop`.
+
+### 3) Start interactive rebase
 
 ```
 git rebase -i HEAD~N
@@ -72,13 +82,65 @@ git rebase -i HEAD~N
 
 Where N is the number of commits to include. VS Code opens the rebase-todo file.
 
-### 3) Edit rebase-todo
+For autosquash (fixup commits already formatted with `fixup!` prefix):
+
+```
+git rebase -i --autosquash <base>
+```
+
+### 4) Edit rebase-todo
 
 - Reorder lines, change commands, confirm intent.
 
-### 4) Execute
+### 5) Execute
 
 Save and close the rebase-todo file to run the plan.
+
+---
+
+## AI Agent Rebase Commands
+
+When an AI agent (Claude Code, etc.) needs to run an interactive rebase, use this exact pattern. The agent cannot interact with VS Code directly, so it must read and edit the todo file programmatically while VS Code holds it open.
+
+**NEVER use `GIT_SEQUENCE_EDITOR=true`** — this does not work.
+
+### Step 1: Stash and launch in background
+
+```bash
+git stash
+# Run in background so the agent can proceed to read/edit the todo file:
+unset GIT_EDITOR && GIT_SEQUENCE_EDITOR="code-insiders --wait" git -C <repo> rebase -i <base>
+```
+
+- `unset GIT_EDITOR` — prevents it from overriding `core.editor`
+- `GIT_SEQUENCE_EDITOR="code-insiders --wait"` — opens the todo in VS Code Insiders
+- Must run in background (Bash `run_in_background: true`)
+
+For autosquash, add `--autosquash`:
+
+```bash
+unset GIT_EDITOR && GIT_SEQUENCE_EDITOR="code-insiders --wait" git -C <repo> rebase -i --autosquash <base>
+```
+
+### Step 2: Read and edit the todo file
+
+**Immediately** after launching (do NOT poll or sleep):
+
+```
+Read <repo>/.git/rebase-merge/git-rebase-todo
+```
+
+Then use the Edit tool to modify the todo file (reorder lines, change `pick` to `fixup`/`squash`/etc.).
+
+### Step 3: User closes VS Code tab
+
+The user saves and closes the VS Code tab to execute the rebase. The background task completes when the rebase finishes. Check background task output to confirm success.
+
+### Step 4: Restore stash
+
+```bash
+git stash pop
+```
 
 ## Rebase-todo Commands
 
