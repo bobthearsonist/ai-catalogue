@@ -60,8 +60,8 @@ Guidelines:
 Example commands (run only after user approval):
 
 ```
-git worktree add ../wt-base <base-branch>
-git worktree add ../wt-target <target-branch>
+git worktree add .worktrees/wt-base <base-branch>
+git worktree add .worktrees/wt-target <target-branch>
 ```
 
 ### 2) Stash uncommitted changes
