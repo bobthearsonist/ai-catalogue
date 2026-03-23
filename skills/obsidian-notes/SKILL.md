@@ -32,11 +32,11 @@ Prefer these patterns to avoid broken escaping.
 ```bash
 # Bash: build summary with literal newlines, then append
 summary=$(cat <<'EOF'
-## AI Session Summary - topic
-**HH:MM** #ai-tooling #dev-utils
+## AI Session Summary - topic #ai-tooling #dev-utils
+**HH:MM**
 ### Outcomes
-- Outcome statement
-  - Command: `obsidian read path="..."`
+- Outcome statement #environment-setup
+  - `obsidian read path="..."`
   - Snippet:
     ~~~text
     small excerpt
@@ -49,11 +49,11 @@ obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
 ```powershell
 # PowerShell: here-string preserves newlines safely
 $summary = @"
-## AI Session Summary - topic
-**HH:MM** #ai-tooling #dev-utils
+## AI Session Summary - topic #ai-tooling #dev-utils
+**HH:MM**
 ### Outcomes
-- Outcome statement
-  - Command: `obsidian read path=\"...\"`
+- Outcome statement #environment-setup
+  - `obsidian read path=\"...\"`
   - Snippet:
     ~~~text
     small excerpt
@@ -120,36 +120,44 @@ Daily note naming: `YYYYMMDD.md` (e.g., `20260303.md`)
 ### Summary format (required)
 
 ````markdown
-## AI Session Summary - Brief topic description
-**HH:MM** #ai-tooling #note-taking #dev-utils #bug-123456
+## AI Session Summary - Brief topic description #ai-tooling #note-taking #dev-utils #bug-123456
+**HH:MM**
 ### Outcomes
 - What was accomplished
-- Key decisions made
-  - Command: `exact command used for this outcome`
+- Key decisions made #environment-setup
+  - `exact command used for this outcome`
   - Snippet:
     ~~~text
     Small, high-value snippet tied to this outcome
     ~~~
 
+[Optional: include only when you have real references]
 ### References
 - [Label](https://example.com)
 
 ### Follow-ups
-- [ ] Open items or next steps
+- [ ] Open items or next steps #process-improvement
 ````
 
 Keep summaries concise and scannable. Prefer short bullets and focused snippets.
+If a sample section is marked optional, omit it entirely when empty.
 
 ### Content rules
 
-- Always include `Outcomes`, `Follow-ups`, and tags (on the timestamp line).
+- Always include `Outcomes` and `Follow-ups`.
+- Put broad session tags on the summary heading line.
+- Put narrower tags on the specific outcome bullet they describe when needed.
+- Every follow-up item must include at least one relevant tag on the same line.
 - Inline shell commands and code snippets under the specific outcome where they were used.
 - Do not use separate `Shell Commands Used` or `Code Snippets` sections.
+- Do not use a standalone tags line or a separate tags section.
 - Include `References` when web pages, docs, issues, PRs, or external resources were used.
-- If a section is not applicable, write `- none` under that section instead of omitting it.
+- Omit optional sections entirely when they have no content. Do not write placeholders like `- none`.
+- `References` is optional and should be omitted when there are no real references to include.
 - For commands, include only commands actually run; do not invent or infer commands.
 - For snippets, include only minimal excerpts that explain the result (5-20 lines preferred).
-- Tags appear inline on the timestamp line (e.g., `**HH:MM** #tag1 #tag2 #tag3`) — not in a separate section.
+- Tags should be attached to the heading or the exact outcome line they apply to so Dataview line-based results show useful context.
+- Do not prefix inline commands with `Command:`. Use inline code for single commands or a nested `bash` block when multiple commands belong to one outcome.
 
 ### Tagging rules
 
@@ -158,6 +166,13 @@ Keep summaries concise and scannable. Prefer short bullets and focused snippets.
 - Target 3-5 tags when meaningful context exists.
 - Reuse existing tags from recent notes before inventing new ones.
 - Reuse existing tags by checking CLI output first (`obsidian tags counts sort=count`).
+- Put a tag on the summary heading when it applies to most or all of the session summary.
+- Put a tag on an outcome bullet when it applies only to that specific result, discovery, or action.
+- Put a tag on every follow-up bullet so query results show what kind of action is being tracked.
+- If a tag would only make sense for one bullet in the summary, do not also duplicate it on the heading.
+- Example heading tags: `## AI Session Summary - Obsidian skill formatting hardening #ai-tooling #note-taking #dev-utils`
+- Example outcome tag: `- Replaced fragile append example with multiline-safe patterns. #environment-setup`
+- Example follow-up tag: `- [ ] Watch the next few Dataview query results to confirm the tagged lines read cleanly. #process-improvement`
 - Prefer this mix when applicable:
   - one workflow/context tag (for example `#ai-tooling` or `#note-taking`)
   - one area/workstream tag (for example `#dev-utils`, `#environment-setup`, `#retro`)
@@ -173,11 +188,11 @@ Keep summaries concise and scannable. Prefer short bullets and focused snippets.
 5. **Append** the summary:
    ```bash
   summary=$(cat <<'EOF'
-  ## AI Session Summary - topic
-  **HH:MM** #ai-tooling #note-taking #dev-utils #bug-123456
+  ## AI Session Summary - topic #ai-tooling #note-taking #dev-utils #bug-123456
+  **HH:MM**
   ### Outcomes
-  - Outcome statement
-    - Command: `obsidian append ...`
+  - Outcome statement #environment-setup
+    - `obsidian append ...`
     - Snippet:
       ~~~text
       small excerpt tied to this outcome
@@ -187,7 +202,7 @@ Keep summaries concise and scannable. Prefer short bullets and focused snippets.
   - [Label](https://...)
 
   ### Follow-ups
-  - [ ] ...
+  - [ ] ... #process-improvement
   EOF
   )
   obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
