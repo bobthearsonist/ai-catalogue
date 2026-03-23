@@ -54,6 +54,16 @@ credentials/
 config.local.*
 ```
 
+## Public Repository Safety
+
+When editing files in public repos (check repo visibility via git remote or attachment metadata):
+
+- **Never hardcode usernames, real names, emails, or machine-specific paths** in committed files
+- Use `local.yaml` (gitignored) for personal identifiers
+- Use generic placeholders in examples: "your-username", "YourCompany", `/path/to/...`
+- Before committing, scan changed files for PII leaks: home directory paths, usernames, email addresses
+- Keep personal configuration in gitignored files (`local.yaml`, `.env`, `config.local.*`)
+
 ## Risk Levels
 
 | High Risk | Medium Risk | Lower Risk |
