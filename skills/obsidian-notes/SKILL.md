@@ -33,7 +33,7 @@ Prefer these patterns to avoid broken escaping.
 # Bash: build summary with literal newlines, then append
 summary=$(cat <<'EOF'
 ## AI Session Summary - topic #ai-tooling #dev-utils
-**HH:MM**
+**Time:** HH:MM
 ### Outcomes
 - Outcome statement #environment-setup
   - `obsidian read path="..."`
@@ -50,7 +50,7 @@ obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
 # PowerShell: here-string preserves newlines safely
 $summary = @"
 ## AI Session Summary - topic #ai-tooling #dev-utils
-**HH:MM**
+**Time:** HH:MM
 ### Outcomes
 - Outcome statement #environment-setup
   - `obsidian read path=\"...\"`
@@ -121,7 +121,7 @@ Daily note naming: `YYYYMMDD.md` (e.g., `20260303.md`)
 
 ````markdown
 ## AI Session Summary - Brief topic description #ai-tooling #note-taking #dev-utils #bug-123456
-**HH:MM**
+**Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24
 ### Outcomes
 - What was accomplished
 - Key decisions made #environment-setup
@@ -135,6 +135,7 @@ Daily note naming: `YYYYMMDD.md` (e.g., `20260303.md`)
 ### References
 - [Label](https://example.com)
 
+[Optional: include only when follow-ups were explicitly identified during the session]
 ### Follow-ups
 - [ ] Open items or next steps #process-improvement
 ````
@@ -142,9 +143,29 @@ Daily note naming: `YYYYMMDD.md` (e.g., `20260303.md`)
 Keep summaries concise and scannable. Prefer short bullets and focused snippets.
 If a sample section is marked optional, omit it entirely when empty.
 
+### Session metrics line
+
+Every summary includes a metrics line directly below the heading. Only include metrics that have exact values — never estimate.
+
+```
+**Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24
+```
+
+- **Time** — always included. Get local wall-clock time from the terminal, never guess.
+- **Tokens** and **Cost** — only include if exact values are available from `ccusage`. Never estimate. If `ccusage` is unavailable or fails, omit those fields — a line with just `**Time:** HH:MM` is fine.
+
+To get session metrics, pipe `ccusage` JSON output through `jq`:
+```bash
+ccusage session --since YYYYMMDD --json --order desc | jq '.sessions[] | select(.sessionId == "SESSION_ID") | {totalTokens, totalCost}'
+```
+The session ID is derived from the project working directory with path separators replaced by dashes (e.g., `C--Users-me` for `C:\Users\me`). Use today's date for `--since`.
+
+Use `|` as separator between fields. Round cost to two decimal places. Express tokens in `k` shorthand (e.g., `52k` for 52,000). For millions, use `M` (e.g., `4.1M`).
+
 ### Content rules
 
-- Always include `Outcomes` and `Follow-ups`.
+- Always include `Outcomes`.
+- `Follow-ups` is optional — only include when follow-up work was explicitly identified during the session. Do not invent follow-ups.
 - Put broad session tags on the summary heading line.
 - Put narrower tags on the specific outcome bullet they describe when needed.
 - Every follow-up item must include at least one relevant tag on the same line.
@@ -189,7 +210,7 @@ If a sample section is marked optional, omit it entirely when empty.
    ```bash
   summary=$(cat <<'EOF'
   ## AI Session Summary - topic #ai-tooling #note-taking #dev-utils #bug-123456
-  **HH:MM**
+  **Time:** HH:MM
   ### Outcomes
   - Outcome statement #environment-setup
     - `obsidian append ...`
@@ -201,6 +222,7 @@ If a sample section is marked optional, omit it entirely when empty.
   ### References
   - [Label](https://...)
 
+  [Optional: only if follow-ups were explicitly identified]
   ### Follow-ups
   - [ ] ... #process-improvement
   EOF
