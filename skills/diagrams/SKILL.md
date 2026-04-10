@@ -1,12 +1,15 @@
 ---
 name: diagrams
 description: >-
-  Create presentation-quality diagrams using PlantUML and Mermaid with autonomous
-  iteration. Use when creating architecture diagrams, sequence diagrams, flowcharts,
-  class diagrams, state machines, ER diagrams, C4 models, or any visual diagram
-  for documentation or communication. Triggers on "diagram", "flowchart", "sequence
-  diagram", "architecture diagram", "PlantUML", "Mermaid", "visualize", "draw",
-  "chart the flow", "map out", "C4 diagram", "component diagram".
+  Create presentation-quality visuals using PlantUML, Mermaid, and AntVis
+  Infographic with autonomous iteration. Use for technical diagrams (sequence,
+  class, ERD, C4, state machine, flowchart, architecture) AND presentational
+  infographics (summaries, timelines, comparisons, status overviews, SWOT,
+  charts, data layouts). Triggers on "diagram", "flowchart", "sequence diagram",
+  "architecture diagram", "PlantUML", "Mermaid", "visualize", "draw",
+  "chart the flow", "map out", "C4 diagram", "component diagram", "infographic",
+  "visual summary", "status overview", "timeline", "comparison visual", "SWOT",
+  "data layout", "process overview".
 ---
 
 # Diagrams
@@ -14,6 +17,55 @@ description: >-
 Create, render, analyze, and iteratively refine diagrams until they are polished,
 human-consumable artifacts with meaningful colors, clear labels, and visual emphasis
 on the areas the diagram is meant to highlight.
+
+## Engine Selection
+
+Before starting the workflow, determine which engine to use.
+
+### Decision Heuristic
+
+**Use PlantUML / Mermaid when:**
+- The output is a technical/structural diagram (sequence, ERD, class, C4, state machine)
+- The audience is developers working on the system
+- Precise notation and relationships matter more than visual polish
+
+**Use AntVis Infographic when:**
+- The output is presentational (summary, overview, timeline, comparison, SWOT, chart)
+- The audience is broader than developers (stakeholders, future-you for knowledge capture)
+- Visual appeal and information density matter more than structural precision
+- The content fits a list, hierarchy, sequence, comparison, or chart pattern
+
+**Either works for:** flowcharts, architecture overviews — choose based on audience.
+
+### Infographic Path
+
+When you choose AntVis Infographic, invoke the appropriate skill:
+
+| Task | Invoke Skill |
+|------|-------------|
+| Generate a complete infographic (default) | `infographic-creator` |
+| Generate just the DSL syntax for embedding | `infographic-syntax-creator` |
+| Design a custom layout not covered by templates | `infographic-structure-creator` |
+| Create a custom reusable component | `infographic-item-creator` |
+| Add new templates to the library | `infographic-template-updater` |
+
+After invoking the infographic skill, return here for output routing.
+
+### Output Routing
+
+Place generated files based on context:
+
+| Context | Location | Format |
+|---------|----------|--------|
+| Session summary / daily log | Obsidian vault (alongside the note) | HTML + SVG |
+| Architecture / project docs | `docs/` in the relevant repo | SVG + source syntax |
+| Ad-hoc / one-off request | Current working directory | HTML |
+| Presentation material | `docs/` or user-specified path | HTML + SVG |
+
+SVG is the archival format (renders in Obsidian, embeds in Markdown, editable).
+HTML is the working format (browser preview, built-in WYSIWYG editor).
+
+---
 
 ## Workflow
 
