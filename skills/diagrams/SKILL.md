@@ -49,21 +49,51 @@ When you choose AntVis Infographic, invoke the appropriate skill:
 | Create a custom reusable component | `infographic-item-creator` |
 | Add new templates to the library | `infographic-template-updater` |
 
-After invoking the infographic skill, return here for output routing.
+After invoking the infographic skill, return here for post-processing and output routing.
+
+### Post-Processing: Make HTML Self-Contained
+
+The infographic skills emit HTML that loads `@antv/infographic` from a CDN. Obsidian's
+iframe CSP blocks external CDN fetches, so the infographic won't render when embedded
+via `<iframe>` in a note. Browsers open the HTML fine — only Obsidian has this issue.
+
+**When to run this step:**
+- Always, if the HTML will be embedded in an Obsidian note
+- Skip if the HTML is only for browser preview or emailing
+
+Run the inliner on the generated HTML file:
+
+```bash
+python <skill_path>/scripts/inline-deps.py <path-to-generated.html>
+```
+
+The script downloads the CDN JS once (cached in `~/.cache/inline-deps/`) and inlines it.
+Result is ~870KB self-contained HTML that renders in Obsidian iframes.
 
 ### Output Routing
 
 Place generated files based on context:
 
-| Context | Location | Format |
-|---------|----------|--------|
-| Session summary / daily log | Obsidian vault (alongside the note) | HTML + SVG |
-| Architecture / project docs | `docs/` in the relevant repo | SVG + source syntax |
-| Ad-hoc / one-off request | Current working directory | HTML |
-| Presentation material | `docs/` or user-specified path | HTML + SVG |
+| Context | Location | Format | Post-process? |
+|---------|----------|--------|---------------|
+| Session summary / daily log | Obsidian vault (alongside the note) | HTML + SVG | Yes (for iframe embed) |
+| Architecture / project docs | `docs/` in the relevant repo | SVG + source syntax | Optional |
+| Ad-hoc / one-off request | Current working directory | HTML | No |
+| Presentation material | `docs/` or user-specified path | HTML + SVG | Yes if embedded |
 
-SVG is the archival format (renders in Obsidian, embeds in Markdown, editable).
-HTML is the working format (browser preview, built-in WYSIWYG editor).
+**Embedding in Obsidian:** use a native iframe with a `file://` URL. `![[file.html]]`
+does NOT render HTML in Obsidian — it creates an attachment link. Example:
+
+```markdown
+<iframe src="file:///C:/path/to/infographic.html" width="100%" height="600" style="border:none;"></iframe>
+```
+
+SVG is the archival format (renders natively in Obsidian via `![[file.svg]]`, embeds in
+Markdown, editable). HTML is the interactive format (browser preview, built-in WYSIWYG
+editor, export button).
+
+To extract SVG from a rendered infographic: open the HTML in a browser, click the
+Export SVG button, or call `infographic.toDataURL({ type: 'svg' })` via DevTools.
 
 ---
 
