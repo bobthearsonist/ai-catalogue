@@ -1,0 +1,119 @@
+# Architecture Patterns Index
+# Machine-readable catalog of architecture-level design patterns
+
+patterns:
+
+  clean_architecture:
+    name: "Clean Architecture"
+    aliases: ["Onion Architecture", "Concentric Layers"]
+    category: layer_isolation
+    reference: "reference/clean-architecture.md"
+    summary: "Concentric dependency layers with business logic at center; all arrows point inward"
+    signals:
+      - "Directory structure mirrors layers (domain/, application/, adapters/, infrastructure/)"
+      - "Inner modules have zero imports from outer modules"
+      - "Interfaces defined in inner layers, implemented in outer layers"
+    when_to_use:
+      - "Business logic is the primary complexity (not just CRUD)"
+      - "System needs to outlive its frameworks"
+      - "Multiple delivery mechanisms share the same core"
+    when_not_to_use:
+      - "Simple CRUD applications"
+      - "Prototypes or throwaway projects"
+      - "Very small codebases (< 5k LOC)"
+    commonly_paired_with: [hexagonal, ddd, repository]
+
+  hexagonal:
+    name: "Hexagonal Architecture (Ports & Adapters)"
+    aliases: ["Ports and Adapters"]
+    category: boundary_isolation
+    reference: "reference/hexagonal.md"
+    summary: "Application core isolated by port interfaces; adapters connect external systems"
+    signals:
+      - "Explicit ports/ and adapters/ directories"
+      - "Core module has zero framework/DB/HTTP imports"
+      - "Multiple adapter implementations for same port (prod vs test)"
+      - "Dependency injection at composition root"
+    when_to_use:
+      - "Multiple external integrations that may change independently"
+      - "High testability requirements"
+      - "Microservices with swappable transport layers"
+    when_not_to_use:
+      - "Simple applications with one DB and one API"
+      - "Trivial core logic (thin API wrappers)"
+      - "Rapid prototypes"
+    commonly_paired_with: [clean_architecture, ddd, repository]
+
+  ddd:
+    name: "Domain-Driven Design (DDD)"
+    aliases: ["Domain Modeling"]
+    category: domain_modeling
+    reference: "reference/ddd.md"
+    summary: "Explicit domain model with bounded contexts, aggregates, entities, value objects, domain events"
+    signals:
+      - "Directory structure organized by domain concept, not technical layer"
+      - "Classes named after domain concepts (ubiquitous language)"
+      - "Value objects with invariant enforcement in constructors"
+      - "Aggregate roots protecting internal consistency"
+      - "Domain events for cross-context communication"
+    when_to_use:
+      - "Complex business domains (fintech, healthcare, logistics)"
+      - "Large codebases (50k+ LOC) needing explicit subdomain boundaries"
+      - "Long-lived systems where domain model evolves over years"
+      - "Microservice architectures (one service = one bounded context)"
+    when_not_to_use:
+      - "CRUD-heavy applications with trivial business rules"
+      - "Technical infrastructure projects (CI/CD, monitoring)"
+      - "Early-stage startups where domain is still being discovered"
+    commonly_paired_with: [clean_architecture, hexagonal, repository, cqrs]
+
+  repository:
+    name: "Repository Pattern"
+    aliases: ["Data Access Object (DAO)"]
+    category: data_access
+    reference: "reference/repository-cqrs.md"
+    summary: "Collection-like interface abstracting data storage; domain-language methods, not SQL"
+    signals:
+      - "Interfaces named *Repository or *Store in domain/core directory"
+      - "Implementations in infrastructure/persistence directory"
+      - "Methods in domain language (findById, save) not storage terms (executeQuery)"
+      - "Tests use in-memory implementations"
+    when_to_use:
+      - "Applications with persistence needing testable domain logic"
+      - "Systems that may switch storage technologies"
+      - "DDD projects needing clean aggregate data access"
+    when_not_to_use:
+      - "Trivial CRUD where repository mirrors ORM 1:1"
+      - "Real-time systems where abstraction overhead matters"
+    commonly_paired_with: [ddd, clean_architecture, hexagonal, cqrs]
+
+  cqrs:
+    name: "CQRS (Command Query Responsibility Segregation)"
+    aliases: ["Command-Query Separation at Architecture Level"]
+    category: read_write_separation
+    reference: "reference/repository-cqrs.md"
+    summary: "Separate read and write models; each optimized independently"
+    signals:
+      - "Separate commands/ and queries/ directories"
+      - "Command handlers modify state but return void"
+      - "Query handlers return data but never modify state"
+      - "Different data models or databases for reads vs writes"
+      - "Event-based sync between write and read sides"
+    when_to_use:
+      - "Asymmetric read/write loads"
+      - "Complex domains where read and write model shapes differ significantly"
+      - "Systems using Event Sourcing"
+      - "Analytics-heavy applications needing denormalized read models"
+    when_not_to_use:
+      - "Simple CRUD where read and write models are identical"
+      - "Small teams where operational complexity isn't justified"
+      - "Systems requiring strict consistency (no eventual consistency tolerance)"
+    commonly_paired_with: [ddd, repository]
+
+# Category definitions
+categories:
+  layer_isolation: "Organizing code into layers with strict dependency direction"
+  boundary_isolation: "Isolating application core from external systems via interfaces"
+  domain_modeling: "Expressing business rules explicitly in code structure"
+  data_access: "Abstracting how domain objects are persisted and retrieved"
+  read_write_separation: "Optimizing read and write paths independently"

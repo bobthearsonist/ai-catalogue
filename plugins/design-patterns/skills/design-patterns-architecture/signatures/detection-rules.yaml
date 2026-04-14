@@ -1,0 +1,124 @@
+# Detection Rules for Architecture Patterns
+# Language-agnostic signals based on file/folder structure, naming conventions, and import patterns
+# Used to detect which architecture pattern(s) a codebase follows
+
+patterns:
+
+  clean_architecture:
+    description: "Concentric dependency layers with business logic at center"
+    structural_signals:
+      - signal: "Layered directory structure"
+        patterns:
+          - "domain/|entities/"
+          - "application/|usecases/|use_cases/|use-cases/"
+          - "adapters/|interfaces/|interface_adapters/"
+          - "infrastructure/|frameworks/|drivers/"
+      - signal: "Inner layers have no outward imports"
+        patterns:
+          - "domain/.*import.*(infrastructure|framework|adapter)"  # VIOLATION if found
+      - signal: "Interfaces defined inward, implemented outward"
+        patterns:
+          - "domain/.*interface|domain/.*port|domain/.*contract"
+          - "infrastructure/.*implements|adapters/.*implements"
+    naming_conventions:
+      - "*UseCase, *Interactor (application layer)"
+      - "*Gateway, *Presenter, *Controller (adapter layer)"
+      - "*Repository (interface in domain, implementation in infrastructure)"
+
+  hexagonal:
+    description: "Core isolated by port interfaces; adapters handle I/O"
+    structural_signals:
+      - signal: "Explicit port/adapter directories"
+        patterns:
+          - "ports/|port/"
+          - "adapters/|adapter/"
+          - "inbound/|driving/"
+          - "outbound/|driven/"
+      - signal: "Core module with zero external imports"
+        patterns:
+          - "core/|hexagon/|app/"
+      - signal: "Multiple adapter implementations per port"
+        patterns:
+          - "adapters/.*postgres|adapters/.*inmemory|adapters/.*mock"
+          - "adapters/.*http|adapters/.*grpc|adapters/.*cli"
+    naming_conventions:
+      - "*Port (interface at boundary)"
+      - "*Adapter (implementation connecting to external system)"
+      - "InMemory*, Fake* (test adapters)"
+
+  ddd:
+    description: "Explicit domain model with bounded contexts and tactical patterns"
+    structural_signals:
+      - signal: "Domain-organized directories (by concept, not technical layer)"
+        patterns:
+          - "ordering/|shipping/|billing/|inventory/"
+          - "bounded_contexts/|contexts/"
+      - signal: "Tactical pattern files"
+        patterns:
+          - "aggregates/|aggregate/"
+          - "value_objects/|value-objects/"
+          - "domain_events/|domain-events/|events/"
+          - "domain_services/|domain-services/"
+      - signal: "Aggregate root enforcement"
+        patterns:
+          - "class.*AggregateRoot|extends.*AggregateRoot"
+          - "class.*Entity|class.*ValueObject"
+    naming_conventions:
+      - "*Aggregate, *AggregateRoot (cluster of entities)"
+      - "*ValueObject, *VO (immutable, identity-free)"
+      - "*DomainEvent, *Event (state change records)"
+      - "*DomainService (cross-entity business logic)"
+      - "*BoundedContext (explicit context boundary)"
+
+  repository:
+    description: "Collection-like interface for domain object persistence"
+    structural_signals:
+      - signal: "Repository interface in domain, implementation in infrastructure"
+        patterns:
+          - "domain/.*repository|core/.*repository"
+          - "infrastructure/.*repository|persistence/.*repository"
+      - signal: "Domain-language method names"
+        patterns:
+          - "findById|find_by_id|FindById"
+          - "findByStatus|findActive|findPending"
+          - "save|persist|store"
+      - signal: "Test doubles for repositories"
+        patterns:
+          - "InMemory.*Repository|Fake.*Repository|Mock.*Repository"
+    naming_conventions:
+      - "*Repository (primary naming)"
+      - "*Store, *Dao (alternative naming)"
+
+  cqrs:
+    description: "Separated read/write models"
+    structural_signals:
+      - signal: "Separate command/query directories"
+        patterns:
+          - "commands/|command/"
+          - "queries/|query/"
+          - "read_model/|read-model/|readmodel/"
+          - "write_model/|write-model/|writemodel/"
+      - signal: "Command handler pattern"
+        patterns:
+          - "class.*CommandHandler|class.*Command$"
+          - "handle.*Command|execute.*Command"
+      - signal: "Query handler pattern"
+        patterns:
+          - "class.*QueryHandler|class.*Query$"
+          - "handle.*Query|execute.*Query"
+      - signal: "Projections or read-model sync"
+        patterns:
+          - "class.*Projection|class.*ReadModel"
+          - "class.*Projector|class.*Denormalizer"
+    naming_conventions:
+      - "*Command, *CommandHandler (write side)"
+      - "*Query, *QueryHandler (read side)"
+      - "*Projection, *ReadModel (read-optimized views)"
+      - "*EventHandler (sync between sides)"
+
+# Detection methodology notes:
+# - These rules are language-agnostic but may need path separator adjustment (/ vs \)
+# - Presence of multiple signal categories increases confidence
+# - A codebase may implement multiple patterns simultaneously
+# - Partial matches suggest incomplete or evolving adoption
+# - VIOLATION patterns (marked above) indicate the pattern is broken, not absent
