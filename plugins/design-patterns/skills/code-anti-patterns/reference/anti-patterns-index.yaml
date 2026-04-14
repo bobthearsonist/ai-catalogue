@@ -1,0 +1,105 @@
+# Anti-Patterns Index
+# Machine-readable catalog of named anti-patterns
+# Used for lookup, filtering, and cross-referencing with detection heuristics
+
+anti_patterns:
+
+  god_object:
+    name: "God Object / God Class"
+    aliases: ["Blob", "Monster Class", "Kitchen Sink"]
+    category: structural
+    severity_range: [high, critical]
+    reference: "reference/god-object.md"
+    summary: "Single class/module accumulates excessive responsibilities"
+    related_smells:
+      - large_class_many_responsibilities
+      - complex_object_creation
+      - scattered_notification
+    remediation_patterns: [facade, mediator, strategy, observer]
+
+  shotgun_surgery:
+    name: "Shotgun Surgery"
+    aliases: []
+    category: coupling
+    severity_range: [medium, high]
+    reference: "reference/shotgun-surgery.md"
+    summary: "One logical change requires edits across 5+ files"
+    related_smells:
+      - duplicated_state_conditionals
+      - scattered_notification
+    remediation_patterns: [observer, mediator, facade, factory_method]
+
+  feature_envy:
+    name: "Feature Envy"
+    aliases: []
+    category: cohesion
+    severity_range: [medium, high]
+    reference: "reference/feature-envy.md"
+    summary: "Method uses another module's data more than its own"
+    related_smells:
+      - tight_coupling_to_concrete
+    remediation_patterns: [strategy, visitor, command]
+
+  primitive_obsession:
+    name: "Primitive Obsession"
+    aliases: ["Stringly Typed"]
+    category: type_design
+    severity_range: [low, medium]
+    reference: "reference/primitive-obsession.md"
+    summary: "Primitive types used for domain concepts that deserve their own type"
+    related_smells:
+      - long_parameter_list
+      - switch_on_type
+    remediation_patterns: [builder, factory_method, strategy]
+
+  logic_leakage:
+    name: "Logic Leakage"
+    aliases: ["Fat Controller", "Smart UI", "Business Logic in View"]
+    category: architecture
+    severity_range: [high, critical]
+    reference: "reference/logic-leakage.md"
+    summary: "Business rules positioned in wrong architectural layer"
+    related_smells:
+      - large_class_many_responsibilities
+      - tight_coupling_to_concrete
+    remediation_patterns: [facade, strategy, template_method, repository]
+
+  tight_coupling:
+    name: "Tight Coupling"
+    aliases: []
+    category: coupling
+    severity_range: [medium, critical]
+    reference: "reference/tight-coupling.md"
+    summary: "Direct dependency on concrete implementations without abstractions"
+    related_smells:
+      - tight_coupling_to_concrete
+      - repetitive_interface_conversion
+    remediation_patterns: [adapter, bridge, abstract_factory, factory_method, observer, mediator]
+
+  spaghetti_code:
+    name: "Spaghetti Code"
+    aliases: ["Callback Hell", "Pyramid of Doom"]
+    category: structural
+    severity_range: [medium, critical]
+    reference: "reference/spaghetti.md"
+    summary: "Tangled control flow with high cyclomatic complexity"
+    related_smells:
+      - deep_nesting_for_features
+      - uncontrolled_request_routing
+      - duplicated_state_conditionals
+    remediation_patterns: [strategy, state, chain_of_responsibility, command, template_method, decorator]
+
+# Category definitions
+categories:
+  structural: "Problems with code organization and module boundaries"
+  coupling: "Excessive dependencies between modules"
+  cohesion: "Responsibility misplacement and scattered logic"
+  type_design: "Insufficient use of the type system for domain modeling"
+  architecture: "Violations of architectural layer boundaries"
+
+# Severity definitions
+severity_levels:
+  low: "Minor issue; address during routine refactoring"
+  medium: "Noticeable impact on maintainability; address when touching the area"
+  high: "Significant impact on ability to change or test; prioritize remediation"
+  critical: "Actively blocking development or causing bugs; address immediately"

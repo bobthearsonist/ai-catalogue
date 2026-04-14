@@ -1,0 +1,197 @@
+# Detection Heuristics for Code Anti-Patterns
+# Language-agnostic rules organized by named anti-pattern
+#
+# Migrated and reframed from design-patterns/signatures/code-smells.yaml
+# Original smells mapped to the anti-pattern they most strongly indicate
+#
+# Structure per anti-pattern:
+#   indicators: list of observable signals (some with regex patterns)
+#   thresholds: numeric thresholds where applicable
+#   source_smells: which code-smells.yaml entries map here (for traceability)
+
+anti_patterns:
+
+  god_object:
+    description: "Single class/module with excessive responsibilities"
+    indicators:
+      - signal: "High method count with unrelated concerns"
+        heuristics:
+          - "class.*:.*def.*def.*def.*def.*def"    # Many methods (rough heuristic)
+          - "self\\..*self\\..*self\\."              # Many instance variables
+      - signal: "Multi-step construction logic centralized"
+        heuristics:
+          - "new.*\\.set.*\\.set.*\\.set"            # Chained setters after construction
+          - "config\\[|options\\[|params\\["         # Dictionary-based configuration
+          - "# step 1.*# step 2.*# step 3"          # Comments indicating sequential setup steps
+      - signal: "Scattered notification loops indicate the class is a notification hub"
+        heuristics:
+          - "for.*notify|forEach.*notify"
+          - "for.*listener|forEach.*listener"
+          - "for.*emit|forEach.*emit"
+          - "for.*callback|forEach.*callback"
+    thresholds:
+      file_length_loc: 300
+      method_count: 8
+      dependency_fan_out: 5
+      instance_variable_count: 10
+    source_smells:
+      - large_class_many_responsibilities
+      - complex_object_creation
+      - scattered_notification
+
+  shotgun_surgery:
+    description: "One change requires edits across many files"
+    indicators:
+      - signal: "Duplicated state conditionals across methods/files"
+        heuristics:
+          - "if.*state.*==.*{.*if.*state.*=="        # Repeated state checks
+          - "match.*self\\.state"                    # Repeated state matching
+          - "switch.*\\.status"                      # Status field switching
+      - signal: "Same notification pattern duplicated across modules"
+        heuristics:
+          - "for.*notify|forEach.*notify"
+          - "for.*listener|forEach.*listener"
+      - signal: "Parallel class hierarchies requiring synchronized changes"
+        heuristics:
+          - "Creator.*Product|Factory.*Widget"       # Parallel naming conventions
+    thresholds:
+      files_per_change: 5
+      duplicated_logic_locations: 3
+    source_smells:
+      - duplicated_state_conditionals
+      - scattered_notification
+      - parallel_class_hierarchies
+
+  feature_envy:
+    description: "Method uses another module's data more than its own"
+    indicators:
+      - signal: "Tight coupling to concrete classes via direct instantiation"
+        heuristics:
+          - "new [A-Z]\\w+\\(.*new [A-Z]\\w+\\("    # Nested direct instantiation
+          - "import.*concrete|from.*impl"            # Importing concrete implementations
+      - signal: "Repeated conversion between types suggests envy of the target type"
+        heuristics:
+          - "to_\\w+|from_\\w+|convert_\\w+"         # Conversion functions
+          - "map_to|map_from|transform"              # Mapping functions
+          - "adapt|translate"                        # Explicit adaptation
+    thresholds:
+      foreign_reference_ratio: 3  # method references other module > 3x its own
+      getter_chain_depth: 3
+    source_smells:
+      - tight_coupling_to_concrete
+      - repetitive_interface_conversion
+
+  primitive_obsession:
+    description: "Primitive types used where domain types should exist"
+    indicators:
+      - signal: "Long parameter lists of same-type primitives"
+        heuristics:
+          - "def \\w+\\([^)]{80,}\\)"               # Python: long param list
+          - "func \\w+\\([^)]{80,}\\)"              # Go: long param list
+          - "fn \\w+\\([^)]{80,}\\)"                # Rust: long param list
+          - "\\w+\\([^)]*,.*,.*,.*,.*\\)"           # Any: 5+ comma-separated params
+      - signal: "Switch on type/kind suggests missing polymorphism over typed values"
+        heuristics:
+          - "switch.*type|switch.*kind|switch.*mode"
+          - "match.*type|match.*kind"
+          - "if.*isinstance.*elif.*isinstance"       # Python type checking chain
+          - "case.*when.*is_a"                       # Ruby type checking
+          - "switch.*\\(.*\\).*case.*:.*case.*:"     # Multiple case branches
+    thresholds:
+      parameter_count: 4
+      repeated_validation_sites: 3
+    source_smells:
+      - long_parameter_list
+      - switch_on_type
+
+  logic_leakage:
+    description: "Business rules in wrong architectural layer"
+    indicators:
+      - signal: "Database queries inside HTTP handlers/controllers"
+        heuristics:
+          - "SELECT.*FROM.*WHERE"                    # SQL in handler code
+          - "\\.find\\(|.query\\(|.execute\\("       # ORM queries in wrong layer
+          - "router\\.|app\\.|handler.*SELECT"       # Route handler with DB access
+      - signal: "Global mutable state accessed from multiple layers"
+        heuristics:
+          - "global\\s+\\w+"                         # Python global keyword
+          - "static mut"                             # Rust static mut
+          - "var.*=.*// global"                      # Go package-level var
+          - "static.*=.*new"                         # Java/C# static mutable
+      - signal: "Business conditionals in template/view code"
+        heuristics:
+          - "\\{%.*if.*price|\\{\\{.*if.*discount"   # Template business logic
+          - "v-if.*order|ng-if.*payment"             # Frontend framework business logic
+    thresholds:
+      business_rules_in_controllers: 0  # ideally zero
+    source_smells:
+      - global_mutable_state
+
+  tight_coupling:
+    description: "Direct dependency on concrete implementations"
+    indicators:
+      - signal: "Nested direct instantiation of dependencies"
+        heuristics:
+          - "new [A-Z]\\w+\\(.*new [A-Z]\\w+\\("    # Nested new
+          - "import.*concrete|from.*impl"            # Importing concrete implementations
+      - signal: "No undo/rollback capability due to direct destructive operations"
+        heuristics:
+          - "delete|remove|drop|truncate"            # Destructive operations without abstraction
+          - "overwrite|replace|clear"                # State-destroying operations
+      - signal: "Expensive repeated creation without pooling/sharing abstraction"
+        heuristics:
+          - "new.*expensive|create.*heavy"           # Repeated expensive construction
+          - "for.*new.*for.*new"                     # Loop creating objects
+    thresholds:
+      interface_count: 0  # warning when dependencies have no interfaces
+      constructor_dependencies: 5
+    source_smells:
+      - tight_coupling_to_concrete
+      - no_undo_capability
+      - expensive_repeated_creation
+
+  spaghetti_code:
+    description: "Tangled control flow, high cyclomatic complexity"
+    indicators:
+      - signal: "Deep nesting for optional features"
+        heuristics:
+          - "if.*log.*if.*cache.*if.*valid"           # Nested feature checks
+          - "if.*enabled.*if.*enabled"               # Feature flag nesting
+      - signal: "Complex handler routing via if/else chains"
+        heuristics:
+          - "if.*handle.*elif.*handle.*elif.*handle"
+          - "if.*can_process.*else.*if.*can_process"
+      - signal: "State-based branching spread across function body"
+        heuristics:
+          - "if.*state.*==.*{.*if.*state.*=="
+          - "switch.*\\(.*\\).*case.*:.*case.*:"
+      - signal: "Type-dispatch conditionals instead of polymorphism"
+        heuristics:
+          - "switch.*type|switch.*kind|switch.*mode"
+          - "if.*isinstance.*elif.*isinstance"
+    thresholds:
+      cyclomatic_complexity: 15
+      nesting_depth: 4
+      function_length_loc: 50
+    source_smells:
+      - deep_nesting_for_features
+      - uncontrolled_request_routing
+      - duplicated_state_conditionals
+      - switch_on_type
+
+# Traceability: original code-smells.yaml entries and their anti-pattern mapping
+#
+# switch_on_type          -> primitive_obsession, spaghetti_code
+# long_parameter_list     -> primitive_obsession
+# global_mutable_state    -> logic_leakage
+# duplicated_state_cond.  -> shotgun_surgery, spaghetti_code
+# scattered_notification  -> god_object, shotgun_surgery
+# complex_object_creation -> god_object
+# tight_coupling_concrete -> feature_envy, tight_coupling
+# repetitive_iface_conv.  -> feature_envy
+# deep_nesting_features   -> spaghetti_code
+# large_class_many_resp.  -> god_object
+# uncontrolled_req_route  -> spaghetti_code
+# no_undo_capability      -> tight_coupling
+# parallel_class_hier.    -> shotgun_surgery
+# expensive_repeated_cre. -> tight_coupling
