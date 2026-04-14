@@ -35,6 +35,14 @@ Before starting the workflow, determine which engine to use.
 - Visual appeal and information density matter more than structural precision
 - The content fits a list, hierarchy, sequence, comparison, or chart pattern
 
+**Use visual-notes skill when:**
+- The output is a session knowledge artifact (concept map, daily overview, session whiteboard)
+- The visual is generated from session metadata, not user-authored content
+- The visual needs layout stability (nodes must not shift when updated)
+- The visual will be embedded in an Obsidian daily note via iframe
+
+When this applies, invoke the `visual-notes` skill instead of proceeding with the diagram workflow below.
+
 **Either works for:** flowcharts, architecture overviews — choose based on audience.
 
 ### Infographic Path
@@ -245,3 +253,47 @@ docs/
 
 For Mermaid in Markdown, embed directly in fenced code blocks.
 For PlantUML, save `.puml` source and `.svg` output side by side.
+
+## Fast Path: Automated Visual Generation
+
+For visuals generated programmatically (by `visual-notes` or other automation), skip the
+iterative refinement loop. This path is single-pass, no human review.
+
+### When to use
+
+- The visual is generated from structured data (JSON nodes/edges), not a user description
+- The output is a session whiteboard or daily overview, not a presentation artifact
+- The caller handles placement and embedding
+
+### Workflow
+
+```
+DATA → GENERATE → DONE
+```
+
+1. Receive structured data (nodes, edges, positions, classes)
+2. Generate the visual using the appropriate tool (Cytoscape.js for concept maps, Mermaid for inline)
+3. Return the file path and embed markup to the caller
+
+No analyze/improve loop. No rendering review. The data is already structured.
+
+### Mermaid fast-path
+
+For small inline diagrams (timelines, simple flowcharts) that live directly in the note
+as fenced code blocks rather than iframe-embedded HTML:
+
+1. Receive structured data
+2. Generate Mermaid syntax
+3. Return the fenced code block for the caller to insert
+
+```markdown
+```mermaid
+timeline
+    title Session Timeline
+    section Morning
+        NuGet fix : Fixed credential provider path
+        Build : Verified clean build
+    section Afternoon
+        MCP debugging : Investigating tool timeout
+```
+```
