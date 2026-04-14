@@ -33,14 +33,22 @@ Prefer these patterns to avoid broken escaping.
 # Bash: build summary with literal newlines, then append
 summary=$(cat <<'EOF'
 ## AI Session Summary - topic #ai-tooling #dev-utils
-**Time:** HH:MM
+**Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 3
+
+### Tools Used
+- Memory MCP - search_nodes - checked for prior context
+- Azure DevOps MCP - get_work_item - retrieved bug details
+
 ### Outcomes
-- Outcome statement #environment-setup
+- [x] Fixed NuGet restore failure for admin user context #nuget-restore #environment-setup ✅ 2026-04-08
   - `obsidian read path="..."`
   - Snippet:
     ~~~text
     small excerpt
     ~~~
+
+### Next Steps
+- [ ] Document NuGet admin workaround in wiki #documentation
 EOF
 )
 obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
@@ -50,14 +58,17 @@ obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
 # PowerShell: here-string preserves newlines safely
 $summary = @"
 ## AI Session Summary - topic #ai-tooling #dev-utils
-**Time:** HH:MM
+**Time:** HH:MM | **Tokens:** 52k | **Cost:** `$1.24 | **Turns:** 15 | **Tools Used:** 3
+
+### Tools Used
+- Memory MCP - search_nodes - checked for prior context
+
 ### Outcomes
-- Outcome statement #environment-setup
-  - `obsidian read path=\"...\"`
-  - Snippet:
-    ~~~text
-    small excerpt
-    ~~~
+- [x] Fixed NuGet restore failure #nuget-restore #environment-setup ✅ 2026-04-08
+  - ``obsidian read path="..."``
+
+### Next Steps
+- [ ] Document NuGet admin workaround in wiki #documentation
 "@
 obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
 ```
@@ -121,23 +132,39 @@ Daily note naming: `YYYYMMDD.md` (e.g., `20260303.md`)
 
 ````markdown
 ## AI Session Summary - Brief topic description #ai-tooling #note-taking #dev-utils #bug-123456
-**Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24
+**Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 5
+
+### Tools Used
+- Azure DevOps MCP - list_pull_request_threads - listed PR threads for review
+- Memory MCP - search_nodes - checked for prior context on topic
+- Context7 - query-docs - looked up React Router auth patterns
+
 ### Outcomes
-- What was accomplished
-- Key decisions made #environment-setup
-  - `exact command used for this outcome`
+- [x] Identified root cause of the MCP protocol error #mcp #azure-devops ✅ 2026-04-08
+  - `obsidian tags counts sort=count format=tsv`
   - Snippet:
     ~~~text
     Small, high-value snippet tied to this outcome
     ~~~
+- [x] Confirmed MCP tools work with correct parameters #mcp ✅ 2026-04-08
 
 [Optional: include only when you have real references]
 ### References
 - [Label](https://example.com)
 
-[Optional: include only when follow-ups were explicitly identified during the session]
-### Follow-ups
-- [ ] Open items or next steps #process-improvement
+[Optional: include only when next steps were explicitly identified during the session]
+### Next Steps
+- [ ] Update MCP tools for clearer error messages #mcp #dev-utils 📅 2026-04-15
+- [ ] Document correct MCP tool usage in wiki #documentation 📅 2026-04-20
+
+[Optional: include only when there are standalone reference commands or snippets not tied to a specific outcome]
+### Notes
+**Bash command used to test MCP tool**:
+```bash
+curl -X POST "https://mcp-server/tools/call" \
+     -H "Content-Type: application/json" \
+     -d '{"tool": "list_threads", "parameters": {"project": "my-project"}}'
+```
 ````
 
 Keep summaries concise and scannable. Prefer short bullets and focused snippets.
@@ -148,11 +175,15 @@ If a sample section is marked optional, omit it entirely when empty.
 Every summary includes a metrics line directly below the heading. Only include metrics that have exact values — never estimate.
 
 ```
-**Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24
+**Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 5
 ```
 
 - **Time** — always included. Get local wall-clock time from the terminal, never guess.
-- **Tokens** and **Cost** — only include if exact values are available from `ccusage`. Never estimate. If `ccusage` is unavailable or fails, omit those fields — a line with just `**Time:** HH:MM` is fine.
+- **Tokens** and **Cost** — only include if exact values are available from `ccusage`. Never estimate. If `ccusage` is unavailable or fails, omit those fields.
+- **Turns** — count of user-agent exchanges in the session. Omit if not available.
+- **Tools Used** — count of distinct MCP tools invoked. Omit if not trackable.
+
+A line with just `**Time:** HH:MM` is fine if other metrics are unavailable.
 
 To get session metrics, pipe `ccusage` JSON output through `jq`:
 ```bash
@@ -164,55 +195,107 @@ Use `|` as separator between fields. Round cost to two decimal places. Express t
 
 ### Content rules
 
-- Always include `Outcomes`.
-- `Follow-ups` is optional — only include when follow-up work was explicitly identified during the session. Do not invent follow-ups.
+**Required sections:**
+- `Tools Used` — always include. List each distinct MCP tool invoked during the session as `- {MCP server name} - {tool name} - {brief use case}`. Only list tools actually called, not available tools.
+- `Outcomes` — always include. Each outcome is an Obsidian Tasks plugin task. Inline commands and snippets under the specific outcome where they were used. Each outcome should represent a distinct deliverable or decision the user would recognize, not individual edits or sub-steps. If multiple changes serve one goal, combine them into one outcome. Ask: "Would the user describe this as a separate thing they accomplished?" If not, merge it.
+
+  **Obsidian Tasks date format (MANDATORY):**
+  - Done date: `- [x] Description #tag ✅ YYYY-MM-DD` — the ✅ emoji followed by the date, on the SAME LINE as the task text.
+  - Due date: `- [ ] Description #tag 📅 YYYY-MM-DD` — the 📅 emoji followed by the date.
+  - NEVER write `- completed`, `- done`, `- due`, or any word-based date prefix. The Tasks plugin ONLY recognizes the emoji format.
+
+**Optional sections (omit entirely when empty — no placeholders like `- none`):**
+- `References` — include when web pages, docs, issues, PRs, or external resources were used.
+- `Next Steps` — only include when the user explicitly identified follow-up work. Do not invent next steps. Format as: `- [ ] Description #tag 📅 YYYY-MM-DD`. Due dates are optional — include only when the user specified a timeframe.
+- `Notes` — include for standalone reference material (bash commands, code snippets, configuration examples) that is broadly useful but not tied to a single outcome. Keep each note brief with a bold label and a code block.
+- `Session Visual` — include when the `visual-notes` skill generated a whiteboard for this session. Contains only the iframe embed:
+  ```markdown
+  ### Session Visual
+  <iframe src="file:///C:/Users/me/Obsidian/Test/{folder}/{date}-session-{n}.html" width="100%" height="400" style="border:none; border-radius: 8px;"></iframe>
+  ```
+
+**General rules:**
 - Put broad session tags on the summary heading line.
-- Put narrower tags on the specific outcome bullet they describe when needed.
-- Every follow-up item must include at least one relevant tag on the same line.
-- Inline shell commands and code snippets under the specific outcome where they were used.
-- Do not use separate `Shell Commands Used` or `Code Snippets` sections.
+- Put narrower tags on the specific outcome or next-step line they apply to.
+- Every outcome and next-step item must include at least one relevant tag on the same line.
+- Outcome-specific commands go inline under that outcome. General-purpose reference commands go in Notes.
 - Do not use a standalone tags line or a separate tags section.
-- Include `References` when web pages, docs, issues, PRs, or external resources were used.
-- Omit optional sections entirely when they have no content. Do not write placeholders like `- none`.
-- `References` is optional and should be omitted when there are no real references to include.
+- When writing outcomes, create `[[wikilinks]]` to entity notes for systems, components, and recurring patterns that appear in 2+ sessions. Target 3-5 outbound links per summary. Examples: `Fixed [[NuGet Restore]] credential path`, `Debugged [[MCP Configuration]] timeout`. Use existing entity notes when they exist; create new ones when a concept is significant enough to recur. Tags remain for Dataview queries; wikilinks build the native graph.
 - For commands, include only commands actually run; do not invent or infer commands.
 - For snippets, include only minimal excerpts that explain the result (5-20 lines preferred).
-- Tags should be attached to the heading or the exact outcome line they apply to so Dataview line-based results show useful context.
-- Do not prefix inline commands with `Command:`. Use inline code for single commands or a nested `bash` block when multiple commands belong to one outcome.
+- Tags should be attached to the heading or the exact task line they apply to so Dataview task queries show useful context.
+
+### Tag derivation
+
+Derive tags from session content by analyzing:
+1. **Topics discussed** — what domains, tools, or systems were the focus?
+2. **MCP tools used** — which servers and capabilities were invoked?
+3. **Outcomes achieved** — what kind of work was completed (fix, feature, investigation, config)?
+4. **Issues or tickets** — any bug numbers, PR IDs, or work item references?
+
+Before selecting tags, always run `obsidian tags counts sort=count` to discover existing vault tags. Prefer existing tags over inventing new ones — consistency improves searchability. Only create a new tag when no existing tag adequately covers the topic.
 
 ### Tagging rules
 
-- Use existing vault conventions: flat kebab-case tags (examples: `#ai-tooling`, `#dev-utils`, `#environment-setup`, `#retro`, `#bug-123456`).
-- Do not use hierarchical slash tags like `#project/...` or `#topic/...`.
-- Target 3-5 tags when meaningful context exists.
-- Reuse existing tags from recent notes before inventing new ones.
-- Reuse existing tags by checking CLI output first (`obsidian tags counts sort=count`).
-- Put a tag on the summary heading when it applies to most or all of the session summary.
-- Put a tag on an outcome bullet when it applies only to that specific result, discovery, or action.
-- Put a tag on every follow-up bullet so query results show what kind of action is being tracked.
-- If a tag would only make sense for one bullet in the summary, do not also duplicate it on the heading.
-- Example heading tags: `## AI Session Summary - Obsidian skill formatting hardening #ai-tooling #note-taking #dev-utils`
-- Example outcome tag: `- Replaced fragile append example with multiline-safe patterns. #environment-setup`
-- Example follow-up tag: `- [ ] Watch the next few Dataview query results to confirm the tagged lines read cleanly. #process-improvement`
-- Prefer this mix when applicable:
-  - one workflow/context tag (for example `#ai-tooling` or `#note-taking`)
-  - one area/workstream tag (for example `#dev-utils`, `#environment-setup`, `#retro`)
-  - one ticket/entity tag when available (for example `#bug-123456`, `#1v1`)
+**Format:**
+- Default to flat kebab-case: `#ai-tooling`, `#dev-utils`, `#environment-setup`, `#bug-123456`.
+- Use hierarchical `#parent/child` tags when an established parent tag already exists in the vault (e.g., `#mcp/azure-devops` if `#mcp` is already in use). Check with `obsidian tag name="#parent" verbose` before creating hierarchy.
 - Keep tags lowercase and consistent across sessions.
+
+**Minimum sufficient principle:**
+- Each tag must earn its place by adding distinct searchability value. If removing a tag would not reduce the findability of any outcome or next step in a future Dataview query, remove it.
+- Avoid overly broad tags like `#work` or `#code` that match too many notes — a tag that would match half the vault is not useful.
+- Prefer tags that describe the specific tool, issue, or technique (e.g., `#nuget-restore` not just `#troubleshooting`).
+- Do not pad with tags for the sake of a target count. A session that touched one narrow topic may need only 1-2 tags. A session spanning multiple domains may need more.
+
+**Tag accuracy:**
+- Match tags to what the work IS, not what it tangentially relates to. Updating a skill is `#ai-skills`, not `#process-improvement` — even if the skill update could eventually improve a process.
+- Ask: "If I search this tag, would I expect to find this item?" If the answer is "only loosely," pick a more direct tag.
+- When in doubt, reuse a tag already on the heading rather than introducing a weakly-related one.
+
+**Placement:**
+- Heading tags: tags that apply to most or all of the session.
+- Outcome/next-step tags: tags specific to that individual task line, so Dataview task queries return meaningful context.
+- If a tag only applies to one bullet, put it on that bullet — do not duplicate on the heading.
+
+**Useful tag categories** (include when applicable):
+  - workflow/context tag (e.g., `#ai-tooling`, `#note-taking`)
+  - area/workstream tag (e.g., `#dev-utils`, `#environment-setup`, `#retro`)
+  - ticket/entity tag (e.g., `#bug-123456`, `#1v1`)
+
+**Examples:**
+- Heading: `## AI Session Summary - Obsidian skill formatting #ai-tooling #note-taking #dev-utils`
+- Outcome: `- [x] Replaced fragile append with multiline-safe patterns #environment-setup ✅ 2026-04-08`
+- Next step: `- [ ] Verify Dataview task queries return tagged outcomes cleanly #process-improvement`
 
 ### Steps
 
-1. **Read** `~/ai/local.yaml` to get folder names
+1. **Read** `~/ai/local.yaml` to get folder names.
 2. **Get the current local time** from the terminal — the AI context only provides the date, not the time. Never guess.
-3. **Ask** the user (via `ask_questions` tool): personal or work?
-4. **Build** the summary using the required format above.
-5. **Append** the summary:
+3. **Initialize session visual** — invoke the `visual-notes` skill to create the session whiteboard:
+   - The skill reads active context (unfinished next-steps, active branches)
+   - Creates `{date}-session-{n}.html` in the daily folder
+   - Returns an iframe embed to include under the session heading
+   - If this is the first session of the day, also creates `{date}-overview.html` at the top of the daily note
+4. **Ask** the user (via `ask_questions` tool): personal or work?
+5. **Discover tags** — run `obsidian tags counts sort=count` and review existing tags before selecting.
+6. **Derive tags** — analyze session topics, MCP tools used, outcomes, and any ticket/issue references. Select the minimum set of tags that make each item findable via Dataview queries.
+7. **Build** the summary using the required format above. Include Tools Used, Outcomes (as `[x]` tasks), and any applicable optional sections.
+8. **Update session visual** — invoke the `visual-notes` skill to finalize the session whiteboard:
+   - Pass outcomes, tools used, tags, and connections from the built summary
+   - The skill updates the session HTML with final state (completed/active/blocked)
+   - The skill also merges key nodes into the daily overview
+9. **Append** the summary:
    ```bash
   summary=$(cat <<'EOF'
-  ## AI Session Summary - topic #ai-tooling #note-taking #dev-utils #bug-123456
-  **Time:** HH:MM
+  ## AI Session Summary - topic #ai-tooling #dev-utils
+  **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 3
+
+  ### Tools Used
+  - Memory MCP - search_nodes - checked for prior context
+
   ### Outcomes
-  - Outcome statement #environment-setup
+  - [x] Outcome statement #environment-setup ✅ 2026-04-08
     - `obsidian append ...`
     - Snippet:
       ~~~text
@@ -222,15 +305,18 @@ Use `|` as separator between fields. Round cost to two decimal places. Express t
   ### References
   - [Label](https://...)
 
-  [Optional: only if follow-ups were explicitly identified]
-  ### Follow-ups
-  - [ ] ... #process-improvement
+  ### Next Steps
+  - [ ] Follow-up task #process-improvement
   EOF
   )
   obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
    ```
-6. **If file doesn't exist**: Run `obsidian daily` first (creates note from template), then append.
-7. **Verify formatting** after append:
+10. **If file doesn't exist**: Run `obsidian daily` first (creates note from template), then append.
+11. **Verify formatting** after append:
   ```bash
   obsidian read path="{folder}/{YYYYMMDD}.md"
   ```
+12. **Update daily overview** — invoke the `visual-notes` skill to merge this session into the daily overview:
+    - The skill reads all session summaries from today's note
+    - Merges key outcomes and connections into `{date}-overview.html`
+    - If the overview iframe isn't in the daily note yet, prepend it above all session content
