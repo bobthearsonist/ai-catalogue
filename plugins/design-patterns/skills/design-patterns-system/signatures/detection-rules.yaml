@@ -1,0 +1,115 @@
+# System Pattern Detection Rules
+# Infrastructure-level signals and heuristics for detecting system patterns
+# Use: Glob for candidate files -> Grep for signatures -> Read for validation
+# Infrastructure/orchestrator-agnostic where possible
+
+# File/config patterns (Glob phase)
+file_patterns:
+  microservices:
+    - "docker-compose*"
+    - "**/deployment.yaml"
+    - "**/service.yaml"
+    - "*-service/**"
+    - "services/**"
+    - "*gateway*"
+    - "*api-gateway*"
+  saga:
+    - "*Saga*"
+    - "*saga*"
+    - "*Orchestrator*"
+    - "*compensat*"
+    - "*workflow*"
+    - "*step-function*"
+  circuit_breaker:
+    - "*CircuitBreaker*"
+    - "*circuit-breaker*"
+    - "*resilience*"
+    - "*polly*"
+    - "*hystrix*"
+    - "*fallback*"
+  sidecar:
+    - "*sidecar*"
+    - "*envoy*"
+    - "*proxy*"
+    - "*fluentd*"
+    - "*daemonset*"
+  bulkhead:
+    - "*Bulkhead*"
+    - "*bulkhead*"
+    - "*thread-pool*"
+    - "*rate-limit*"
+
+# Code/config signatures (Grep phase)
+code_signatures:
+  microservices:
+    - pattern: "services:\\s*\\n(\\s+-\\s+\\w+)+"
+      context: "docker-compose service definitions"
+    - pattern: "RestTemplate|WebClient|FeignClient|HttpClient\\.new|axios\\.create"
+      context: "inter-service HTTP clients"
+    - pattern: "grpc\\.Dial|ManagedChannelBuilder|grpc\\.insecure_channel"
+      context: "gRPC service-to-service calls"
+    - pattern: "eureka|consul|service[_-]?discovery|dns[_-]?lookup"
+      context: "service discovery configuration"
+    - pattern: "DATABASE_URL|ConnectionString|MONGO_URI"
+      context: "per-service data store connection (check if distinct per service)"
+
+  saga:
+    - pattern: "compensat(e|ing|ion)|rollback|undo"
+      context: "compensating transaction logic"
+    - pattern: "saga[_-]?(state|status|step|log)"
+      context: "saga state tracking"
+    - pattern: "STARTED|COMPENSATING|COMPLETED|FAILED"
+      context: "saga state machine enums"
+    - pattern: "StepFunction|Temporal\\.workflow|Orchestrator|SagaBuilder"
+      context: "saga orchestration frameworks"
+    - pattern: "outbox|event[_-]?store|event[_-]?log"
+      context: "event sourcing / outbox pattern supporting sagas"
+
+  circuit_breaker:
+    - pattern: "@CircuitBreaker|CircuitBreakerPolicy|CircuitBreaker\\("
+      context: "circuit breaker annotations/configuration"
+    - pattern: "OPEN|CLOSED|HALF[_-]?OPEN"
+      context: "circuit breaker state definitions"
+    - pattern: "failure[_-]?(rate|threshold|count)|consecutive[_-]?failures"
+      context: "failure threshold configuration"
+    - pattern: "fallback[_-]?(method|handler|response)|on[_-]?fallback"
+      context: "fallback handlers"
+    - pattern: "outlier[_-]?detection|ejection[_-]?percent"
+      context: "service mesh circuit breaker config"
+
+  sidecar:
+    - pattern: "sidecar\\.istio\\.io|inject.*true|initContainers"
+      context: "service mesh sidecar injection"
+    - pattern: "localhost:\\d{4,5}|127\\.0\\.0\\.1:\\d{4,5}"
+      context: "localhost communication to co-located sidecar"
+    - pattern: "envoy|linkerd-proxy|datadog-agent|fluentd|vault-agent"
+      context: "common sidecar implementations"
+    - pattern: "shareProcessNamespace|volumeMounts.*shared"
+      context: "shared namespace configuration between containers"
+
+  bulkhead:
+    - pattern: "@Bulkhead|BulkheadPolicy|Bulkhead\\("
+      context: "bulkhead annotations/configuration"
+    - pattern: "thread[_-]?pool[_-]?(size|executor|isolat)"
+      context: "thread pool isolation"
+    - pattern: "max[_-]?concurrent|semaphore[_-]?permits|pool[_-]?size"
+      context: "resource pool sizing"
+    - pattern: "rate[_-]?limit|quota|tenant[_-]?limit"
+      context: "rate limiting / tenant isolation"
+    - pattern: "resources:\\s*limits:|cpu:|memory:"
+      context: "container resource limits"
+
+# Severity guidance for detection
+severity_signals:
+  critical:
+    - "Monolith > 50k LOC with mixed concerns and multiple team bottlenecks"
+    - "No error recovery or retry logic on external service calls"
+    - "Shared database across independently deployed services"
+  medium:
+    - "Single thread pool handling calls to multiple external dependencies"
+    - "No circuit breaker on remote service calls"
+    - "No distributed tracing across service boundaries"
+  low:
+    - "Sidecar proxy not configured for mTLS"
+    - "Static thread pool sizing without monitoring"
+    - "Missing fallback on circuit breaker open state"

@@ -1,0 +1,67 @@
+# System Design Patterns Index
+# Machine-readable index of system-level patterns
+# Infrastructure/language-agnostic — see detection-rules.yaml for signals
+
+microservices:
+  intent: Decompose into independently deployable services owning bounded business capabilities
+  participants: [Service, API Gateway, Service Registry, Message Broker, Per-Service Data Store]
+  key_signals:
+    - Multiple independently runnable service processes
+    - Per-service data stores with separate connection strings
+    - Service-to-service HTTP/gRPC calls
+    - API gateway configuration
+    - Service discovery registration
+  related: [saga, circuit_breaker, sidecar, bulkhead]
+  anti_patterns: [distributed_monolith, shared_database, synchronous_chain]
+
+saga:
+  intent: Manage distributed transactions via a sequence of local transactions with compensating actions
+  participants: [Saga Coordinator, Saga Participant, Compensating Action, Saga Log]
+  key_signals:
+    - Compensating transaction methods (cancel, refund, release)
+    - Saga state machines or step definitions
+    - Event/command handlers chaining service operations
+    - Saga log tables or event store entries
+  variants:
+    orchestration:
+      description: Central coordinator drives the sequence
+      trade_off: Simpler reasoning, risk of coupling
+    choreography:
+      description: Participants publish events, next participant reacts
+      trade_off: More decoupled, harder to trace
+  related: [microservices, event_driven_architecture, outbox_pattern]
+
+circuit_breaker:
+  intent: Prevent cascading failures by failing fast when downstream services are unhealthy
+  participants: [Circuit Breaker, Protected Resource, Fallback, Health Monitor]
+  key_signals:
+    - Circuit breaker libraries or annotations
+    - State enums (OPEN, CLOSED, HALF_OPEN)
+    - Failure counters with threshold configuration
+    - Fallback methods or default responses
+    - Service mesh outlier detection config
+  states: [closed, open, half_open]
+  related: [bulkhead, retry, timeout, fallback]
+
+sidecar:
+  intent: Deploy auxiliary infrastructure as a co-located process alongside the primary service
+  participants: [Primary Service, Sidecar Process, Shared Namespace]
+  key_signals:
+    - Multi-container pod definitions with shared network
+    - Service mesh proxy injection annotations
+    - Sidecar container images (envoy, fluentd, datadog-agent)
+    - Localhost inter-container communication
+  responsibilities: [proxy, logging, monitoring, configuration, security]
+  related: [bulkhead, microservices, service_mesh]
+
+bulkhead:
+  intent: Isolate failure domains so one degraded component cannot exhaust shared resources
+  participants: [Resource Pool, Isolation Boundary, Rejection Handler]
+  key_signals:
+    - Separate thread pools per dependency
+    - Per-dependency connection pool configuration
+    - Container resource limits (CPU/memory)
+    - Per-tenant rate limiting or quotas
+    - Resilience library bulkhead configuration
+  isolation_strategies: [thread_pool, connection_pool, process_container, rate_limiting]
+  related: [circuit_breaker, sidecar, microservices]
