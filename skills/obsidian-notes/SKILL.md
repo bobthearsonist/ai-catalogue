@@ -211,7 +211,7 @@ Use `|` as separator between fields. Round cost to two decimal places. Express t
 - `Session Visual` — include when the `visual-notes` skill generated a whiteboard for this session. Contains only the iframe embed:
   ```markdown
   ### Session Visual
-  <iframe src="file:///C:/Users/me/Obsidian/Test/{folder}/{date}-session-{n}.html" width="100%" height="400" style="border:none; border-radius: 8px;"></iframe>
+  <iframe src="file:///C:/Users/me/Obsidian/Test/{folder}/{date}-session-{n}.html" width="100%" height="400" style="border:none; border-radius: 8px;" sandbox="allow-scripts allow-same-origin" tabindex="0"></iframe>
   ```
 
 **General rules:**
