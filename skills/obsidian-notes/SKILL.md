@@ -40,7 +40,7 @@ summary=$(cat <<'EOF'
 - Azure DevOps MCP - get_work_item - retrieved bug details
 
 ### Outcomes
-- [x] Fixed NuGet restore failure for admin user context #nuget-restore #environment-setup ✅ 2026-04-08
+- [x] Fixed NuGet restore failure for admin user context #ai-tooling #dev-utils #nuget-restore #environment-setup ✅ 2026-04-08
   - `obsidian read path="..."`
   - Snippet:
     ~~~text
@@ -48,7 +48,7 @@ summary=$(cat <<'EOF'
     ~~~
 
 ### Next Steps
-- [ ] Document NuGet admin workaround in wiki #documentation
+- [ ] Document NuGet admin workaround in wiki #ai-tooling #dev-utils #documentation
 EOF
 )
 obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
@@ -64,11 +64,11 @@ $summary = @"
 - Memory MCP - search_nodes - checked for prior context
 
 ### Outcomes
-- [x] Fixed NuGet restore failure #nuget-restore #environment-setup ✅ 2026-04-08
+- [x] Fixed NuGet restore failure #ai-tooling #dev-utils #nuget-restore #environment-setup ✅ 2026-04-08
   - ``obsidian read path="..."``
 
 ### Next Steps
-- [ ] Document NuGet admin workaround in wiki #documentation
+- [ ] Document NuGet admin workaround in wiki #ai-tooling #dev-utils #documentation
 "@
 obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
 ```
@@ -140,13 +140,13 @@ Daily note naming: `YYYYMMDD.md` (e.g., `20260303.md`)
 - Context7 - query-docs - looked up React Router auth patterns
 
 ### Outcomes
-- [x] Identified root cause of the MCP protocol error #mcp #azure-devops ✅ 2026-04-08
+- [x] Identified root cause of the MCP protocol error #ai-tooling #note-taking #dev-utils #bug-123456 #mcp #azure-devops ✅ 2026-04-08
   - `obsidian tags counts sort=count format=tsv`
   - Snippet:
     ~~~text
     Small, high-value snippet tied to this outcome
     ~~~
-- [x] Confirmed MCP tools work with correct parameters #mcp ✅ 2026-04-08
+- [x] Confirmed MCP tools work with correct parameters #ai-tooling #note-taking #dev-utils #bug-123456 #mcp ✅ 2026-04-08
 
 [Optional: include only when you have real references]
 ### References
@@ -154,8 +154,8 @@ Daily note naming: `YYYYMMDD.md` (e.g., `20260303.md`)
 
 [Optional: include only when next steps were explicitly identified during the session]
 ### Next Steps
-- [ ] Update MCP tools for clearer error messages #mcp #dev-utils 📅 2026-04-15
-- [ ] Document correct MCP tool usage in wiki #documentation 📅 2026-04-20
+- [ ] Update MCP tools for clearer error messages #ai-tooling #note-taking #dev-utils #bug-123456 #mcp 📅 2026-04-15
+- [ ] Document correct MCP tool usage in wiki #ai-tooling #note-taking #dev-utils #bug-123456 #documentation 📅 2026-04-20
 
 [Optional: include only when there are standalone reference commands or snippets not tied to a specific outcome]
 ### Notes
@@ -224,6 +224,7 @@ Use `|` as separator between fields. Round cost to two decimal places. Express t
 - For commands, include only commands actually run; do not invent or infer commands.
 - For snippets, include only minimal excerpts that explain the result (5-20 lines preferred).
 - Tags should be attached to the heading or the exact task line they apply to so Dataview task queries show useful context.
+- **Why repeat heading tags on task lines:** `FROM #tag` filters at the note level (matches if the tag appears anywhere in the note, including the heading). `TASK FROM #tag` is line-scoped — it only returns tasks whose tag is on the same line as the `- [ ]` / `- [x]`. Any tag you want surfaced via TASK queries — including category, workflow, and effort tags — must be repeated on each task line it applies to.
 
 ### Tag derivation
 
@@ -254,19 +255,22 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
 - When in doubt, reuse a tag already on the heading rather than introducing a weakly-related one.
 
 **Placement:**
-- Heading tags: tags that apply to most or all of the session.
-- Outcome/next-step tags: tags specific to that individual task line, so Dataview task queries return meaningful context.
-- If a tag only applies to one bullet, put it on that bullet — do not duplicate on the heading.
+- **Every tag that applies to a task line must be on that task line.** Dataview `TASK FROM #tag` is line-scoped — heading-only tags return zero task matches even when the whole note is about that tag.
+- Heading: carries the whole-session tag set as a scannable label and for note-level `FROM #tag` queries.
+- Each outcome/next-step line: carries every heading tag that applies to that line, plus any narrower tag specific to it.
+- If a tag only applies to one bullet, put it on that bullet only — do not add it to the heading.
+- Trial rule (2026-04-28): repeating every heading tag on every task line is verbose. Back off if it becomes unmanageable in practice — but only with evidence from real use.
 
 **Useful tag categories** (include when applicable):
   - workflow/context tag (e.g., `#ai-tooling`, `#note-taking`)
   - area/workstream tag (e.g., `#dev-utils`, `#environment-setup`, `#retro`)
   - ticket/entity tag (e.g., `#bug-123456`, `#1v1`)
+  - effort/project umbrella tag (e.g., `#laptop-setup`, `#server-migration`) — multi-session initiatives. Track them as a distinct bucket so multi-day work can be rolled up via `TASK FROM #tag` across daily notes. Same placement rule applies: heading + every applicable task line.
 
 **Examples:**
 - Heading: `## AI Session Summary - Obsidian skill formatting #ai-tooling #note-taking #dev-utils`
-- Outcome: `- [x] Replaced fragile append with multiline-safe patterns #environment-setup ✅ 2026-04-08`
-- Next step: `- [ ] Verify Dataview task queries return tagged outcomes cleanly #process-improvement`
+- Outcome: `- [x] Replaced fragile append with multiline-safe patterns #ai-tooling #note-taking #dev-utils #environment-setup ✅ 2026-04-08`
+- Next step: `- [ ] Verify Dataview task queries return tagged outcomes cleanly #ai-tooling #note-taking #dev-utils #process-improvement`
 
 ### Steps
 
@@ -295,7 +299,7 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
   - Memory MCP - search_nodes - checked for prior context
 
   ### Outcomes
-  - [x] Outcome statement #environment-setup ✅ 2026-04-08
+  - [x] Outcome statement #ai-tooling #dev-utils #environment-setup ✅ 2026-04-08
     - `obsidian append ...`
     - Snippet:
       ~~~text
@@ -306,7 +310,7 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
   - [Label](https://...)
 
   ### Next Steps
-  - [ ] Follow-up task #process-improvement
+  - [ ] Follow-up task #ai-tooling #dev-utils #process-improvement
   EOF
   )
   obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
