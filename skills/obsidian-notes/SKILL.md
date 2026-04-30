@@ -34,6 +34,7 @@ Prefer these patterns to avoid broken escaping.
 summary=$(cat <<'EOF'
 ## AI Session Summary - topic #ai-tooling #dev-utils
 **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 3
+**Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex
 
 ### Tools Used
 - Memory MCP - search_nodes - checked for prior context
@@ -59,6 +60,7 @@ obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
 $summary = @"
 ## AI Session Summary - topic #ai-tooling #dev-utils
 **Time:** HH:MM | **Tokens:** 52k | **Cost:** `$1.24 | **Turns:** 15 | **Tools Used:** 3
+**Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex
 
 ### Tools Used
 - Memory MCP - search_nodes - checked for prior context
@@ -133,6 +135,7 @@ Daily note naming: `YYYYMMDD.md` (e.g., `20260303.md`)
 ````markdown
 ## AI Session Summary - Brief topic description #ai-tooling #note-taking #dev-utils #bug-123456
 **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 5
+**Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex
 
 ### Tools Used
 - Azure DevOps MCP - list_pull_request_threads - listed PR threads for review
@@ -170,18 +173,22 @@ curl -X POST "https://mcp-server/tools/call" \
 Keep summaries concise and scannable. Prefer short bullets and focused snippets.
 If a sample section is marked optional, omit it entirely when empty.
 
-### Session metrics line
+### Session metadata lines
 
-Every summary includes a metrics line directly below the heading. Only include metrics that have exact values — never estimate.
+Every summary includes a metrics line and an execution metadata line directly below the heading. Only include values that are exact — never estimate.
 
 ```
 **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 5
+**Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex
 ```
 
 - **Time** — always included. Get local wall-clock time from the terminal, never guess.
 - **Tokens** and **Cost** — only include if exact values are available from `ccusage`. Never estimate. If `ccusage` is unavailable or fails, omit those fields.
 - **Turns** — count of user-agent exchanges in the session. Omit if not available.
 - **Tools Used** — count of distinct MCP tools invoked. Omit if not trackable.
+- **Harness** — client/runtime used for the session (for example: `GitHub Copilot (VS Code)`, `OpenCode`, `Claude Code`). Omit if unavailable.
+- **Model** — exact model identifier used for the session. Prefer provider-qualified values when available (for example: `github-copilot/gpt-5.3-codex`). Omit if unavailable.
+- If either Harness or Model is unavailable, include whichever field is known. If both are unknown, omit the execution metadata line.
 
 A line with just `**Time:** HH:MM` is fine if other metrics are unavailable.
 
@@ -192,6 +199,12 @@ ccusage session --since YYYYMMDD --json --order desc | jq '.sessions[] | select(
 The session ID is derived from the project working directory with path separators replaced by dashes (e.g., `C--Users-me` for `C:\Users\me`). Use today's date for `--since`.
 
 Use `|` as separator between fields. Round cost to two decimal places. Express tokens in `k` shorthand (e.g., `52k` for 52,000). For millions, use `M` (e.g., `4.1M`).
+
+Use this source priority for harness/model values:
+1. Runtime/session metadata provided by the active harness.
+2. Explicit agent or session configuration for the current run.
+3. Ask the user once if values are still unknown.
+4. Omit unknown field(s) rather than inferring.
 
 ### Content rules
 
@@ -276,24 +289,30 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
 
 1. **Read** `~/ai/local.yaml` to get folder names.
 2. **Get the current local time** from the terminal — the AI context only provides the date, not the time. Never guess.
-3. **Initialize session visual** — invoke the `visual-notes` skill to create the session whiteboard:
+3. **Capture harness/model metadata**:
+  - Prefer runtime/session metadata from the active harness.
+  - If unavailable, use explicit agent or session config for the current run.
+  - Ask the user once only if still missing.
+  - Never infer or guess model identity.
+4. **Initialize session visual** — invoke the `visual-notes` skill to create the session whiteboard:
    - The skill reads active context (unfinished next-steps, active branches)
    - Creates `{date}-session-{n}.html` in the daily folder
    - Returns an iframe embed to include under the session heading
    - If this is the first session of the day, also creates `{date}-overview.html` at the top of the daily note
-4. **Ask** the user (via `ask_questions` tool): personal or work?
-5. **Discover tags** — run `obsidian tags counts sort=count` and review existing tags before selecting.
-6. **Derive tags** — analyze session topics, MCP tools used, outcomes, and any ticket/issue references. Select the minimum set of tags that make each item findable via Dataview queries.
-7. **Build** the summary using the required format above. Include Tools Used, Outcomes (as `[x]` tasks), and any applicable optional sections.
-8. **Update session visual** — invoke the `visual-notes` skill to finalize the session whiteboard:
+5. **Ask** the user (via `ask_questions` tool): personal or work?
+6. **Discover tags** — run `obsidian tags counts sort=count` and review existing tags before selecting.
+7. **Derive tags** — analyze session topics, MCP tools used, outcomes, and any ticket/issue references. Select the minimum set of tags that make each item findable via Dataview queries.
+8. **Build** the summary using the required format above. Include Tools Used, Outcomes (as `[x]` tasks), and any applicable optional sections.
+9. **Update session visual** — invoke the `visual-notes` skill to finalize the session whiteboard:
    - Pass outcomes, tools used, tags, and connections from the built summary
    - The skill updates the session HTML with final state (completed/active/blocked)
    - The skill also merges key nodes into the daily overview
-9. **Append** the summary:
+10. **Append** the summary:
    ```bash
   summary=$(cat <<'EOF'
   ## AI Session Summary - topic #ai-tooling #dev-utils
   **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 3
+  **Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex
 
   ### Tools Used
   - Memory MCP - search_nodes - checked for prior context
@@ -315,12 +334,12 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
   )
   obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
    ```
-10. **If file doesn't exist**: Run `obsidian daily` first (creates note from template), then append.
-11. **Verify formatting** after append:
+11. **If file doesn't exist**: Run `obsidian daily` first (creates note from template), then append.
+12. **Verify formatting** after append:
   ```bash
   obsidian read path="{folder}/{YYYYMMDD}.md"
   ```
-12. **Update daily overview** — invoke the `visual-notes` skill to merge this session into the daily overview:
+13. **Update daily overview** — invoke the `visual-notes` skill to merge this session into the daily overview:
     - The skill reads all session summaries from today's note
     - Merges key outcomes and connections into `{date}-overview.html`
     - If the overview iframe isn't in the daily note yet, prepend it above all session content
