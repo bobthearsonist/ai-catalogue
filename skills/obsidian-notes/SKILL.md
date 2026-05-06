@@ -34,7 +34,7 @@ Prefer these patterns to avoid broken escaping.
 summary=$(cat <<'EOF'
 ## AI Session Summary - topic #ai-tooling #dev-utils
 **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 3
-**Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex
+**Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
 
 ### Tools Used
 - Memory MCP - search_nodes - checked for prior context
@@ -60,7 +60,7 @@ obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
 $summary = @"
 ## AI Session Summary - topic #ai-tooling #dev-utils
 **Time:** HH:MM | **Tokens:** 52k | **Cost:** `$1.24 | **Turns:** 15 | **Tools Used:** 3
-**Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex
+**Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
 
 ### Tools Used
 - Memory MCP - search_nodes - checked for prior context
@@ -135,7 +135,7 @@ Daily note naming: `YYYYMMDD.md` (e.g., `20260303.md`)
 ````markdown
 ## AI Session Summary - Brief topic description #ai-tooling #note-taking #dev-utils #bug-123456
 **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 5
-**Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex
+**Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
 
 ### Tools Used
 - Azure DevOps MCP - list_pull_request_threads - listed PR threads for review
@@ -179,7 +179,7 @@ Every summary includes a metrics line and an execution metadata line directly be
 
 ```
 **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 5
-**Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex
+**Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
 ```
 
 - **Time** — always included. Get local wall-clock time from the terminal, never guess.
@@ -188,6 +188,7 @@ Every summary includes a metrics line and an execution metadata line directly be
 - **Tools Used** — count of distinct MCP tools invoked. Omit if not trackable.
 - **Harness** — client/runtime used for the session (for example: `GitHub Copilot (VS Code)`, `OpenCode`, `Claude Code`). Omit if unavailable.
 - **Model** — exact model identifier used for the session. Prefer provider-qualified values when available (for example: `github-copilot/gpt-5.3-codex`). Omit if unavailable.
+- **Session** — the session or conversation ID provided by the active harness runtime. Each harness exposes this differently — check session metadata, environment variables, or runtime context for the identifier. If both a human-readable name and an opaque ID are available, prefer the ID. Omit if unavailable.
 - If either Harness or Model is unavailable, include whichever field is known. If both are unknown, omit the execution metadata line.
 
 A line with just `**Time:** HH:MM` is fine if other metrics are unavailable.
@@ -312,7 +313,7 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
   summary=$(cat <<'EOF'
   ## AI Session Summary - topic #ai-tooling #dev-utils
   **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 3
-  **Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex
+  **Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
 
   ### Tools Used
   - Memory MCP - search_nodes - checked for prior context
