@@ -2,7 +2,7 @@
 name: obsidian-notes
 description: >-
   Save session summaries and notes to an Obsidian vault. Use when saving a session
-  summary, creating AI session notes, creating Obsidian notes, writing to the
+  summary, appending to daily notes, creating Obsidian notes, writing to the
   configured daily notes, running Dataview queries, or reading
   vault content. AUTO-TRIGGER: When all items in the session's todo list are marked
   completed. Also triggered at end of sessions when the user wants to capture work
@@ -15,66 +15,23 @@ description: >-
 
 Interact with Obsidian vaults using the **Obsidian CLI** (`obsidian`).
 
-## Obsidian CLI — ALWAYS use it
+## Obsidian CLI
 
-**NEVER write to vault paths via filesystem operations** (Python `open()`, Write tool, shell heredoc redirects, `cp`, `mv`, `cat >`, etc.). The CLI is the ONLY supported write path. Direct writes bypass Obsidian's index AND plugin events — files exist on disk but Visual Notes sidecars don't generate, Dataview doesn't index, links don't resolve, and downstream tooling silently lacks data.
+The CLI controls the running Obsidian app from the terminal. **Use the CLI, not direct file system operations** — it respects vault settings, updates internal caches, and handles link resolution.
 
-If a CLI invocation seems to be failing, **investigate the CLI failure** — don't reach for the filesystem as a workaround. Common CLI gotchas covered below.
-
-- Obsidian must be running (first command launches it if not — accept ~5-8s cold-start latency)
+- Obsidian must be running (first command launches it if not)
 - Run `obsidian help` for all commands, `obsidian help <command>` for details
 - Use `vault=<name>` as the first parameter to target a specific vault
 - Multiline content: use `\n` only for short content; for larger blocks use a multiline variable (heredoc/here-string) and pass it as `content="$summary"`
-
-### Which subcommand for which case
-
-| File exists? | Use | Result |
-|---|---|---|
-| **No (new file)** | `obsidian create path=<vault-rel> content=<content>` | Creates on disk + adds `created`/`modified` frontmatter + fires plugin events |
-| **Yes (existing file)** | `obsidian append path=<vault-rel> content=<addition>` | Appends to end + fires plugin events |
-| **Yes (want to overwrite)** | `obsidian delete path=<...>` then `obsidian create path=<...>` | Two-step; no in-place overwrite primitive |
-
-**DO NOT use `obsidian create` against a file that already exists** — content lands in Obsidian's in-memory buffer ONLY; disk doesn't change; `obsidian read` shows the new content but `cat` / `wc -c` show the old. Confusing silent failure. Check existence first, or just use `obsidian append`.
-
-### Verification after every vault write (three signals)
-
-```bash
-wc -c "<absolute-path-to-file>"                           # 1. disk-persisted?
-obsidian read path="<vault-relative-path>" | head -5      # 2. Obsidian index has it?
-ls "<absolute-folder>/<basename>-overview.json"           # 3. plugin sidecar generated? (if applicable)
-```
-
-If signal #1 didn't grow, the write didn't land — `obsidian delete` + `obsidian create` again, or `obsidian append` to nudge. If only #1 passes but #2 fails, Obsidian's index is stale — `obsidian append` with `$'\n'` forces a re-process.
-
-### Cold-start gotcha (warm first, don't bypass)
-
-Tight back-to-back `obsidian create` + `obsidian append` immediately after launching Obsidian sometimes both report success while NOTHING flushes to disk (cold-start lazy-loading of `obsidian-1.12.7.asar`). Symptom: `wc -c` reports "No such file or directory" even though both CLI calls "succeeded".
-
-**Fix**: warm the CLI first with a cheap read (`obsidian list` or `obsidian read path=<known-existing-file>`), wait ~1s for the .asar to finish loading, THEN do create/append. **Do NOT fall back to filesystem writes** — that's the failure mode this rule exists to prevent.
 
 ### Reliable multiline formatting
 
 Prefer these patterns to avoid broken escaping.
 
 ```bash
-# Bash: build summary with literal newlines, then write it to an AI session note
+# Bash: build summary with literal newlines, then append
 summary=$(cat <<'EOF'
----
-type: ai-session
-status: active
-schema: v2
-context: personal
-tags:
-  - ai-session
-  - date/2026/04/08
----
-
-# topic
-
-> [!summary] Session Summary
-> One-line session summary.
-
-## 2026-04-08
+## AI Session Summary - topic #ai-tooling #dev-utils
 **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 3
 **Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
 
@@ -94,28 +51,13 @@ tags:
 - [ ] Document NuGet admin workaround in wiki #ai-tooling #dev-utils #documentation
 EOF
 )
-obsidian append path="{sessions_folder}/{YYYY-MM-DD topic}/{YYYY-MM-DD topic}.md" content="$summary"
+obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
 ```
 
 ```powershell
 # PowerShell: here-string preserves newlines safely
 $summary = @"
----
-type: ai-session
-status: active
-schema: v2
-context: work
-tags:
-  - ai-session
-  - date/2026/04/08
----
-
-# topic
-
-> [!summary] Session Summary
-> One-line session summary.
-
-## 2026-04-08
+## AI Session Summary - topic #ai-tooling #dev-utils
 **Time:** HH:MM | **Tokens:** 52k | **Cost:** `$1.24 | **Turns:** 15 | **Tools Used:** 3
 **Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
 
@@ -129,7 +71,7 @@ tags:
 ### Next Steps
 - [ ] Document NuGet admin workaround in wiki #ai-tooling #dev-utils #documentation
 "@
-obsidian append path="{sessions_folder}/{YYYY-MM-DD topic}/{YYYY-MM-DD topic}.md" content="$summary"
+obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
 ```
 
 ## Configuration
@@ -141,8 +83,6 @@ obsidian:
   vault_path: /path/to/your/obsidian/vault
   personal_daily_folder: Personal/Daily
   work_daily_folder: Work/Daily
-  personal_sessions_folder: 0 AI Sessions
-  work_sessions_folder: Work/AI Sessions
 ```
 
 Read `local.yaml` to resolve folder names when constructing `path=` arguments.
@@ -187,59 +127,12 @@ obsidian tag name="#ai-tooling" verbose
 
 ## Session Summary Workflow (auto-trigger)
 
-**Cutover rule effective 2026-05-16:** new AI session summaries are no longer
-appended to daily notes. Daily notes remain human-authored day pages. AI session
-summaries live in first-class session documents under the configured sessions
-folder, and daily notes surface them through date tags, Dataview, Tasks queries,
-and optional legacy transclusion stubs.
-
-Daily note naming remains `YYYYMMDD.md` (e.g., `20260303.md`) for date-based lookup.
-Session folder naming is `{YYYY-MM-DD-start} {topic}`; the root note filename
-matches the folder name exactly:
-
-```text
-{sessions_folder}/2026-05-16 plugin test harness cleanup/
-  2026-05-16 plugin test harness cleanup.md
-  2026-05-16 plugin test harness cleanup-overview.json
-```
-
-Default session folders:
-
-| Context | Folder |
-|---|---|
-| Personal | `0 AI Sessions/` |
-| Work | `Work/AI Sessions/` |
-
-Never write a new `## AI Session Summary` block into `{daily_folder}/{YYYYMMDD}.md`.
-Use daily-note edits only for non-summary daily-note work or for legacy migration
-stubs approved by the user.
+Daily note naming: `YYYYMMDD.md` (e.g., `20260303.md`)
 
 ### Summary format (required)
 
 ````markdown
----
-type: ai-session
-status: active
-schema: v2
-created: 2026-04-08 14:30:00
-modified: 2026-04-08 14:30:00
-context: personal
-tags:
-  - ai-session
-  - date/2026/04/08
----
-
-# Brief topic description #ai-tooling #note-taking #dev-utils #bug-123456
-
-> [!summary] Session Summary
-> One-line description of the session.
-
-## Session Visual
-
-```visual-notes
-```
-
-## 2026-04-08
+## AI Session Summary - Brief topic description #ai-tooling #note-taking #dev-utils #bug-123456
 **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 5
 **Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
 
@@ -278,21 +171,6 @@ curl -X POST "https://mcp-server/tools/call" \
 
 Keep summaries concise and scannable. Prefer short bullets and focused snippets.
 If a sample section is marked optional, omit it entirely when empty.
-
-For multi-day sessions, keep one session document and add one H2 day section per
-calendar day:
-
-```markdown
-## 2026-05-16
-...
-
-## 2026-05-17
-...
-```
-
-Each H2 date heading marks the day section. Use explicit `date/YYYY/MM/DD` tags
-to associate the session doc with the day; do not add a daily-note wikilink line
-inside the session summary.
 
 ### Session metadata lines
 
@@ -343,15 +221,11 @@ Use this source priority for harness/model values:
 - `References` — include when web pages, docs, issues, PRs, or external resources were used.
 - `Next Steps` — only include when the user explicitly identified follow-up work. Do not invent next steps. Format as: `- [ ] Description #tag 📅 YYYY-MM-DD`. Due dates are optional — include only when the user specified a timeframe.
 - `Notes` — include for standalone reference material (bash commands, code snippets, configuration examples) that is broadly useful but not tied to a single outcome. Keep each note brief with a bold label and a code block.
-- `Session Visual` — include for AI session summaries so the Visual Notes
-  plugin renders the generated sidecar inline. Contains only the Visual Notes
-  code block:
-  ````markdown
-  ## Session Visual
-
-  ```visual-notes
+- `Session Visual` — include when the `visual-notes` skill generated a whiteboard for this session. Contains only the iframe embed:
+  ```markdown
+  ### Session Visual
+  <iframe src="file:///C:/Users/me/Obsidian/Test/{folder}/{date}-session-{n}.html" width="100%" height="400" style="border:none; border-radius: 8px;" sandbox="allow-scripts allow-same-origin" tabindex="0"></iframe>
   ```
-  ````
 
 **General rules:**
 - Put broad session tags on the summary heading line.
@@ -407,7 +281,7 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
   - effort/project umbrella tag (e.g., `#laptop-setup`, `#server-migration`) — multi-session initiatives. Track them as a distinct bucket so multi-day work can be rolled up via `TASK FROM #tag` across daily notes. Same placement rule applies: heading + every applicable task line.
 
 **Examples:**
-- Session heading: `# Obsidian skill formatting #ai-tooling #note-taking #dev-utils`
+- Heading: `## AI Session Summary - Obsidian skill formatting #ai-tooling #note-taking #dev-utils`
 - Outcome: `- [x] Replaced fragile append with multiline-safe patterns #ai-tooling #note-taking #dev-utils #environment-setup ✅ 2026-04-08`
 - Next step: `- [ ] Verify Dataview task queries return tagged outcomes cleanly #ai-tooling #note-taking #dev-utils #process-improvement`
 
@@ -420,58 +294,23 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
   - If unavailable, use explicit agent or session config for the current run.
   - Ask the user once only if still missing.
   - Never infer or guess model identity.
-4. **Choose or create the session document**:
-   - Ask the user once whether this is personal or work unless the user already
-     stated it.
-   - Resolve `sessions_folder` from `personal_sessions_folder` or
-     `work_sessions_folder`; use the defaults above if local config omits them.
-   - Compute a short topic slug from the user-recognizable workstream. Keep it
-     human-readable and avoid slashes.
-   - Create or update:
-     `{sessions_folder}/{YYYY-MM-DD-start} {topic}/{YYYY-MM-DD-start} {topic}.md`
-   - If continuing an existing session, update that existing doc instead of
-     creating a new daily-note entry.
-5. **Use the AI session template shape** — mirror
-   `Templates/AISessionSummaryTemplate.md`: include the green `[!summary]`
-   callout, a `## Session Visual` section with a `visual-notes` code block,
-   and a plain `## YYYY-MM-DD` day heading. The Obsidian Visual Notes plugin
-   extracts the session markdown into a sibling `{note-basename}-overview.json`
-   sidecar and renders the block inline. Do not hand-write iframe HTML or daily
-   note wikilinks.
+4. **Initialize session visual** — invoke the `visual-notes` skill to create the session whiteboard:
+   - The skill reads active context (unfinished next-steps, active branches)
+   - Creates `{date}-session-{n}.html` in the daily folder
+   - Returns an iframe embed to include under the session heading
+   - If this is the first session of the day, also creates `{date}-overview.html` at the top of the daily note
+5. **Ask** the user (via `ask_questions` tool): personal or work?
 6. **Discover tags** — run `obsidian tags counts sort=count` and review existing tags before selecting.
 7. **Derive tags** — analyze session topics, MCP tools used, outcomes, and any ticket/issue references. Select the minimum set of tags that make each item findable via Dataview queries.
-8. **Build or update the session doc** using the required format above. Include Tools Used, Outcomes (as `[x]` tasks), and any applicable optional sections under the current day's H2.
-9. **Let the plugin update the session visual** — after the session document is
-   written, the Visual Notes plugin handles extraction/rendering from the
-   watched AI session folder. Use the plugin command **Visual Notes: Regenerate
-   (force)** only when you need an immediate refresh or the sidecar is stale.
-10. **Write the session document, not the daily note** — use the right subcommand based on whether the session doc already exists:
+8. **Build** the summary using the required format above. Include Tools Used, Outcomes (as `[x]` tasks), and any applicable optional sections.
+9. **Update session visual** — invoke the `visual-notes` skill to finalize the session whiteboard:
+   - Pass outcomes, tools used, tags, and connections from the built summary
+   - The skill updates the session HTML with final state (completed/active/blocked)
+   - The skill also merges key nodes into the daily overview
+10. **Append** the summary:
    ```bash
-  # Build the content once
   summary=$(cat <<'EOF'
-  ---
-  type: ai-session
-  status: active
-  schema: v2
-  created: 2026-04-08 14:30:00
-  modified: 2026-04-08 14:30:00
-  context: personal
-  tags:
-    - ai-session
-    - date/2026/04/08
-  ---
-
-  # topic #ai-tooling #dev-utils
-
-  > [!summary] Session Summary
-  > One-line session summary.
-
-  ## Session Visual
-
-  ```visual-notes
-  ```
-
-  ## 2026-04-08
+  ## AI Session Summary - topic #ai-tooling #dev-utils
   **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 3
   **Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
 
@@ -493,36 +332,14 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
   - [ ] Follow-up task #ai-tooling #dev-utils #process-improvement
   EOF
   )
-
-  # Pick the right command based on whether the session doc already exists.
-  # The session path is {sessions_folder}/{YYYY-MM-DD topic}/{YYYY-MM-DD topic}.md
-  SESSION_PATH="{sessions_folder}/{YYYY-MM-DD topic}/{YYYY-MM-DD topic}.md"
-
-  if obsidian read path="$SESSION_PATH" >/dev/null 2>&1; then
-    # Existing session doc → append (continuing a multi-day session, or adding a day)
-    obsidian append path="$SESSION_PATH" content="$summary"
-  else
-    # New session doc → create
-    obsidian create path="$SESSION_PATH" content="$summary"
-  fi
+  obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
    ```
-   Only write to the session document path. **Never** append session summaries
-   to `{daily_folder}/{YYYYMMDD}.md`. **Never** write to vault paths via
-   filesystem (per the rule at the top of this skill).
-11. **If the daily note doesn't exist**: do not create it solely to hold the session summary. Create it only when the user asked for daily-note work or when the daily overview needs its iframe host.
-12. **Verify the write landed across all three signals** (per the verification subsection above):
+11. **If file doesn't exist**: Run `obsidian daily` first (creates note from template), then append.
+12. **Verify formatting** after append:
   ```bash
-  # 1. disk
-  wc -c "<absolute-path>"
-  # 2. Obsidian index
-  obsidian read path="$SESSION_PATH" | head -5
-  # 3. plugin sidecar (Visual Notes generates this for session docs)
-  ls "<absolute-folder>/{YYYY-MM-DD topic}-overview.json"
+  obsidian read path="{folder}/{YYYYMMDD}.md"
   ```
-  If signal #3 is missing, the Visual Notes plugin didn't fire. Nudge with
-  `obsidian append path="$SESSION_PATH" content=$'\n'` to re-trigger
-  file-watcher events.
-13. **Daily overview generation is plugin-owned** — Daily Context discovers
-    date-tagged session documents and Visual Notes extracts the daily overview
-    from those structured sources. Do not append the session summary to the
-    daily note to make it visible.
+13. **Update daily overview** — invoke the `visual-notes` skill to merge this session into the daily overview:
+    - The skill reads all session summaries from today's note
+    - Merges key outcomes and connections into `{date}-overview.html`
+    - If the overview iframe isn't in the daily note yet, prepend it above all session content
