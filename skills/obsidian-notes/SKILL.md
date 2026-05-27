@@ -160,6 +160,16 @@ Each session lives in its own **subfolder** inside the active context's `ai_sess
 - **Daily note path** (for the cross-link): `{daily_folder}/{YYYYMMDD}.md`
 - **`{topic}`**: the brief description after `## AI Session Summary - ` in the summary header, lowercased, with `/` and `\` replaced by `-` and surrounding whitespace stripped. Collision → append ` (2)`, ` (3)`, etc. to the subfolder name (and propagate to the summary filename so they stay matched).
 
+### Frontmatter + skeleton come from the vault template
+
+Don't hand-write the YAML frontmatter. Create the file with `template=AISessionSummaryTemplate` and Templater expands the schema, timestamps, date tags, the inline ` ```visual-notes ` codeblock, and the section skeleton:
+
+```bash
+obsidian create path="$SESSIONS/$slug/$slug.md" template="AISessionSummaryTemplate"
+```
+
+The template hardcodes `context: personal`. If the chosen context is anything else, patch that line after create (`obsidian` doesn't accept template variables on the CLI yet). The visual-notes codeblock is the inline mount — the `visual-notes` skill writes the sibling `whiteboard.json` and the plugin renders the graph in place.
+
 ### Summary format (required)
 
 ````markdown
@@ -337,36 +347,18 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
    - Pass outcomes, tools used, tags, and connections from the built summary
    - The skill updates the session HTML with final state (completed/active/blocked)
    - The skill also merges key nodes into the daily overview
-9. **Create** the session summary inside its own subfolder. The subfolder name and the `.md` filename are identical (both `{YYYY-MM-DD} {topic}`); `obsidian create` creates the parent folder if missing.
+9. **Create** the session file from the template, then fill in the body. The template provides frontmatter, the visual-notes codeblock, and the section skeleton — don't hand-write those.
    ```bash
    topic="brief lowercase slug derived from the heading"   # e.g. "fixed nuget restore"
    date="$(date +%Y-%m-%d)"
    slug="$date $topic"
-   summary=$(cat <<'EOF'
-   ## AI Session Summary - topic #ai-tooling #dev-utils
-   **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 3
-   **Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
-
-   ### Tools Used
-   - Memory MCP - search_nodes - checked for prior context
-
-   ### Outcomes
-   - [x] Outcome statement #ai-tooling #dev-utils #environment-setup ✅ 2026-04-08
-     - `obsidian create ...`
-     - Snippet:
-       ~~~text
-       small excerpt tied to this outcome
-       ~~~
-
-   ### References
-   - [Label](https://...)
-
-   ### Next Steps
-   - [ ] Follow-up task #ai-tooling #dev-utils #process-improvement
-   EOF
-   )
-   obsidian create path="$SESSIONS/$slug/$slug.md" content="$summary"
+   obsidian create path="$SESSIONS/$slug/$slug.md" template="AISessionSummaryTemplate"
    ```
+   Then use `obsidian append`/`obsidian replace` (or the editor) to:
+   - Fix the `context:` field if it's not `personal` (template hardcodes that).
+   - Add the `Tools Used`, `Outcomes`, `References`, `Next Steps` content.
+   - Add the metrics line (`**Time:** HH:MM | **Tokens:** ... | **Cost:** ...`) and the `**Harness:** ... | **Model:** ... | **Session:** ...` line if the template's defaults don't apply.
+
    If `obsidian create` reports the file already exists, append ` (2)`, ` (3)`, etc. to `$slug` (the subfolder name AND the `.md` filename — keep them matched) and retry.
 10. **Cross-link from the daily note** — append a wikilink under a `## Sessions` heading (create the heading if missing). Obsidian resolves wikilinks by filename, so `[[$slug]]` finds the session summary regardless of which folder it lives in.
     ```bash
