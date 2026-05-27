@@ -19,7 +19,7 @@
 ## Pre-Flight Checklist
 
 - [ ] Read current plan and relevant files
-- [ ] Confirm `GIT_EDITOR` is `code --wait`
+- [ ] Confirm `git var GIT_SEQUENCE_EDITOR` resolves to an editor command ending in `--wait` (whatever the user has configured globally)
 - [ ] Create WIP backup branch (pre-rebase)
 - [ ] Create descriptive backup branch
 - [ ] Identify rebase range and commits involved

@@ -1,19 +1,19 @@
 ---
 name: git-interactive-rebase
-description: Interactive rebase workflow using VS Code as editor, allowing AI to see and help edit the rebase-todo file. Use for squashing, reordering, editing commits, or fixing post-rebase issues where changes were missed.
+description: Interactive rebase workflow that lets an AI agent see and help edit the rebase-todo file via the user's globally configured git editor. Use for squashing, reordering, editing commits, or fixing post-rebase issues where changes were missed.
 ---
 
-# Interactive Rebase (VS Code)
+# Interactive Rebase
 
 ## Prerequisites
 
-Ensure VS Code is the configured git editor:
+Trust the user's globally configured git editor — do **not** hardcode a specific editor in commands. Verify the resolved sequence editor includes `--wait` (so git blocks until the editor closes):
 
 ```
-git var GIT_EDITOR
+git var GIT_SEQUENCE_EDITOR
 ```
 
-Expected output contains: `code --wait`.
+Expected: any editor command ending in `--wait` (e.g., `code --wait`, `code-insiders --wait`, `nvim` with a wait-equivalent). If `--wait` is missing, the AI-agent workflow below cannot edit the rebase-todo before git executes it — fix the user's `sequence.editor` (or `core.editor` fallback) before proceeding.
 
 ## Rebase Plan (Workspace Root)
 
@@ -109,17 +109,17 @@ When an AI agent (Claude Code, etc.) needs to run an interactive rebase, use thi
 ```bash
 git stash
 # Run in background so the agent can proceed to read/edit the todo file:
-unset GIT_EDITOR && GIT_SEQUENCE_EDITOR="code-insiders --wait" git -C <repo> rebase -i <base>
+unset GIT_EDITOR && git -C <repo> rebase -i <base>
 ```
 
-- `unset GIT_EDITOR` — prevents it from overriding `core.editor`
-- `GIT_SEQUENCE_EDITOR="code-insiders --wait"` — opens the todo in VS Code Insiders
-- Must run in background (Bash `run_in_background: true`)
+- `unset GIT_EDITOR` — defensive: prevents an inherited env var from overriding the user's `core.editor`/`sequence.editor` config
+- Do **not** set `GIT_SEQUENCE_EDITOR` — git will resolve it from `sequence.editor` config (or fall through to `core.editor`), which is the user's chosen editor
+- Must run in background (Bash `run_in_background: true`) so the agent can read/edit the todo file while the editor is open
 
 For autosquash, add `--autosquash`:
 
 ```bash
-unset GIT_EDITOR && GIT_SEQUENCE_EDITOR="code-insiders --wait" git -C <repo> rebase -i --autosquash <base>
+unset GIT_EDITOR && git -C <repo> rebase -i --autosquash <base>
 ```
 
 ### Step 2: Read and edit the todo file
