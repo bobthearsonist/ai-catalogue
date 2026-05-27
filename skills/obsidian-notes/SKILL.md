@@ -29,7 +29,7 @@ The CLI controls the running Obsidian app from the terminal. **Use the CLI, not 
 Prefer these patterns to avoid broken escaping.
 
 ```bash
-# Bash: build summary with literal newlines, then append
+# Bash: build summary with literal newlines, then create the session file
 summary=$(cat <<'EOF'
 ## AI Session Summary - topic #ai-tooling #dev-utils
 **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 3
@@ -51,7 +51,7 @@ summary=$(cat <<'EOF'
 - [ ] Document NuGet admin workaround in wiki #ai-tooling #dev-utils #documentation
 EOF
 )
-obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
+obsidian create path="{ai_session_folder}/{YYYY-MM-DD} {topic}/{YYYY-MM-DD} {topic}.md" content="$summary"
 ```
 
 ```powershell
@@ -71,21 +71,46 @@ $summary = @"
 ### Next Steps
 - [ ] Document NuGet admin workaround in wiki #ai-tooling #dev-utils #documentation
 "@
-obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
+obsidian create path="{ai_session_folder}/{YYYY-MM-DD} {topic}/{YYYY-MM-DD} {topic}.md" content="$summary"
 ```
 
 ## Configuration
 
-Folder names are stored in `~/ai/local.yaml` (per-machine, gitignored):
+Folder layout is stored in `~/ai/local.yaml` (per-machine, gitignored) under `obsidian.contexts`. Each key is a user-defined context (the names are free-form — agents enumerate them, they aren't hardcoded):
 
 ```yaml
 obsidian:
   vault_path: /path/to/your/obsidian/vault
-  personal_daily_folder: Personal/Daily
-  work_daily_folder: Work/Daily
+  contexts:
+    <context-name>:
+      daily_folder: <vault-relative path>
+      ai_session_folders:
+        - <vault-relative path>     # session summaries go in [0]
 ```
 
-Read `local.yaml` to resolve folder names when constructing `path=` arguments.
+### Resolving folders
+
+Don't grep `local.yaml` yourself — use the helper script. It hides the YAML shape and works for any context the user has defined.
+
+```bash
+# list available context keys (one per line)
+~/ai/skills/obsidian-notes/scripts/context.sh
+
+# get folder fields for a specific context (TSV: <field>\t<value>)
+~/ai/skills/obsidian-notes/scripts/context.sh work
+# → daily_folder         Work/Daily
+#   ai_session_folders   Work/AI Sessions
+```
+
+Exit codes: `0` success · `1` config missing · `2` no `obsidian.contexts` defined · `3` requested context not found.
+
+### Picking the active context
+
+When a write needs a context:
+
+1. **Try to infer** from session signals — current working directory, repo path, file paths in recent tool calls, content of the session itself.
+2. **If ambiguous, ask**, presenting the keys returned by `context.sh` (no args) as the options. Never invent a context name not in that list.
+3. **Use the chosen context's `daily_folder` and `ai_session_folders[0]`** to construct `path=` arguments.
 
 ## Dataview Queries
 
@@ -127,7 +152,13 @@ obsidian tag name="#ai-tooling" verbose
 
 ## Session Summary Workflow (auto-trigger)
 
-Daily note naming: `YYYYMMDD.md` (e.g., `20260303.md`)
+Each session lives in its own **subfolder** inside the active context's `ai_session_folders[0]`, named `{YYYY-MM-DD} {topic}`. The folder contains the summary `.md` and any visual sidecars (`whiteboard.json` / `whiteboard.html`) the `visual-notes` skill writes. The daily note is not appended to — it gets a one-line wikilink under a `## Sessions` heading so it remains the navigation hub.
+
+- **Session subfolder**: `{ai_session_folder}/{YYYY-MM-DD} {topic}/`
+- **Summary file**: `{ai_session_folder}/{YYYY-MM-DD} {topic}/{YYYY-MM-DD} {topic}.md`
+- **Visual sidecar** (written by `visual-notes`): `{ai_session_folder}/{YYYY-MM-DD} {topic}/whiteboard.json`
+- **Daily note path** (for the cross-link): `{daily_folder}/{YYYYMMDD}.md`
+- **`{topic}`**: the brief description after `## AI Session Summary - ` in the summary header, lowercased, with `/` and `\` replaced by `-` and surrounding whitespace stripped. Collision → append ` (2)`, ` (3)`, etc. to the subfolder name (and propagate to the summary filename so they stay matched).
 
 ### Summary format (required)
 
@@ -287,7 +318,7 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
 
 ### Steps
 
-1. **Read** `~/ai/local.yaml` to get folder names.
+1. **Pick the context** — see *Picking the active context* above. Run `~/ai/skills/obsidian-notes/scripts/context.sh` to list available contexts; infer from session signals or ask. Then resolve folders with `context.sh <name>` and capture `daily_folder` and `ai_session_folders[0]` (call them `$DAILY` and `$SESSIONS` below).
 2. **Get the current local time** from the terminal — the AI context only provides the date, not the time. Never guess.
 3. **Capture harness/model metadata**:
   - Prefer runtime/session metadata from the active harness.
@@ -296,50 +327,60 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
   - Never infer or guess model identity.
 4. **Initialize session visual** — invoke the `visual-notes` skill to create the session whiteboard:
    - The skill reads active context (unfinished next-steps, active branches)
-   - Creates `{date}-session-{n}.html` in the daily folder
-   - Returns an iframe embed to include under the session heading
-   - If this is the first session of the day, also creates `{date}-overview.html` at the top of the daily note
-5. **Ask** the user (via `ask_questions` tool): personal or work?
-6. **Discover tags** — run `obsidian tags counts sort=count` and review existing tags before selecting.
-7. **Derive tags** — analyze session topics, MCP tools used, outcomes, and any ticket/issue references. Select the minimum set of tags that make each item findable via Dataview queries.
-8. **Build** the summary using the required format above. Include Tools Used, Outcomes (as `[x]` tasks), and any applicable optional sections.
-9. **Update session visual** — invoke the `visual-notes` skill to finalize the session whiteboard:
+   - Creates `{date}-session-{n}.html` in `$SESSIONS`
+   - Returns an iframe embed to include in the session file
+   - If this is the first session of the day, also creates `{date}-overview.html` for use at the top of the daily note
+5. **Discover tags** — run `obsidian tags counts sort=count` and review existing tags before selecting.
+6. **Derive tags** — analyze session topics, MCP tools used, outcomes, and any ticket/issue references. Select the minimum set of tags that make each item findable via Dataview queries.
+7. **Build** the summary using the required format above. Include Tools Used, Outcomes (as `[x]` tasks), and any applicable optional sections. The first line is `## AI Session Summary - <topic> ...` — `<topic>` becomes the session filename slug.
+8. **Update session visual** — invoke the `visual-notes` skill to finalize the session whiteboard:
    - Pass outcomes, tools used, tags, and connections from the built summary
    - The skill updates the session HTML with final state (completed/active/blocked)
    - The skill also merges key nodes into the daily overview
-10. **Append** the summary:
+9. **Create** the session summary inside its own subfolder. The subfolder name and the `.md` filename are identical (both `{YYYY-MM-DD} {topic}`); `obsidian create` creates the parent folder if missing.
    ```bash
-  summary=$(cat <<'EOF'
-  ## AI Session Summary - topic #ai-tooling #dev-utils
-  **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 3
-  **Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
+   topic="brief lowercase slug derived from the heading"   # e.g. "fixed nuget restore"
+   date="$(date +%Y-%m-%d)"
+   slug="$date $topic"
+   summary=$(cat <<'EOF'
+   ## AI Session Summary - topic #ai-tooling #dev-utils
+   **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 3
+   **Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
 
-  ### Tools Used
-  - Memory MCP - search_nodes - checked for prior context
+   ### Tools Used
+   - Memory MCP - search_nodes - checked for prior context
 
-  ### Outcomes
-  - [x] Outcome statement #ai-tooling #dev-utils #environment-setup ✅ 2026-04-08
-    - `obsidian append ...`
-    - Snippet:
-      ~~~text
-      small excerpt tied to this outcome
-      ~~~
+   ### Outcomes
+   - [x] Outcome statement #ai-tooling #dev-utils #environment-setup ✅ 2026-04-08
+     - `obsidian create ...`
+     - Snippet:
+       ~~~text
+       small excerpt tied to this outcome
+       ~~~
 
-  ### References
-  - [Label](https://...)
+   ### References
+   - [Label](https://...)
 
-  ### Next Steps
-  - [ ] Follow-up task #ai-tooling #dev-utils #process-improvement
-  EOF
-  )
-  obsidian append path="{folder}/{YYYYMMDD}.md" content="$summary"
+   ### Next Steps
+   - [ ] Follow-up task #ai-tooling #dev-utils #process-improvement
+   EOF
+   )
+   obsidian create path="$SESSIONS/$slug/$slug.md" content="$summary"
    ```
-11. **If file doesn't exist**: Run `obsidian daily` first (creates note from template), then append.
-12. **Verify formatting** after append:
-  ```bash
-  obsidian read path="{folder}/{YYYYMMDD}.md"
-  ```
-13. **Update daily overview** — invoke the `visual-notes` skill to merge this session into the daily overview:
-    - The skill reads all session summaries from today's note
-    - Merges key outcomes and connections into `{date}-overview.html`
+   If `obsidian create` reports the file already exists, append ` (2)`, ` (3)`, etc. to `$slug` (the subfolder name AND the `.md` filename — keep them matched) and retry.
+10. **Cross-link from the daily note** — append a wikilink under a `## Sessions` heading (create the heading if missing). Obsidian resolves wikilinks by filename, so `[[$slug]]` finds the session summary regardless of which folder it lives in.
+    ```bash
+    yyyymmdd="$(date +%Y%m%d)"
+    obsidian read path="$DAILY/$yyyymmdd.md" 2>/dev/null | grep -q '^## Sessions' \
+      || obsidian append path="$DAILY/$yyyymmdd.md" content=$'\n## Sessions\n'
+    obsidian append path="$DAILY/$yyyymmdd.md" content="- [[$slug]]"
+    ```
+    If the daily note doesn't exist yet, run `obsidian daily` first to create it from template.
+11. **Verify** the session file landed:
+   ```bash
+   obsidian read path="$SESSIONS/$slug/$slug.md"
+   ```
+12. **Update daily overview** — invoke the `visual-notes` skill to merge this session into the daily overview:
+    - The skill enumerates today's session subfolders in `$SESSIONS` (each matching `{date} *`) and reads their `whiteboard.json` sidecars (if present) or summary `.md` files
+    - Merges key outcomes and connections into `{date}-overview.html` (still in `$DAILY`)
     - If the overview iframe isn't in the daily note yet, prepend it above all session content
