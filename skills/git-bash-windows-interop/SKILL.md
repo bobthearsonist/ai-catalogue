@@ -1,5 +1,3 @@
-# Skill: git-bash-windows-interop
-
 ---
 name: git-bash-windows-interop
 description: |
