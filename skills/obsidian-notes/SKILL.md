@@ -223,21 +223,17 @@ Every summary includes a metrics line and an execution metadata line directly be
 ```
 
 - **Time** — always included. Get local wall-clock time from the terminal, never guess.
-- **Tokens** and **Cost** — only include if exact values are available from `ccusage`. Never estimate. If `ccusage` is unavailable or fails, omit those fields.
+- **Tokens** and **Cost** — only include if exact values are available. Never estimate. Omit if unavailable.
 - **Turns** — count of user-agent exchanges in the session. Omit if not available.
 - **Tools Used** — count of distinct MCP tools invoked. Omit if not trackable.
 - **Harness** — client/runtime used for the session (for example: `GitHub Copilot (VS Code)`, `OpenCode`, `Claude Code`). Omit if unavailable.
 - **Model** — exact model identifier used for the session. Prefer provider-qualified values when available (for example: `github-copilot/gpt-5.3-codex`). Omit if unavailable.
-- **Session** — the session or conversation ID provided by the active harness runtime. Each harness exposes this differently — check session metadata, environment variables, or runtime context for the identifier. If both a human-readable name and an opaque ID are available, prefer the ID. Omit if unavailable.
+- **Session** — the session or conversation ID provided by the active harness runtime. Each harness exposes this differently. If both a human-readable name and an opaque ID are available, prefer the ID. Omit if unavailable.
 - If either Harness or Model is unavailable, include whichever field is known. If both are unknown, omit the execution metadata line.
 
 A line with just `**Time:** HH:MM` is fine if other metrics are unavailable.
 
-To get session metrics, pipe `ccusage` JSON output through `jq`:
-```bash
-ccusage session --since YYYYMMDD --json --order desc | jq '.sessions[] | select(.sessionId == "SESSION_ID") | {totalTokens, totalCost}'
-```
-The session ID is derived from the project working directory with path separators replaced by dashes (e.g., `C--Users-me` for `C:\Users\me`). Use today's date for `--since`.
+Per-harness recipes for surfacing these fields (Claude Code `/status`, hook stdin, `ccusage`) and for deriving the project ID from `pwd` live in [references/harness-metrics.md](references/harness-metrics.md). Read it when a required field isn't already in your runtime context.
 
 Use `|` as separator between fields. Round cost to two decimal places. Express tokens in `k` shorthand (e.g., `52k` for 52,000). For millions, use `M` (e.g., `4.1M`).
 
