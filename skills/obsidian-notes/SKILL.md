@@ -152,11 +152,11 @@ obsidian tag name="#ai-tooling" verbose
 
 ## Session Summary Workflow (auto-trigger)
 
-Each session lives in its own **subfolder** inside the active context's `ai_session_folders[0]`, named `{YYYY-MM-DD} {topic}`. The folder contains the summary `.md` and any visual sidecars (`whiteboard.json` / `whiteboard.html`) the `visual-notes` skill writes. The daily note is not appended to — it gets a one-line wikilink under a `## Sessions` heading so it remains the navigation hub.
+Each session lives in its own **subfolder** inside the active context's `ai_session_folders[0]`, named `{YYYY-MM-DD} {topic}`. The folder contains the summary `.md` and its sibling visual sidecar (`{YYYY-MM-DD} {topic}-overview.json`) that the `visual-notes` skill writes and the plugin fence renders. The daily note is not appended to — it gets a one-line wikilink under a `## Sessions` heading so it remains the navigation hub.
 
 - **Session subfolder**: `{ai_session_folder}/{YYYY-MM-DD} {topic}/`
 - **Summary file**: `{ai_session_folder}/{YYYY-MM-DD} {topic}/{YYYY-MM-DD} {topic}.md`
-- **Visual sidecar** (written by `visual-notes`): `{ai_session_folder}/{YYYY-MM-DD} {topic}/whiteboard.json`
+- **Visual sidecar** (written by `visual-notes`, rendered by the fence): `{ai_session_folder}/{YYYY-MM-DD} {topic}/{YYYY-MM-DD} {topic}-overview.json`
 - **Daily note path** (for the cross-link): `{daily_folder}/{YYYYMMDD}.md`
 - **`{topic}`**: the brief description after `## AI Session Summary - ` in the summary header, lowercased, with `/` and `\` replaced by `-` and surrounding whitespace stripped. Collision → append ` (2)`, ` (3)`, etc. to the subfolder name (and propagate to the summary filename so they stay matched).
 
@@ -168,7 +168,7 @@ Don't hand-write the YAML frontmatter. Create the file with `template=AISessionS
 obsidian create path="$SESSIONS/$slug/$slug.md" template="AISessionSummaryTemplate"
 ```
 
-The template hardcodes `context: personal`. If the chosen context is anything else, patch that line after create (`obsidian` doesn't accept template variables on the CLI yet). The visual-notes codeblock is the inline mount — the `visual-notes` skill writes the sibling `whiteboard.json` and the plugin renders the graph in place.
+The template hardcodes `context: personal`. If the chosen context is anything else, patch that line after create (`obsidian` doesn't accept template variables on the CLI yet). The visual-notes codeblock is the inline mount — the `visual-notes` skill writes the sibling `{YYYY-MM-DD} {topic}-overview.json` (the `.md` basename + `-overview.json`, the only name the fence renders) and the plugin renders the graph in place.
 
 ### Summary format (required)
 
@@ -258,11 +258,7 @@ Use this source priority for harness/model values:
 - `References` — include when web pages, docs, issues, PRs, or external resources were used.
 - `Next Steps` — only include when the user explicitly identified follow-up work. Do not invent next steps. Format as: `- [ ] Description #tag 📅 YYYY-MM-DD`. Due dates are optional — include only when the user specified a timeframe.
 - `Notes` — include for standalone reference material (bash commands, code snippets, configuration examples) that is broadly useful but not tied to a single outcome. Keep each note brief with a bold label and a code block.
-- `Session Visual` — include when the `visual-notes` skill generated a whiteboard for this session. Contains only the iframe embed:
-  ```markdown
-  ### Session Visual
-  <iframe src="file:///C:/Users/me/Obsidian/Test/{folder}/{date}-session-{n}.html" width="100%" height="400" style="border:none; border-radius: 8px;" sandbox="allow-scripts allow-same-origin" tabindex="0"></iframe>
-  ```
+- `Session Visual` — already present as the ` ```visual-notes ` codeblock fence the template inserts; the plugin renders the sibling `{YYYY-MM-DD} {topic}-overview.json` inline.
 
 **General rules:**
 - Put broad session tags on the summary heading line.
@@ -331,18 +327,11 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
   - If unavailable, use explicit agent or session config for the current run.
   - Ask the user once only if still missing.
   - Never infer or guess model identity.
-4. **Initialize session visual** — invoke the `visual-notes` skill to create the session whiteboard:
-   - The skill reads active context (unfinished next-steps, active branches)
-   - Creates `{date}-session-{n}.html` in `$SESSIONS`
-   - Returns an iframe embed to include in the session file
-   - If this is the first session of the day, also creates `{date}-overview.html` for use at the top of the daily note
+4. **Initialize the session visual** — invoke the `visual-notes` skill for the session note. It authors + pins the sibling `{slug}-overview.json` that the note's ` ```visual-notes ` fence renders inline (choose the agent or plugin engine per that skill — no default). See `visual-notes` for the mechanism.
 5. **Discover tags** — run `obsidian tags counts sort=count` and review existing tags before selecting.
 6. **Derive tags** — analyze session topics, MCP tools used, outcomes, and any ticket/issue references. Select the minimum set of tags that make each item findable via Dataview queries.
 7. **Build** the summary using the required format above. Include Tools Used, Outcomes (as `[x]` tasks), and any applicable optional sections. The first line is `## AI Session Summary - <topic> ...` — `<topic>` becomes the session filename slug.
-8. **Update session visual** — invoke the `visual-notes` skill to finalize the session whiteboard:
-   - Pass outcomes, tools used, tags, and connections from the built summary
-   - The skill updates the session HTML with final state (completed/active/blocked)
-   - The skill also merges key nodes into the daily overview
+8. **Finalize the session visual** — re-invoke `visual-notes` with the built outcomes/tools/connections; it updates `{slug}-overview.json` with final state (completed/active/blocked).
 9. **Create** the session file from the template, then fill in the body. The template provides frontmatter, the visual-notes codeblock, and the section skeleton — don't hand-write those.
    ```bash
    topic="brief lowercase slug derived from the heading"   # e.g. "fixed nuget restore"
@@ -368,7 +357,4 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
    ```bash
    obsidian read path="$SESSIONS/$slug/$slug.md"
    ```
-12. **Update daily overview** — invoke the `visual-notes` skill to merge this session into the daily overview:
-    - The skill enumerates today's session subfolders in `$SESSIONS` (each matching `{date} *`) and reads their `whiteboard.json` sidecars (if present) or summary `.md` files
-    - Merges key outcomes and connections into `{date}-overview.html` (still in `$DAILY`)
-    - If the overview iframe isn't in the daily note yet, prepend it above all session content
+12. **Update the daily overview** — invoke `visual-notes` for the daily note; it updates the daily `{YYYYMMDD}-overview.json` (rendered by the daily note's own fence) with this session's key outcomes and connections.
