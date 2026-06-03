@@ -162,13 +162,13 @@ Each session lives in its own **subfolder** inside the active context's `ai_sess
 
 ### Frontmatter + skeleton come from the vault template
 
-Don't hand-write the YAML frontmatter. Create the file with `template=AISessionSummaryTemplate` and Templater expands the schema, timestamps, date tags, the inline ` ```visual-notes ` codeblock, and the section skeleton:
+Don't hand-write the YAML frontmatter — `AISessionSummaryTemplate` is a **Templater** template (`<% tp.* %>` timestamps + date tags). `obsidian create … template=` does NOT work for it: that flag routes through the core *Templates* plugin, which has no folder configured here and cannot expand Templater `<% %>`. Drive Templater's API via `obsidian eval` instead, which creates the subfolder and writes `{slug}.md` inside it with `<% %>` expanded:
 
 ```bash
-obsidian create path="$SESSIONS/$slug/$slug.md" template="AISessionSummaryTemplate"
+obsidian eval code="(async()=>{const t=app.plugins.plugins['templater-obsidian'].templater;const tpl=app.vault.getAbstractFileByPath('Templates/AISessionSummaryTemplate.md');try{await app.vault.createFolder('$SESSIONS/$slug')}catch(e){}const f=await t.create_new_note_from_template(tpl,'$SESSIONS/$slug','$slug',false);return f?f.path:'create failed';})()"
 ```
 
-The template hardcodes `context: personal`. If the chosen context is anything else, patch that line after create (`obsidian` doesn't accept template variables on the CLI yet). The visual-notes codeblock is the inline mount — the `visual-notes` skill writes the sibling `{YYYY-MM-DD} {topic}-overview.json` (the `.md` basename + `-overview.json`, the only name the fence renders) and the plugin renders the graph in place.
+`Templates/…` is the Templater templates folder (`templates_folder` in `.obsidian/plugins/templater-obsidian/data.json`). The template hardcodes `context: personal` — if the chosen context differs, patch that line after create. The visual-notes codeblock is the inline mount — the `visual-notes` skill writes the sibling `{YYYY-MM-DD} {topic}-overview.json` (the only name the fence renders) and the plugin renders the graph in place.
 
 ### Summary format (required)
 
@@ -337,14 +337,14 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
    topic="brief lowercase slug derived from the heading"   # e.g. "fixed nuget restore"
    date="$(date +%Y-%m-%d)"
    slug="$date $topic"
-   obsidian create path="$SESSIONS/$slug/$slug.md" template="AISessionSummaryTemplate"
+   obsidian eval code="(async()=>{const t=app.plugins.plugins['templater-obsidian'].templater;const tpl=app.vault.getAbstractFileByPath('Templates/AISessionSummaryTemplate.md');try{await app.vault.createFolder('$SESSIONS/$slug')}catch(e){}const f=await t.create_new_note_from_template(tpl,'$SESSIONS/$slug','$slug',false);return f?f.path:'create failed';})()"
    ```
-   Then use `obsidian append`/`obsidian replace` (or the editor) to:
+   Then use `obsidian append` (to add to the end) or `obsidian eval` + `app.vault.modify` (to patch existing lines — there is no `obsidian replace`) to:
    - Fix the `context:` field if it's not `personal` (template hardcodes that).
    - Add the `Tools Used`, `Outcomes`, `References`, `Next Steps` content.
    - Add the metrics line (`**Time:** HH:MM | **Tokens:** ... | **Cost:** ...`) and the `**Harness:** ... | **Model:** ... | **Session:** ...` line if the template's defaults don't apply.
 
-   If `obsidian create` reports the file already exists, append ` (2)`, ` (3)`, etc. to `$slug` (the subfolder name AND the `.md` filename — keep them matched) and retry.
+   If the eval returns a path ending in a numeric suffix (Templater auto-dedupes a name clash) or the subfolder already holds a summary, append ` (2)`, ` (3)`, etc. to `$slug` (the subfolder name AND the `.md` filename — keep them matched) and retry so the folder and file stay matched.
 10. **Cross-link from the daily note** — append a wikilink under a `## Sessions` heading (create the heading if missing). Obsidian resolves wikilinks by filename, so `[[$slug]]` finds the session summary regardless of which folder it lives in.
     ```bash
     yyyymmdd="$(date +%Y%m%d)"
