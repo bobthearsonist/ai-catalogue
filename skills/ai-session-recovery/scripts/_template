@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""Adapter template — copy to scripts/<client> and implement.
+
+Contract (see ../SKILL.md "Adapter contract"):
+  1. Read ONLY this client's on-disk session state. No live-process dependency —
+     recovery must work after the process is gone.
+  2. Print a table of sessions, newest-first: project/cwd, an identifier, last-active,
+     and a name/title if the client has one.
+  3. Print reentry lines: a shell command where the client has one, or a human
+     pointer where it doesn't (e.g. "open workspace X -> Chat history").
+  4. Exit 0 with a clear "no sessions found" message on an empty/missing state dir;
+     don't crash.
+
+Find the client's state location from its docs/source — NEVER guess paths.
+Keep it dependency-free (stdlib only) so it runs anywhere.
+"""
+import os, sys
+
+# TODO: point at this client's session-state location (from its docs/source).
+STATE_DIR = os.path.expanduser("~/CHANGEME")
+
+
+def load_sessions():
+    """Return a list of session dicts read from STATE_DIR. Implement per client."""
+    raise NotImplementedError("implement: read this client's session state")
+
+
+def main():
+    try:
+        sessions = load_sessions()
+    except NotImplementedError as e:
+        print(f"adapter not implemented: {e}", file=sys.stderr)
+        sys.exit(1)
+    if not sessions:
+        print("No sessions found.")
+        return
+    # TODO: print the table, then the reentry lines (see contract above).
+
+
+if __name__ == "__main__":
+    main()

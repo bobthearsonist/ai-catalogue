@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""OpenCode session-recovery adapter.
+
+Reads OpenCode's on-disk session metadata and prints (1) a table and (2) resume
+commands. Files-only; no live process required.
+
+State read (current layout, OpenCode 1.0.x):
+  ~/.local/share/opencode/storage/session/<projectID>/ses_*.json
+    each carries: id, directory (the real cwd), title, time.updated
+Resume: opencode --session <id>   (run from the session's directory)
+
+Note: OpenCode persists every SUBAGENT invocation as a top-level session in the same
+namespace as user sessions (title ends in "(@<name> subagent)"). Those are internal
+and not what you resume, so they're hidden by default — typically ~95% of the files.
+
+Usage:
+  scripts/opencode [--all] [--subagents]
+    default:      the 30 most-recently-updated USER sessions
+    --all:        no count limit
+    --subagents:  include subagent sessions too
+"""
+import json, glob, os, re, sys, datetime
+
+SESSION_DIR = os.path.expanduser("~/.local/share/opencode/storage/session")
+DEFAULT_LIMIT = 30
+SUBAGENT_RE = re.compile(r"\(@[\w-]+ subagent\)\s*$")
+
+
+def main():
+    include_sub = "--subagents" in sys.argv
+    rows = []
+    hidden_sub = 0
+    for f in glob.glob(f"{SESSION_DIR}/*/ses_*.json"):
+        try:
+            d = json.load(open(f))
+        except Exception:
+            continue
+        if not include_sub and SUBAGENT_RE.search(d.get("title", "") or ""):
+            hidden_sub += 1
+            continue
+        rows.append(d)
+    if not rows:
+        print(f"No OpenCode sessions found under {SESSION_DIR}/.")
+        return
+    rows.sort(key=lambda d: d.get("time", {}).get("updated", 0), reverse=True)
+    show_all = "--all" in sys.argv
+    shown = rows if show_all else rows[:DEFAULT_LIMIT]
+
+    print(f"{'last active':<13} {'project':<22} session")
+    print("-" * 90)
+    for d in shown:
+        u = d.get("time", {}).get("updated", 0)
+        ts = datetime.datetime.fromtimestamp(u / 1000).strftime("%b %d %H:%M") if u else "—"
+        proj = os.path.basename(d.get("directory", "").rstrip("/")) or "?"
+        title = (d.get("title", "") or "")[:48]
+        print(f"{ts:<13} {proj:<22} {d.get('id','?')}  {title}")
+
+    print("\n# resume (newest first):\n")
+    for d in shown:
+        print(f'(cd "{d.get("directory","")}" && opencode --session {d.get("id","?")})')
+
+    if not show_all and len(rows) > DEFAULT_LIMIT:
+        print(f"\n# … {len(rows) - DEFAULT_LIMIT} older user sessions hidden; pass --all to show every session.")
+    if not include_sub and hidden_sub:
+        print(f"# … {hidden_sub} subagent sessions hidden; pass --subagents to include them.")
+
+
+if __name__ == "__main__":
+    main()

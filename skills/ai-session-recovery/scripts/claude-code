@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Claude Code session-recovery adapter.
+
+Reads Claude Code's on-disk session state and prints (1) a table of known sessions
+and (2) ready-to-paste resume commands. Works whether sessions are running, idle, or
+already dead — it reads files, not live processes (see the skill's core principle).
+
+State read (current layout, Claude Code 2.1.x):
+  ~/.claude/sessions/<pid>.json    live per-process index: sessionId, cwd, name, status
+  ~/.claude/projects/<cwd>/*.jsonl transcripts, keyed by session id (with --orphans)
+
+Usage:
+  scripts/claude-code [--orphans]
+    --orphans  also list recently-active transcripts that have NO live index entry
+               (i.e. sessions a crash killed), so OOM casualties aren't missed.
+"""
+import json, glob, os, sys, time, datetime
+
+SESSIONS = os.path.expanduser("~/.claude/sessions")
+PROJECTS = os.path.expanduser("~/.claude/projects")
+ORPHAN_WINDOW_S = 6 * 3600  # transcripts touched this recently count as "recent"
+
+
+def ts(ms):
+    if not ms:
+        return "—"
+    return datetime.datetime.fromtimestamp(ms / 1000).strftime("%b %d %H:%M")
+
+
+def load_live():
+    rows = []
+    for f in glob.glob(f"{SESSIONS}/*.json"):
+        try:
+            rows.append(json.load(open(f)))
+        except Exception:
+            continue
+    rows.sort(key=lambda d: d.get("updatedAt") or d.get("startedAt") or 0, reverse=True)
+    return rows
+
+
+def print_live(rows):
+    if not rows:
+        print("No live session index found under ~/.claude/sessions/.")
+        return set()
+    print(f"{'last active':<13} {'status':<9} {'project':<20} session   (name)")
+    print("-" * 88)
+    ids = set()
+    for d in rows:
+        ids.add(d.get("sessionId"))
+        proj = os.path.basename(d.get("cwd", "")) or "~"
+        name = f"  ({d['name']})" if d.get("name") else ""
+        print(f"{ts(d.get('updatedAt')):<13} {d.get('status','?'):<9} "
+              f"{proj:<20} {d.get('sessionId','?')}{name}")
+    print("\n# resume (newest first):\n")
+    for d in rows:
+        cwd = d.get("cwd", "")
+        print(f'(cd "{cwd}" && claude --resume {d.get("sessionId","?")})')
+    return ids
+
+
+def cwd_from_transcript(jf):
+    """Read the real cwd from inside the transcript. The directory name is a lossy
+    '/'->'-' encoding (real dir names contain hyphens), so it can't be reversed
+    reliably; the transcript records carry the true cwd."""
+    try:
+        with open(jf) as fh:
+            for _ in range(50):
+                line = fh.readline()
+                if not line:
+                    break
+                try:
+                    c = json.loads(line).get("cwd")
+                except Exception:
+                    continue
+                if c:
+                    return c
+    except OSError:
+        pass
+    return None
+
+
+def print_orphans(live_ids):
+    cutoff = time.time() - ORPHAN_WINDOW_S
+    found = []
+    for jf in glob.glob(f"{PROJECTS}/*/*.jsonl"):
+        sid = os.path.basename(jf)[:-6]
+        if sid in live_ids:
+            continue
+        try:
+            if os.path.getmtime(jf) < cutoff:
+                continue
+        except OSError:
+            continue
+        cwd = cwd_from_transcript(jf) or "?"
+        found.append((os.path.getmtime(jf), sid, cwd))
+    if not found:
+        print("\n# orphans: none recently active without a live process.")
+        return
+    print("\n# orphans (recently active, no live process — likely crash casualties):\n")
+    for mtime, sid, cwd in sorted(found, reverse=True):
+        print(f"# {ts(int(mtime*1000))}")
+        print(f'(cd "{cwd}" && claude --resume {sid})')
+
+
+def main():
+    rows = load_live()
+    live_ids = print_live(rows)
+    if "--orphans" in sys.argv:
+        print_orphans(live_ids or set())
+
+
+if __name__ == "__main__":
+    main()
