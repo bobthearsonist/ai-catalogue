@@ -14,40 +14,31 @@ project_id=$(pwd | sed 's|[:/\\]|-|g' | sed 's|^-||')
 
 Consistent across harnesses today because they all expose CWD via the shell.
 
-## Tier 1 — Plugin-managed sentinel file (primary, programmatic)
+## Tier 1 — `$CLAUDE_CODE_SESSION_ID` env var (primary, programmatic)
 
-A plugin ships a `SessionStart` hook (`hooks/capture-session-id.sh`, wired in `hooks/hooks.json`) that captures Claude Code's session payload on stdin and writes it to two sentinel files:
-
-- `~/.claude/session-${CLAUDE_CODE_SSE_PORT}.json` — per-session (robust to parallel CC instances in the same project)
-- `~/.claude/session.json` — global (the most-recently-started session; convenience for single-session machines)
-
-Both files contain the raw JSON payload Claude Code feeds the hook — at minimum `session_id`, `model`, `cwd`, `transcript_path`. Same payload `statusline.sh` consumes on stdin (`SID=$(echo "$input" | jq -r '.session_id')`).
-
-Consume from any skill:
+Added in Claude Code **2.1.132** (per CHANGELOG: "Added `CLAUDE_CODE_SESSION_ID` environment variable to the Bash tool subprocess environment, matching the `session_id` passed to hooks"). Extended to stdio MCP servers in 2.1.163.
 
 ```bash
-# Prefer per-port (parallel-safe); fall back to global
-sentinel="${HOME}/.claude/session-${CLAUDE_CODE_SSE_PORT:-}.json"
-[ -f "$sentinel" ] || sentinel="${HOME}/.claude/session.json"
-
-session_id=$(jq -r '.session_id // empty' "$sentinel" 2>/dev/null)
-model=$(jq -r '.model.display_name // .model // empty' "$sentinel" 2>/dev/null)
-cwd=$(jq -r '.cwd // empty' "$sentinel" 2>/dev/null)
+session_id="$CLAUDE_CODE_SESSION_ID"
 ```
 
-No user round-trip. No transcript grepping. No `/status` paste.
+That's it. No hook, no sentinel, no `/status` paste. Set in every Bash tool subprocess, hook subprocess, and stdio MCP subprocess Claude Code spawns. Read-only. Updates on `/clear`. Per-process, parallel-safe by construction.
 
-If the sentinel is missing, the plugin isn't installed/enabled or the hook hasn't fired yet — fall through to Tier 2.
+> ⚠️ Not listed in the official [env-vars docs page](https://code.claude.com/docs/en/env-vars) as of 2026-06-09 — the [community gist](https://gist.github.com/jedisct1/9627644cda1c3929affe9b1ce8eaf714) flags it as "Internal/hidden". The variable is real and stable (matches the JSONL filename in `~/.claude/projects/<project_id>/<session_id>.jsonl`); the docs gap is on Anthropic's side.
 
-## Tier 2 — `/status` (fallback, user-driven)
+### Pre-2.1.132 fallback
 
-Ask the user to run `/status`. The output lands in conversation context; parse the fields it shows. The agent can request and consume slash-command output but cannot invoke slash commands itself. Use this when:
+If `$CLAUDE_CODE_SESSION_ID` is empty (older CC, unusual launch context), ask the user to run `/status` and paste the session ID. The CLI provides no other way to retrieve it without going through hooks or transcript snooping.
 
-- the plugin isn't enabled (sentinel doesn't exist)
-- Running under a different Claude Code config that hasn't installed the capture hook
-- The skill needs values the SessionStart payload doesn't carry (live cost/token counters — those only appear in `statusLine`'s payload, not `SessionStart`'s)
+```bash
+session_id="${CLAUDE_CODE_SESSION_ID:-}"
+if [ -z "$session_id" ]; then
+    echo "Set CLAUDE_CODE_SESSION_ID isn't populated (CC < 2.1.132). Asking user." >&2
+    # → ask user to run /status
+fi
+```
 
-## Tier 3 — `ccusage` (offline lookup once `session_id` is known)
+## Tier 2 — `ccusage` (offline lookup once `session_id` is known)
 
 ```bash
 ccusage session --since "$(date +%Y%m%d)" --json --order desc \
@@ -55,11 +46,11 @@ ccusage session --since "$(date +%Y%m%d)" --json --order desc \
         | {totalTokens, totalCost, totalTurns}"
 ```
 
-Useful when filling in a summary after the fact, or when `/status` data has already scrolled out of conversation context. Combine with Tier 1 to get the session_id first.
+Useful when filling in `**Tokens:** ... | **Cost:** ... | **Turns:** ...` after the fact. The `SessionStart` payload does not include live cost/token counters; only the `statusLine` payload does. `ccusage` aggregates them from the transcript JSONL.
 
-## SessionStart vs statusLine payload differences
+## SessionStart vs statusLine payload differences (for reference)
 
-Both hooks receive JSON on stdin, but the field sets differ:
+If you ever DO need a hook (e.g. for a harness without env-var support), these are the field sets:
 
 | Field | `SessionStart` | `statusLine` |
 |---|---|---|
@@ -72,4 +63,4 @@ Both hooks receive JSON on stdin, but the field sets differ:
 | `context_window.total_input_tokens` | absent | ✓ |
 | `rate_limits.five_hour.used_percentage` | absent | ✓ |
 
-For *Tokens*, *Cost*, *Turns*, and rate-limit fields you typically need either Tier 3 (`ccusage`) or a statusLine-side capture. The plugin currently captures the `SessionStart` payload only; capturing `statusLine` invocations would require a new hook that piggybacks on the statusline command (or a separate timed sampler).
+For *Tokens*, *Cost*, *Turns*, and rate-limit fields you typically need Tier 2 (`ccusage`) or a `statusLine`-side capture.
