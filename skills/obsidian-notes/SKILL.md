@@ -322,10 +322,15 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
 
 1. **Pick the context** — see *Picking the active context* above. Run `~/ai/skills/obsidian-notes/scripts/context.sh` to list available contexts; infer from session signals or ask. Then resolve folders with `context.sh <name>` and capture `daily_folder` and `ai_session_folders[0]` (call them `$DAILY` and `$SESSIONS` below).
 2. **Get the current local time** from the terminal — the AI context only provides the date, not the time. Never guess.
-3. **Capture harness/model metadata**:
-  - Prefer runtime/session metadata from the active harness.
-  - If unavailable, use explicit agent or session config for the current run.
-  - Ask the user once only if still missing.
+3. **Capture harness/model metadata** — read the sentinel file populated by the plugin's `SessionStart` hook (see [references/harness-metrics.md](references/harness-metrics.md) for full mechanics and other harnesses):
+  - **Claude Code:** prefer the per-port file, fall back to the global one:
+    ```bash
+    sentinel="${HOME}/.claude/session-${CLAUDE_CODE_SSE_PORT:-}.json"
+    [ -f "$sentinel" ] || sentinel="${HOME}/.claude/session.json"
+    session_id=$(jq -r '.session_id // empty' "$sentinel" 2>/dev/null)
+    model=$(jq -r '.model.display_name // .model // empty' "$sentinel" 2>/dev/null)
+    ```
+  - If the sentinel doesn't exist (hook not installed, plugin disabled, or unknown harness), ask the user once.
   - Never infer or guess model identity.
 4. **Initialize the session visual** — invoke the `visual-notes` skill for the session note. It authors + pins the sibling `{slug}-overview.json` that the note's ` ```visual-notes ` fence renders inline (choose the agent or plugin engine per that skill — no default). See `visual-notes` for the mechanism.
 5. **Discover tags** — run `obsidian tags counts sort=count` and review existing tags before selecting.

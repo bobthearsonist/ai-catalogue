@@ -14,35 +14,38 @@ project_id=$(pwd | sed 's|[:/\\]|-|g' | sed 's|^-||')
 
 Consistent across harnesses today because they all expose CWD via the shell.
 
-## Tier 1 — `/status` (primary, user-driven)
+## Tier 1 — Plugin-managed sentinel file (primary, programmatic)
 
-Ask the user to run `/status`. The output lands in conversation context; parse the fields it shows. The agent can request and consume slash-command output but cannot invoke slash commands itself.
+A plugin ships a `SessionStart` hook (`hooks/capture-session-id.sh`, wired in `hooks/hooks.json`) that captures Claude Code's session payload on stdin and writes it to two sentinel files:
 
-## Tier 2 — Hook stdin (programmatic, no user round-trip)
+- `~/.claude/session-${CLAUDE_CODE_SSE_PORT}.json` — per-session (robust to parallel CC instances in the same project)
+- `~/.claude/session.json` — global (the most-recently-started session; convenience for single-session machines)
 
-Claude Code pipes session metadata as JSON on stdin to hook scripts. `statusLine` and `SessionStart` hooks both receive at least `sessionId`, `model`, `cwd`, and (often) aggregate `tokens` / `cost`. The `ccusage statusline` source is a working example of consuming this payload.
+Both files contain the raw JSON payload Claude Code feeds the hook — at minimum `session_id`, `model`, `cwd`, `transcript_path`. Same payload `statusline.sh` consumes on stdin (`SID=$(echo "$input" | jq -r '.session_id')`).
 
-Minimal stash-the-session-ID setup:
-
-```bash
-# ~/.claude/hooks/capture-session-id.sh
-#!/usr/bin/env bash
-jq -r '.session_id // .sessionId // empty' > ~/.claude/current-session-id
-```
-
-Wired up via one entry in `~/.claude/settings.json`:
-
-```json
-"SessionStart": [
-  { "type": "command", "command": "~/.claude/hooks/capture-session-id.sh" }
-]
-```
-
-Then in this skill:
+Consume from any skill:
 
 ```bash
-session_id=$(cat ~/.claude/current-session-id 2>/dev/null)
+# Prefer per-port (parallel-safe); fall back to global
+sentinel="${HOME}/.claude/session-${CLAUDE_CODE_SSE_PORT:-}.json"
+[ -f "$sentinel" ] || sentinel="${HOME}/.claude/session.json"
+
+session_id=$(jq -r '.session_id // empty' "$sentinel" 2>/dev/null)
+model=$(jq -r '.model.display_name // .model // empty' "$sentinel" 2>/dev/null)
+cwd=$(jq -r '.cwd // empty' "$sentinel" 2>/dev/null)
 ```
+
+No user round-trip. No transcript grepping. No `/status` paste.
+
+If the sentinel is missing, the plugin isn't installed/enabled or the hook hasn't fired yet — fall through to Tier 2.
+
+## Tier 2 — `/status` (fallback, user-driven)
+
+Ask the user to run `/status`. The output lands in conversation context; parse the fields it shows. The agent can request and consume slash-command output but cannot invoke slash commands itself. Use this when:
+
+- the plugin isn't enabled (sentinel doesn't exist)
+- Running under a different Claude Code config that hasn't installed the capture hook
+- The skill needs values the SessionStart payload doesn't carry (live cost/token counters — those only appear in `statusLine`'s payload, not `SessionStart`'s)
 
 ## Tier 3 — `ccusage` (offline lookup once `session_id` is known)
 
@@ -52,4 +55,21 @@ ccusage session --since "$(date +%Y%m%d)" --json --order desc \
         | {totalTokens, totalCost, totalTurns}"
 ```
 
-Useful when filling in a summary after the fact, or when `/status` data has already scrolled out of conversation context.
+Useful when filling in a summary after the fact, or when `/status` data has already scrolled out of conversation context. Combine with Tier 1 to get the session_id first.
+
+## SessionStart vs statusLine payload differences
+
+Both hooks receive JSON on stdin, but the field sets differ:
+
+| Field | `SessionStart` | `statusLine` |
+|---|---|---|
+| `session_id` | ✓ | ✓ |
+| `model.display_name` | ✓ | ✓ |
+| `cwd` / `workspace.current_dir` | ✓ | ✓ |
+| `transcript_path` | ✓ | usually |
+| `cost.total_cost_usd` | usually absent | ✓ |
+| `context_window.used_percentage` | absent | ✓ |
+| `context_window.total_input_tokens` | absent | ✓ |
+| `rate_limits.five_hour.used_percentage` | absent | ✓ |
+
+For *Tokens*, *Cost*, *Turns*, and rate-limit fields you typically need either Tier 3 (`ccusage`) or a statusLine-side capture. The plugin currently captures the `SessionStart` payload only; capturing `statusLine` invocations would require a new hook that piggybacks on the statusline command (or a separate timed sampler).
