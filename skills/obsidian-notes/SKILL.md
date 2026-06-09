@@ -322,15 +322,10 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
 
 1. **Pick the context** — see *Picking the active context* above. Run `~/ai/skills/obsidian-notes/scripts/context.sh` to list available contexts; infer from session signals or ask. Then resolve folders with `context.sh <name>` and capture `daily_folder` and `ai_session_folders[0]` (call them `$DAILY` and `$SESSIONS` below).
 2. **Get the current local time** from the terminal — the AI context only provides the date, not the time. Never guess.
-3. **Capture harness/model metadata** — read the sentinel file populated by the plugin's `SessionStart` hook (see [references/harness-metrics.md](references/harness-metrics.md) for full mechanics and other harnesses):
-  - **Claude Code:** prefer the per-port file, fall back to the global one:
-    ```bash
-    sentinel="${HOME}/.claude/session-${CLAUDE_CODE_SSE_PORT:-}.json"
-    [ -f "$sentinel" ] || sentinel="${HOME}/.claude/session.json"
-    session_id=$(jq -r '.session_id // empty' "$sentinel" 2>/dev/null)
-    model=$(jq -r '.model.display_name // .model // empty' "$sentinel" 2>/dev/null)
-    ```
-  - If the sentinel doesn't exist (hook not installed, plugin disabled, or unknown harness), ask the user once.
+3. **Capture harness/model metadata** — read directly from the harness's runtime (see [references/harness-metrics.md](references/harness-metrics.md) for per-harness specifics):
+  - **Claude Code (≥ 2.1.132):** `session_id=$CLAUDE_CODE_SESSION_ID` — the env var is set in every Bash tool subprocess. No hook, no sentinel, no asking.
+  - **Claude Code (< 2.1.132):** the env var isn't populated; ask the user to run `/status` and paste the session ID.
+  - **Model:** use the model identifier baked into the harness/agent context for this session. If unknown, ask the user once.
   - Never infer or guess model identity.
 4. **Initialize the session visual** — invoke the `visual-notes` skill for the session note. It authors + pins the sibling `{slug}-overview.json` that the note's ` ```visual-notes ` fence renders inline (choose the agent or plugin engine per that skill — no default). See `visual-notes` for the mechanism.
 5. **Discover tags** — run `obsidian tags counts sort=count` and review existing tags before selecting.
