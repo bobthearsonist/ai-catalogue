@@ -54,9 +54,9 @@ RESET='\033[0m'
 format_tokens() {
     local n=$1
     if [ "$n" -ge 1000000 ]; then
-        printf "%.1fM" "$(echo "$n / 1000000" | bc -l)"
+        awk -v n="$n" 'BEGIN { printf "%.1fM", n/1000000 }'
     elif [ "$n" -ge 1000 ]; then
-        printf "%.1fK" "$(echo "$n / 1000" | bc -l)"
+        awk -v n="$n" 'BEGIN { printf "%.1fK", n/1000 }'
     else
         printf "%d" "$n"
     fi
