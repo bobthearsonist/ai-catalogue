@@ -104,7 +104,9 @@ def build_context(recs):
                     if r["epoch"] else "—")
             rows.append({"date": when, "client": r["client"],
                          "desc": md_cell(r["desc"]) or "*(no description)*",
-                         "resume": md_cell(r["resume"])})
+                         # $HOME expands inside double quotes (unlike ~) and keeps
+                         # the command short while still handling spaces in paths
+                         "resume": md_cell(r["resume"].replace(HOME, "$HOME"))})
         group_ctx.append({"project": (cwd.replace(HOME, "~") if cwd else "(unknown)"),
                           "rows": rows})
 
@@ -113,18 +115,58 @@ def build_context(recs):
             "projects": len(group_ctx), "groups": group_ctx}
 
 
+def box_tables(ctx):
+    """Render each project group as a Unicode box-drawing table. Plain text (no ANSI),
+    so it renders both in a raw terminal and inside a TUI code block. Description is
+    capped; resume kept full so it stays paste-able (wide tables scroll horizontally)."""
+    DESC_CAP = 40
+    out = []
+    out.append(f"AI Session Recovery — {ctx['count']} sessions, {ctx['projects']} projects "
+               f"(generated {ctx['generated']})")
+    for g in ctx["groups"]:
+        headers = ["Date", "Client", "Description", "Resume"]
+        rows = []
+        for r in g["rows"]:
+            desc = r["desc"].replace("*(no description)*", "—")
+            if len(desc) > DESC_CAP:
+                desc = desc[: DESC_CAP - 1] + "…"
+            # resume in box mode: drop the redundant cd (project is the table title),
+            # keep just the client command — far narrower, still the part you need.
+            cmd = r["resume"].split("&& ", 1)[-1]
+            rows.append([r["date"], r["client"], desc, cmd])
+        widths = [max(len(headers[i]), *(len(row[i]) for row in rows)) for i in range(4)]
+
+        def line(left, mid, right):
+            return left + mid.join("─" * (w + 2) for w in widths) + right
+
+        def fmt(cells):
+            return "│ " + " │ ".join(c.ljust(widths[i]) for i, c in enumerate(cells)) + " │"
+
+        out.append(f"\n{g['project']}")
+        out.append(line("┌", "┬", "┐"))
+        out.append(fmt(headers))
+        out.append(line("├", "┼", "┤"))
+        out.extend(fmt(r) for r in rows)
+        out.append(line("└", "┴", "┘"))
+    return "\n".join(out) + "\n"
+
+
 def main():
     recs = collect()
     if not recs:
         print("No sessions found for any client.")
         return
-    tp = template_path()
-    try:
-        tmpl = open(tp).read()
-    except OSError as e:
-        print(f"Template not found: {tp} ({e})", file=sys.stderr)
-        sys.exit(1)
-    sys.stdout.write(render(tmpl, build_context(recs)))
+    ctx = build_context(recs)
+    if "--md" in sys.argv:
+        tp = template_path()
+        try:
+            tmpl = open(tp).read()
+        except OSError as e:
+            print(f"Template not found: {tp} ({e})", file=sys.stderr)
+            sys.exit(1)
+        sys.stdout.write(render(tmpl, ctx))
+    else:
+        sys.stdout.write(box_tables(ctx))
 
 
 if __name__ == "__main__":

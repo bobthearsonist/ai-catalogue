@@ -63,14 +63,18 @@ Two non-obvious gotchas worth knowing before you trust an adapter's output:
 
 1. **Adapter scripts** (`scripts/<client>`) — pure data extractors. `--tsv` emits
    normalized records; no presentation.
-2. **Template** (`templates/report.md`) — owns presentation; edit it to restyle
-   without touching code. Mustache subset: `{{var}}` and `{{#section}}…{{/section}}`.
-3. **Renderer** (`scripts/all`) — deterministic merge → group → fill template. No LLM.
+2. **Renderer** (`scripts/all`) — deterministic merge → group-by-project → render. No
+   LLM. Default output is **Unicode box tables** (plain text — renders in a raw
+   terminal *and* inside a TUI code block; no markdown processor or color needed).
+   Box mode drops the redundant `cd` since each table is titled by its project dir.
+3. **Markdown template** (`templates/report.md`, via `--md`) — alternate output for
+   when you want a portable Markdown artifact. Mustache subset: `{{var}}` and
+   `{{#section}}…{{/section}}`; edit to restyle without touching code.
 
 ```bash
-scripts/all > ~/session-report.md        # save / open in Obsidian
+scripts/all                               # box tables (default), grouped by project
 scripts/all --all                         # lift per-adapter caps
-scripts/all --template path/to/alt.md     # swap presentation
+scripts/all --md > ~/session-report.md    # Markdown artifact instead
 ```
 
 ## Adding a client
