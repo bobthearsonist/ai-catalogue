@@ -1,22 +1,39 @@
 #!/usr/bin/env python3
-"""Combined session list across all clients, grouped by project (cwd) then date.
+"""Render a combined session report from all client adapters, grouped by project.
 
-Each adapter emits normalized TSV records (epoch, client, cwd, id, description,
-resume_cmd) via its --tsv mode; this script merges them and regroups by project
-rather than by client, so everything you touched in a given repo is together,
-newest first. Each line carries a short description and a paste-ready resume command.
+Architecture: per-client scripts emit normalized data (--tsv); this renderer merges
+them, groups by project (cwd) then date (newest first), and fills a Markdown TEMPLATE.
+Presentation lives in the template, not here — edit templates/report.md to change the
+look. Deterministic: no LLM, identical every run.
 
 Usage:
-  scripts/all [--all] [--subagents]
-    flags are forwarded to every adapter (e.g. --all lifts per-adapter caps).
+  scripts/all [--all] [--subagents] [--template PATH]
+    --all/--subagents  forwarded to every adapter (lift caps / include subagents)
+    --template PATH    template to render (default: ../templates/report.md)
+
+Output is Markdown on stdout. Redirect to a file or pipe to a viewer:
+  scripts/all > ~/session-report.md
 """
-import os, sys, subprocess, datetime
+import os, re, sys, subprocess, datetime
 from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
 ADAPTERS = ["claude-code", "opencode", "copilot"]
 HOME = os.path.expanduser("~")
-forward = [a for a in sys.argv[1:] if a.startswith("--")]
+DEFAULT_TEMPLATE = os.path.join(ROOT, "templates", "report.md")
+
+
+def template_path():
+    if "--template" in sys.argv:
+        i = sys.argv.index("--template")
+        if i + 1 < len(sys.argv):
+            return sys.argv[i + 1]
+    return DEFAULT_TEMPLATE
+
+
+def forwarded():
+    return [a for a in sys.argv[1:] if a in ("--all", "--subagents")]
 
 
 def collect():
@@ -27,7 +44,7 @@ def collect():
             continue
         try:
             out = subprocess.run(
-                [sys.executable, path, "--tsv", *forward],
+                [sys.executable, path, "--tsv", *forwarded()],
                 capture_output=True, text=True, check=False,
             ).stdout
         except Exception:
@@ -46,8 +63,54 @@ def collect():
     return recs
 
 
-def pretty(cwd):
-    return cwd.replace(HOME, "~") if cwd else "(unknown)"
+def md_cell(s):
+    """Escape a value for a Markdown table cell."""
+    return (s or "").replace("\\", "\\\\").replace("|", "\\|").strip()
+
+
+# --- minimal mustache subset: {{var}} and {{#section}}...{{/section}} ---
+SECTION_RE = re.compile(r"\{\{#(\w+)\}\}(.*?)\{\{/\1\}\}", re.DOTALL)
+
+
+def render(tmpl, ctx):
+    def sections(text, context):
+        def repl(m):
+            key, body = m.group(1), m.group(2)
+            val = context.get(key)
+            if isinstance(val, list):
+                return "".join(sections(body, item) for item in val)
+            return sections(body, context) if val else ""
+        return scalars(SECTION_RE.sub(repl, text), context)
+
+    def scalars(text, context):
+        return re.sub(r"\{\{(\w+)\}\}",
+                      lambda m: str(context.get(m.group(1), m.group(0))), text)
+
+    return sections(tmpl, ctx)
+
+
+def build_context(recs):
+    groups = defaultdict(list)
+    for r in recs:
+        groups[r["cwd"]].append(r)
+    ordered = sorted(groups.items(), key=lambda kv: max(x["epoch"] for x in kv[1]), reverse=True)
+
+    group_ctx = []
+    for cwd, items in ordered:
+        items.sort(key=lambda r: r["epoch"], reverse=True)
+        rows = []
+        for r in items:
+            when = (datetime.datetime.fromtimestamp(r["epoch"]).strftime("%Y-%m-%d %H:%M")
+                    if r["epoch"] else "—")
+            rows.append({"date": when, "client": r["client"],
+                         "desc": md_cell(r["desc"]) or "*(no description)*",
+                         "resume": md_cell(r["resume"])})
+        group_ctx.append({"project": (cwd.replace(HOME, "~") if cwd else "(unknown)"),
+                          "rows": rows})
+
+    now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    return {"generated": now, "count": len(recs),
+            "projects": len(group_ctx), "groups": group_ctx}
 
 
 def main():
@@ -55,22 +118,13 @@ def main():
     if not recs:
         print("No sessions found for any client.")
         return
-
-    groups = defaultdict(list)
-    for r in recs:
-        groups[r["cwd"]].append(r)
-    # order projects by their most-recent session
-    ordered = sorted(groups.items(), key=lambda kv: max(r["epoch"] for r in kv[1]), reverse=True)
-
-    for cwd, items in ordered:
-        items.sort(key=lambda r: r["epoch"], reverse=True)
-        print(f"\n### {pretty(cwd)}")
-        for r in items:
-            when = (datetime.datetime.fromtimestamp(r["epoch"]).strftime("%Y-%m-%d %H:%M")
-                    if r["epoch"] else "—")
-            desc = r["desc"] or "(no description)"
-            print(f"  {when}  [{r['client']}]  {desc}")
-            print(f"      {r['resume']}")
+    tp = template_path()
+    try:
+        tmpl = open(tp).read()
+    except OSError as e:
+        print(f"Template not found: {tp} ({e})", file=sys.stderr)
+        sys.exit(1)
+    sys.stdout.write(render(tmpl, build_context(recs)))
 
 
 if __name__ == "__main__":
