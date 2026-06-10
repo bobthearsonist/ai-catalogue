@@ -120,35 +120,40 @@ def find_transcript(sid):
 
 
 def emit_tsv():
-    """Print normalized records for the aggregator: live index + recent orphans."""
-    seen = set()
-    recs = []
-    for d in load_live():
-        sid = d.get("sessionId")
-        if not sid or sid in seen:
-            continue
-        seen.add(sid)
-        epoch = int((d.get("updatedAt") or d.get("startedAt") or 0) / 1000)
-        cwd = d.get("cwd", "")
-        tj = find_transcript(sid)
-        desc = d.get("name") or (describe(tj) if tj else "")
-        recs.append((epoch, cwd, sid, desc))
-    cutoff = time.time() - ORPHAN_WINDOW_S
-    for jf in glob.glob(f"{PROJECTS}/*/*.jsonl"):
+    """Print normalized records for the aggregator: EVERY session, newest first.
+
+    The base set is all transcripts on disk (the real session list); the live index
+    only enriches the ones it knows about (exact timestamp, explicit --name). This
+    matches the OpenCode/Copilot adapters, which also enumerate everything — the 6h
+    window is reserved for the focused human --orphans view, not this full listing."""
+    index = {d.get("sessionId"): d for d in load_live() if d.get("sessionId")}
+    seen, recs = set(), []
+    for jf in glob.glob(f"{PROJECTS}/*/*.jsonl"):  # 2 levels deep: skips */subagents/*
         sid = os.path.basename(jf)[:-6]
         if sid in seen:
             continue
+        seen.add(sid)
+        d = index.get(sid)
         try:
-            mtime = os.path.getmtime(jf)
+            mtime = int(os.path.getmtime(jf))
         except OSError:
-            continue
-        if mtime < cutoff:
+            mtime = 0
+        if d:  # enrich from the live index
+            epoch = int((d.get("updatedAt") or d.get("startedAt") or 0) / 1000) or mtime
+            cwd = d.get("cwd") or cwd_from_transcript(jf) or "?"
+            desc = d.get("name") or describe(jf)
+        else:
+            epoch, cwd, desc = mtime, (cwd_from_transcript(jf) or "?"), describe(jf)
+        recs.append((epoch, cwd, sid, desc))
+    for sid, d in index.items():  # index entries with no transcript on disk (rare)
+        if sid in seen:
             continue
         seen.add(sid)
-        recs.append((int(mtime), cwd_from_transcript(jf) or "?", sid, describe(jf)))
+        epoch = int((d.get("updatedAt") or d.get("startedAt") or 0) / 1000)
+        recs.append((epoch, d.get("cwd", ""), sid, d.get("name") or ""))
+    recs.sort(reverse=True)
     for epoch, cwd, sid, desc in recs:
-        resume = f'cd "{cwd}" && claude --resume {sid}'
-        print(f"{epoch}\tclaude\t{cwd}\t{sid}\t{desc}\t{resume}")
+        print(f"{epoch}\tclaude\t{cwd}\t{sid}\t{desc}\tcd \"{cwd}\" && claude --resume {sid}")
 
 
 def print_orphans(live_ids):
