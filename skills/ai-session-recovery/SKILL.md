@@ -49,10 +49,30 @@ resume-print path. Don't try; read the state files instead.
 | Claude Desktop | not yet mapped | — | — |
 | Cline (VS Code) | not yet mapped (VS Code `globalStorage`) | UI, no shell resume | — |
 
-`scripts/all` is the primary view: it collects every adapter's `--tsv` records and
-regroups them **by project (cwd), then by date** (newest first) — *not* by client —
-so everything you touched in a repo sits together. Each line shows date, client, a
-short description, and a paste-ready resume command.
+`scripts/all` is the primary view — a **thin deterministic renderer** (no LLM): it
+collects every adapter's `--tsv` records, regroups them **by project (cwd), then by
+date** (newest first) — *not* by client — and fills `templates/report.md` to emit a
+Markdown report. Each row is date · client · description · a resume command in a
+`` `code` `` span (click-to-copy in any Markdown renderer). Output is Markdown on
+stdout:
+
+```bash
+scripts/all > ~/session-report.md      # save / open in Obsidian
+scripts/all --all                       # lift per-adapter caps
+scripts/all --template path/to/alt.md   # use a different template
+```
+
+### Architecture (three layers)
+
+1. **Per-client adapter scripts** — pure data extractors; `--tsv` emits normalized
+   records. No presentation.
+2. **`templates/report.md`** — owns presentation. Edit it to change columns, wording,
+   or layout *without touching code*. Supports a mustache subset: `{{var}}` scalars
+   and `{{#section}}…{{/section}}` repeats. Context provided to the template:
+   `generated`, `count`, `projects`, and `groups[]` → each `{project, rows[]}` →
+   each row `{date, client, desc, resume}`.
+3. **`scripts/all`** — the renderer: merge → group → fill template. Deterministic and
+   free; the agent's only job is to run it and surface/save the output.
 
 Fill a row in by writing its adapter (see contract). Map state locations from the
 client's own docs/source — do not guess paths.
