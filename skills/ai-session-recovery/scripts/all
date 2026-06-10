@@ -1,30 +1,76 @@
 #!/usr/bin/env python3
-"""Run every client adapter and print one combined, client-labeled session list.
+"""Combined session list across all clients, grouped by project (cwd) then date.
 
-Each adapter is independent; this just sequences them under headers so you get a
-single sweep across all clients you use. Flags (e.g. --all) are forwarded to every
-adapter; claude-code additionally gets --orphans so crash casualties are included.
+Each adapter emits normalized TSV records (epoch, client, cwd, id, description,
+resume_cmd) via its --tsv mode; this script merges them and regroups by project
+rather than by client, so everything you touched in a given repo is together,
+newest first. Each line carries a short description and a paste-ready resume command.
 
 Usage:
-  scripts/all [--all]
+  scripts/all [--all] [--subagents]
+    flags are forwarded to every adapter (e.g. --all lifts per-adapter caps).
 """
-import os, sys, subprocess
+import os, sys, subprocess, datetime
+from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADAPTERS = ["claude-code", "opencode", "copilot"]
-extra = [a for a in sys.argv[1:] if a.startswith("--")]
+HOME = os.path.expanduser("~")
+forward = [a for a in sys.argv[1:] if a.startswith("--")]
 
 
-def main():
+def collect():
+    recs = []
     for name in ADAPTERS:
         path = os.path.join(HERE, name)
         if not os.path.exists(path):
             continue
-        args = list(extra)
-        if name == "claude-code" and "--orphans" not in args:
-            args.append("--orphans")
-        print(f"\n{'=' * 72}\n#  {name.upper()}\n{'=' * 72}")
-        subprocess.run([sys.executable, path, *args], check=False)
+        try:
+            out = subprocess.run(
+                [sys.executable, path, "--tsv", *forward],
+                capture_output=True, text=True, check=False,
+            ).stdout
+        except Exception:
+            continue
+        for line in out.splitlines():
+            parts = line.split("\t")
+            if len(parts) != 6:
+                continue
+            epoch, client, cwd, sid, desc, resume = parts
+            try:
+                epoch = int(epoch)
+            except ValueError:
+                epoch = 0
+            recs.append({"epoch": epoch, "client": client, "cwd": cwd,
+                         "id": sid, "desc": desc, "resume": resume})
+    return recs
+
+
+def pretty(cwd):
+    return cwd.replace(HOME, "~") if cwd else "(unknown)"
+
+
+def main():
+    recs = collect()
+    if not recs:
+        print("No sessions found for any client.")
+        return
+
+    groups = defaultdict(list)
+    for r in recs:
+        groups[r["cwd"]].append(r)
+    # order projects by their most-recent session
+    ordered = sorted(groups.items(), key=lambda kv: max(r["epoch"] for r in kv[1]), reverse=True)
+
+    for cwd, items in ordered:
+        items.sort(key=lambda r: r["epoch"], reverse=True)
+        print(f"\n### {pretty(cwd)}")
+        for r in items:
+            when = (datetime.datetime.fromtimestamp(r["epoch"]).strftime("%Y-%m-%d %H:%M")
+                    if r["epoch"] else "—")
+            desc = r["desc"] or "(no description)"
+            print(f"  {when}  [{r['client']}]  {desc}")
+            print(f"      {r['resume']}")
 
 
 if __name__ == "__main__":

@@ -4,10 +4,13 @@
 Contract (see ../SKILL.md "Adapter contract"):
   1. Read ONLY this client's on-disk session state. No live-process dependency —
      recovery must work after the process is gone.
-  2. Print a table of sessions, newest-first: project/cwd, an identifier, last-active,
-     and a name/title if the client has one.
-  3. Print reentry lines: a shell command where the client has one, or a human
-     pointer where it doesn't (e.g. "open workspace X -> Chat history").
+  2. Human mode (default): print a table newest-first (project/cwd, id, last-active,
+     title if any) followed by paste-ready resume lines.
+  3. --tsv mode (required — this is what scripts/all consumes): one record per line,
+     tab-separated, SIX fields in order:
+       epoch <TAB> client <TAB> cwd <TAB> id <TAB> description <TAB> resume_cmd
+     epoch = Unix seconds (0 if unknown); description = short single line (<=70 ch,
+     no tabs); resume_cmd = bare 'cd "<cwd>" && <client> --resume <id>' (no parens).
   4. Exit 0 with a clear "no sessions found" message on an empty/missing state dir;
      don't crash.
 
@@ -25,12 +28,22 @@ def load_sessions():
     raise NotImplementedError("implement: read this client's session state")
 
 
+def emit_tsv(sessions):
+    # TODO: for each session print:
+    #   f"{epoch}\t<client>\t{cwd}\t{sid}\t{desc}\t{resume}"
+    # where resume = f'cd "{cwd}" && <client> --resume {sid}'
+    raise NotImplementedError("implement --tsv emit (consumed by scripts/all)")
+
+
 def main():
     try:
         sessions = load_sessions()
     except NotImplementedError as e:
         print(f"adapter not implemented: {e}", file=sys.stderr)
         sys.exit(1)
+    if "--tsv" in sys.argv:
+        emit_tsv(sessions)
+        return
     if not sessions:
         print("No sessions found.")
         return

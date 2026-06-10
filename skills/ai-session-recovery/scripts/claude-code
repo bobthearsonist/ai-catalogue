@@ -10,9 +10,12 @@ State read (current layout, Claude Code 2.1.x):
   ~/.claude/projects/<cwd>/*.jsonl transcripts, keyed by session id (with --orphans)
 
 Usage:
-  scripts/claude-code [--orphans]
+  scripts/claude-code [--orphans] [--tsv]
     --orphans  also list recently-active transcripts that have NO live index entry
                (i.e. sessions a crash killed), so OOM casualties aren't missed.
+    --tsv      emit normalized records for the aggregator (scripts/all), one per
+               line: epoch<TAB>client<TAB>cwd<TAB>id<TAB>description<TAB>resume_cmd.
+               Includes live index + recent orphans.
 """
 import json, glob, os, sys, time, datetime
 
@@ -54,7 +57,7 @@ def print_live(rows):
     print("\n# resume (newest first):\n")
     for d in rows:
         cwd = d.get("cwd", "")
-        print(f'(cd "{cwd}" && claude --resume {d.get("sessionId","?")})')
+        print(f'cd "{cwd}" && claude --resume {d.get("sessionId","?")}')
     return ids
 
 
@@ -79,6 +82,73 @@ def cwd_from_transcript(jf):
     return None
 
 
+def first_user_msg(jf):
+    """Short description for a session = its first user message, one line, truncated."""
+    try:
+        with open(jf) as fh:
+            for _ in range(80):
+                line = fh.readline()
+                if not line:
+                    break
+                try:
+                    o = json.loads(line)
+                except Exception:
+                    continue
+                if o.get("type") != "user":
+                    continue
+                content = (o.get("message") or {}).get("content")
+                text = ""
+                if isinstance(content, str):
+                    text = content
+                elif isinstance(content, list):
+                    text = " ".join(
+                        p.get("text", "") for p in content if isinstance(p, dict) and p.get("type") == "text"
+                    )
+                text = " ".join(text.split())
+                if text and not text.startswith("<"):  # skip system/command wrappers
+                    return text[:70]
+    except OSError:
+        pass
+    return ""
+
+
+def find_transcript(sid):
+    hits = glob.glob(f"{PROJECTS}/*/{sid}.jsonl")
+    return hits[0] if hits else None
+
+
+def emit_tsv():
+    """Print normalized records for the aggregator: live index + recent orphans."""
+    seen = set()
+    recs = []
+    for d in load_live():
+        sid = d.get("sessionId")
+        if not sid or sid in seen:
+            continue
+        seen.add(sid)
+        epoch = int((d.get("updatedAt") or d.get("startedAt") or 0) / 1000)
+        cwd = d.get("cwd", "")
+        tj = find_transcript(sid)
+        desc = d.get("name") or (first_user_msg(tj) if tj else "")
+        recs.append((epoch, cwd, sid, desc))
+    cutoff = time.time() - ORPHAN_WINDOW_S
+    for jf in glob.glob(f"{PROJECTS}/*/*.jsonl"):
+        sid = os.path.basename(jf)[:-6]
+        if sid in seen:
+            continue
+        try:
+            mtime = os.path.getmtime(jf)
+        except OSError:
+            continue
+        if mtime < cutoff:
+            continue
+        seen.add(sid)
+        recs.append((int(mtime), cwd_from_transcript(jf) or "?", sid, first_user_msg(jf)))
+    for epoch, cwd, sid, desc in recs:
+        resume = f'cd "{cwd}" && claude --resume {sid}'
+        print(f"{epoch}\tclaude\t{cwd}\t{sid}\t{desc}\t{resume}")
+
+
 def print_orphans(live_ids):
     cutoff = time.time() - ORPHAN_WINDOW_S
     found = []
@@ -99,10 +169,13 @@ def print_orphans(live_ids):
     print("\n# orphans (recently active, no live process — likely crash casualties):\n")
     for mtime, sid, cwd in sorted(found, reverse=True):
         print(f"# {ts(int(mtime*1000))}")
-        print(f'(cd "{cwd}" && claude --resume {sid})')
+        print(f'cd "{cwd}" && claude --resume {sid}')
 
 
 def main():
+    if "--tsv" in sys.argv:
+        emit_tsv()
+        return
     rows = load_live()
     live_ids = print_live(rows)
     if "--orphans" in sys.argv:
