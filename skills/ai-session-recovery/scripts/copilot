@@ -11,17 +11,50 @@ State read (current layout):
 Resume: copilot --resume <id>   (run from the session's cwd)
 
 Usage:
-  scripts/copilot [--all]
+  scripts/copilot [--all] [--tsv]
     default: the 30 most-recently-updated sessions
     --all:   every session
+    --tsv:   emit normalized records for the aggregator (scripts/all):
+             epoch<TAB>client<TAB>cwd<TAB>id<TAB>description<TAB>resume_cmd
 """
-import os, sqlite3, sys
+import os, sqlite3, sys, datetime
 
 DB = os.path.expanduser("~/.copilot/session-store.db")
 DEFAULT_LIMIT = 30
 
 
+def _epoch(updated):
+    """Copilot stores updated_at as 'YYYY-MM-DD HH:MM:SS' UTC text."""
+    if not updated:
+        return 0
+    try:
+        return int(datetime.datetime.fromisoformat(updated.replace("Z", "")).timestamp())
+    except ValueError:
+        return 0
+
+
+def emit_tsv():
+    if not os.path.exists(DB):
+        return
+    try:
+        con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+        rows = con.execute(
+            "SELECT id, cwd, summary, updated_at FROM sessions ORDER BY updated_at DESC"
+        ).fetchall()
+        con.close()
+    except sqlite3.Error:
+        return
+    home = os.path.expanduser("~")
+    for sid, cwd, summary, updated in rows:
+        desc = " ".join((summary or "").split())[:70]
+        resume = f'cd "{cwd or home}" && copilot --resume {sid}'
+        print(f"{_epoch(updated)}\tcopilot\t{cwd or home}\t{sid}\t{desc}\t{resume}")
+
+
 def main():
+    if "--tsv" in sys.argv:
+        emit_tsv()
+        return
     if not os.path.exists(DB):
         print(f"No Copilot session store at {DB}.")
         return
@@ -49,7 +82,7 @@ def main():
     print("\n# resume (newest first):\n")
     home = os.path.expanduser("~")
     for sid, cwd, branch, summary, updated in rows:
-        print(f'(cd "{cwd or home}" && copilot --resume {sid})')
+        print(f'cd "{cwd or home}" && copilot --resume {sid}')
 
 
 if __name__ == "__main__":
