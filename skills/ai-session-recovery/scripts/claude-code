@@ -82,34 +82,36 @@ def cwd_from_transcript(jf):
     return None
 
 
-def first_user_msg(jf):
-    """Short description for a session = its first user message, one line, truncated."""
+def describe(jf):
+    """Short description for a session, cheapest good source first:
+      1. Claude Code's own generated `aiTitle` (what /resume shows) — zero-cost, it's
+         already in the transcript. Stable early, so we take the first one and stop.
+      2. Fallback: the first real user message (for sessions too short to be titled).
+    Single line-scan; no LLM, no extra I/O beyond the file we'd read anyway."""
+    first_user = ""
     try:
         with open(jf) as fh:
-            for _ in range(80):
-                line = fh.readline()
-                if not line:
-                    break
+            for line in fh:
                 try:
                     o = json.loads(line)
                 except Exception:
                     continue
-                if o.get("type") != "user":
-                    continue
-                content = (o.get("message") or {}).get("content")
-                text = ""
-                if isinstance(content, str):
-                    text = content
-                elif isinstance(content, list):
-                    text = " ".join(
-                        p.get("text", "") for p in content if isinstance(p, dict) and p.get("type") == "text"
-                    )
-                text = " ".join(text.split())
-                if text and not text.startswith("<"):  # skip system/command wrappers
-                    return text[:70]
+                t = o.get("type")
+                if t == "ai-title" and o.get("aiTitle"):
+                    return " ".join(o["aiTitle"].split())[:70]
+                if t == "user" and not first_user:
+                    content = (o.get("message") or {}).get("content")
+                    text = content if isinstance(content, str) else (
+                        " ".join(p.get("text", "") for p in content
+                                 if isinstance(p, dict) and p.get("type") == "text")
+                        if isinstance(content, list) else "")
+                    text = " ".join(text.split())
+                    # skip command/system/skill wrappers, not real prompts
+                    if text and not text.startswith(("<", "Base directory for this skill:", "Caveat:")):
+                        first_user = text[:70]
     except OSError:
         pass
-    return ""
+    return first_user
 
 
 def find_transcript(sid):
@@ -129,7 +131,7 @@ def emit_tsv():
         epoch = int((d.get("updatedAt") or d.get("startedAt") or 0) / 1000)
         cwd = d.get("cwd", "")
         tj = find_transcript(sid)
-        desc = d.get("name") or (first_user_msg(tj) if tj else "")
+        desc = d.get("name") or (describe(tj) if tj else "")
         recs.append((epoch, cwd, sid, desc))
     cutoff = time.time() - ORPHAN_WINDOW_S
     for jf in glob.glob(f"{PROJECTS}/*/*.jsonl"):
@@ -143,7 +145,7 @@ def emit_tsv():
         if mtime < cutoff:
             continue
         seen.add(sid)
-        recs.append((int(mtime), cwd_from_transcript(jf) or "?", sid, first_user_msg(jf)))
+        recs.append((int(mtime), cwd_from_transcript(jf) or "?", sid, describe(jf)))
     for epoch, cwd, sid, desc in recs:
         resume = f'cd "{cwd}" && claude --resume {sid}'
         print(f"{epoch}\tclaude\t{cwd}\t{sid}\t{desc}\t{resume}")
