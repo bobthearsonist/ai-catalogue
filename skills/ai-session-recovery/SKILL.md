@@ -49,8 +49,10 @@ resume-print path. Don't try; read the state files instead.
 | Claude Desktop | not yet mapped | — | — |
 | Cline (VS Code) | not yet mapped (VS Code `globalStorage`) | UI, no shell resume | — |
 
-`scripts/all` runs every implemented adapter and prints one combined, client-labeled
-list (forwards flags; adds `--orphans` to claude-code automatically).
+`scripts/all` is the primary view: it collects every adapter's `--tsv` records and
+regroups them **by project (cwd), then by date** (newest first) — *not* by client —
+so everything you touched in a repo sits together. Each line shows date, client, a
+short description, and a paste-ready resume command.
 
 Fill a row in by writing its adapter (see contract). Map state locations from the
 client's own docs/source — do not guess paths.
@@ -86,19 +88,23 @@ client's own docs/source — do not guess paths.
 Each `scripts/<client>` is self-contained, named for its client, and:
 
 1. Reads **only that client's** on-disk session state (no live-process dependency).
-2. Prints a **table** of sessions, newest-first: at minimum project/cwd, an
-   identifier, last-active, and a name/title if the client has one.
-3. Prints **reentry lines** — a shell command where the client has one
-   (`claude --resume <id>`), or a human pointer where it doesn't (e.g. "open
-   workspace X → Chat history").
+2. **Human mode (default):** prints a table newest-first (project/cwd, id,
+   last-active, name/title if any) followed by paste-ready resume lines.
+3. **`--tsv` mode (required, for the aggregator):** prints one normalized record per
+   line, tab-separated, **six fields in this order**:
+   `epoch <TAB> client <TAB> cwd <TAB> id <TAB> description <TAB> resume_cmd`
+   - `epoch` — last-active as Unix seconds (0 if unknown).
+   - `description` — a short, single-line label (≤70 chars, no tabs). Use the
+     client's own title/summary if it has one; otherwise derive one (Claude Code has
+     no title, so its adapter reads the first user message from the transcript).
+   - `resume_cmd` — a bare shell command, no surrounding `( )` so it's copy-paste
+     clean (`cd "<cwd>" && <client> --resume <id>`).
 4. Exits 0 with a clear "no sessions found" message rather than erroring on an empty
    or missing state dir.
 
-Common conventions across the current adapters: stdlib-only Python, newest-first,
-a `--all` flag to lift the default count cap, and a "no sessions found" message
-instead of an error. Output format is otherwise not rigidly standardized;
-`scripts/claude-code` is the reference. Tighten the format only if combined output
-(`scripts/all`) makes a shared schema pay for itself (YAGNI).
+`scripts/all` consumes only `--tsv`, so that contract is the real integration point;
+human mode is for using an adapter standalone. Conventions: stdlib-only Python,
+newest-first, a `--all` flag to lift the default count cap.
 
 ## Adding a client
 

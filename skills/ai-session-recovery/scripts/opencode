@@ -14,10 +14,12 @@ namespace as user sessions (title ends in "(@<name> subagent)"). Those are inter
 and not what you resume, so they're hidden by default — typically ~95% of the files.
 
 Usage:
-  scripts/opencode [--all] [--subagents]
+  scripts/opencode [--all] [--subagents] [--tsv]
     default:      the 30 most-recently-updated USER sessions
     --all:        no count limit
     --subagents:  include subagent sessions too
+    --tsv:        emit normalized records for the aggregator (scripts/all):
+                  epoch<TAB>client<TAB>cwd<TAB>id<TAB>description<TAB>resume_cmd
 """
 import json, glob, os, re, sys, datetime
 
@@ -26,10 +28,8 @@ DEFAULT_LIMIT = 30
 SUBAGENT_RE = re.compile(r"\(@[\w-]+ subagent\)\s*$")
 
 
-def main():
-    include_sub = "--subagents" in sys.argv
-    rows = []
-    hidden_sub = 0
+def load_rows(include_sub):
+    rows, hidden_sub = [], 0
     for f in glob.glob(f"{SESSION_DIR}/*/ses_*.json"):
         try:
             d = json.load(open(f))
@@ -39,10 +39,31 @@ def main():
             hidden_sub += 1
             continue
         rows.append(d)
+    rows.sort(key=lambda d: d.get("time", {}).get("updated", 0), reverse=True)
+    return rows, hidden_sub
+
+
+def emit_tsv():
+    """Normalized records for the aggregator (subagents excluded)."""
+    rows, _ = load_rows(include_sub="--subagents" in sys.argv)
+    for d in rows:
+        epoch = int(d.get("time", {}).get("updated", 0) / 1000)
+        cwd = d.get("directory", "")
+        sid = d.get("id", "?")
+        desc = " ".join((d.get("title", "") or "").split())[:70]
+        resume = f'cd "{cwd}" && opencode --session {sid}'
+        print(f"{epoch}\topencode\t{cwd}\t{sid}\t{desc}\t{resume}")
+
+
+def main():
+    if "--tsv" in sys.argv:
+        emit_tsv()
+        return
+    include_sub = "--subagents" in sys.argv
+    rows, hidden_sub = load_rows(include_sub)
     if not rows:
         print(f"No OpenCode sessions found under {SESSION_DIR}/.")
         return
-    rows.sort(key=lambda d: d.get("time", {}).get("updated", 0), reverse=True)
     show_all = "--all" in sys.argv
     shown = rows if show_all else rows[:DEFAULT_LIMIT]
 
@@ -57,7 +78,7 @@ def main():
 
     print("\n# resume (newest first):\n")
     for d in shown:
-        print(f'(cd "{d.get("directory","")}" && opencode --session {d.get("id","?")})')
+        print(f'cd "{d.get("directory","")}" && opencode --session {d.get("id","?")}')
 
     if not show_all and len(rows) > DEFAULT_LIMIT:
         print(f"\n# … {len(rows) - DEFAULT_LIMIT} older user sessions hidden; pass --all to show every session.")
