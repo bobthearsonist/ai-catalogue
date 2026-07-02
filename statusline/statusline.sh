@@ -9,14 +9,17 @@ input=$(cat)
 [ -n "$CLAUDE_STATUSLINE_DEBUG" ] && printf '%s' "$input" > "${TMPDIR:-/tmp}/claude-statusline-last.json"
 
 # --- Single jq pass: every field at once (one process, not ~7) --------------
-# On Windows/Git Bash, process spawns dominate render time, so ALL stdin parsing
-# happens in ONE jq call (plus the account file via --slurpfile), emitting one
-# field per line. mapfile preserves empty fields by position — unlike
-# `read` with IFS=tab, where tab is IFS-whitespace and collapses empty fields,
-# shifting every later column. Raw values come out of jq; number formatting is
-# done below with printf -v (a builtin — no subshell fork per field).
+# Process spawns dominate render time (worst on Windows/Git Bash), so ALL stdin
+# parsing happens in ONE jq call (plus the account file via --slurpfile),
+# emitting one field per line. A while-read loop into an array preserves empty
+# fields by position — unlike `read` with IFS=tab, where tab is IFS-whitespace
+# and collapses empty fields, shifting later columns — and works on bash 3.2
+# (macOS /bin/bash), unlike mapfile. jq on Windows emits CRLF, so `tr -d '\r'`
+# strips it (a harmless no-op on macOS/Linux). Raw values come out of jq;
+# number formatting is done below with printf -v (a builtin — no fork per field).
 CLAUDE_JSON="$HOME/.claude.json"; [ -f "$CLAUDE_JSON" ] || CLAUDE_JSON=/dev/null
-mapfile -t F < <(
+F=()
+while IFS= read -r _line; do F+=("$_line"); done < <(
   printf '%s' "$input" | jq -r --slurpfile acct "$CLAUDE_JSON" '
     [ (.model.display_name // "?"),
       (.context_window.used_percentage
@@ -64,17 +67,25 @@ DIM='\033[2m'
 RESET='\033[0m'
 
 # --- Helpers ----------------------------------------------------------------
-# Format a token count as e.g. 1.2M / 89.0K. Pure integer math + printf -v into
-# a nameref target — no awk, no subshell fork (the old awk version spawned twice).
+# Format a token count as e.g. 1.2M / 89.0K. Pure integer math + `printf -v "$2"`
+# (assigns to the var named by $2 — bash 3.1+, no nameref) — no awk, no fork.
 format_tokens() { # $1=count  $2=target var name
-    local -n _out="$2"; local n=$1
+    local n=$1
     if [ "$n" -ge 1000000 ]; then
-        printf -v _out "%d.%dM" "$(( n / 1000000 ))" "$(( (n % 1000000) * 10 / 1000000 ))"
+        printf -v "$2" "%d.%dM" "$(( n / 1000000 ))" "$(( (n % 1000000) * 10 / 1000000 ))"
     elif [ "$n" -ge 1000 ]; then
-        printf -v _out "%d.%dK" "$(( n / 1000 ))" "$(( (n % 1000) * 10 / 1000 ))"
+        printf -v "$2" "%d.%dK" "$(( n / 1000 ))" "$(( (n % 1000) * 10 / 1000 ))"
     else
-        printf -v _out "%d" "$n"
+        printf -v "$2" "%d" "$n"
     fi
+}
+
+# Cross-platform epoch -> local strftime. GNU date (Linux, Git Bash) takes
+# `-d @EPOCH`; BSD date (macOS) takes `-r EPOCH`. Detect GNU via --version
+# (BSD date has no --version). Callers use portable %I (BSD lacks GNU's %-I).
+if date --version >/dev/null 2>&1; then _DATE_GNU=1; else _DATE_GNU=; fi
+fmt_epoch() { # $1=epoch  $2=strftime fmt
+    if [ -n "$_DATE_GNU" ]; then date -d "@$1" +"$2" 2>/dev/null; else date -r "$1" +"$2" 2>/dev/null; fi
 }
 SEP=" ${DIM}│${RESET} "
 
@@ -93,12 +104,12 @@ _r7=${F[11]:-0}; _r7=${_r7%.*}
 if [ "${_r5:-0}" -gt "$_now" ] 2>/dev/null; then
     _s=$(( _r5 - _now )); _h=$(( _s / 3600 )); _m=$(( (_s % 3600) / 60 ))
     if [ "$_h" -gt 0 ]; then printf -v RL5_LEFT "%dh%02dm" "$_h" "$_m"; else printf -v RL5_LEFT "%dm" "$_m"; fi
-    RL5_WALL=$(date -d "@$_r5" +'%-I:%M%p' 2>/dev/null | tr 'APM' 'apm')
+    RL5_WALL=$(fmt_epoch "$_r5" '%I:%M%p' | tr 'APM' 'apm'); RL5_WALL=${RL5_WALL#0}
 fi
 if [ "${_r7:-0}" -gt "$_now" ] 2>/dev/null; then
     _s=$(( _r7 - _now )); _d=$(( _s / 86400 )); _h=$(( (_s % 86400) / 3600 ))
     if [ "$_d" -gt 0 ]; then printf -v RL7_LEFT "%dd%02dh" "$_d" "$_h"; else printf -v RL7_LEFT "%dh" "$_h"; fi
-    RL7_WALL=$(date -d "@$_r7" +'%a %-I:%M%p' 2>/dev/null | tr 'APM' 'apm')
+    RL7_WALL=$(fmt_epoch "$_r7" '%a %I:%M%p' | tr 'APM' 'apm'); RL7_WALL=${RL7_WALL/ 0/ }
 fi
 
 # --- Assemble the line ------------------------------------------------------
