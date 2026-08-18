@@ -12,9 +12,36 @@ description: >-
 
 Search Qdrant vector indexes before broad codebase exploration (grep/glob).
 
-## Setup
+## Available tools and what they search
 
-Available collections are defined per-machine in `local-catalogue.yaml` under the `qdrant.collections` key. Read that file to discover which collections exist and what they contain.
+Verified against the live API and `mcps/qdrant-mcp/routing-inventory.json` on 2026-08-18.
+
+| MCP tool | Collection | Contents |
+|---|---|---|
+| `query-builds_qdrant-find` | `code-builds` | example-company repo source (sample, platform, data-platform, integrations, api-service, ...) |
+| `query-examples_qdrant-find` | `code-examples` | Personal/public repos (ai, index-service, opencode, ...) |
+| `query-archives_qdrant-find` | `archives` | Obsidian `work-vault` -- captain's log, session/meeting/project notes |
+| `query-notes_qdrant-find` | `personal` | Personal vault notes -- **empty on this machine (0 points)** |
+
+Each server also exposes a sample `..._qdrant-store` tool.
+
+> **Do NOT read `local-catalogue.yaml` to discover collections.** There is no `qdrant.collections` key.
+> That file *does* have an unrelated top-level `collections:` key listing **skills** from the
+> `private-content` repo — it has nothing to do with Qdrant, and reading it will send you to
+> collections that do not exist.
+
+To confirm what actually exists right now:
+
+```bash
+inspect the configured collections endpoint
+```
+
+The authoritative tool-to-collection mapping is
+`local-repositories\index-service\mcps\qdrant-mcp\routing-inventory.json`.
+
+Collections named `code`, `work`, `code-work`, and `code-public` may appear in the API listing or in
+older docs. `code` and `work` do not exist; `code-work` / `code-public` are orphaned pre-migration
+MiniLM indexes that nothing reads. Use the `__jina` collections via the tools above.
 
 ## Search Guidelines
 
@@ -27,10 +54,17 @@ Available collections are defined per-machine in `local-catalogue.yaml` under th
 
 ## When to Search
 
-| Situation | Collection type |
+| Situation | Tool |
 |---|---|
-| Looking for how a feature or component works | code |
-| Need architecture decisions or meeting context | notes |
-| User asks about a pattern you haven't seen yet | code |
-| Looking for personal project notes or logs | notes |
-| Need both implementation and rationale | code + notes |
+| How a example-company feature or component works | `query-builds_qdrant-find` |
+| A pattern in your own AI tooling / scripts | `query-examples_qdrant-find` |
+| Architecture decisions, meeting or session context | `query-archives_qdrant-find` |
+| Past work context or captain's log entries | `query-archives_qdrant-find` |
+| Need both implementation and rationale | `query-builds` + `query-archives` |
+
+## Freshness caveat
+
+These are point-in-time indexes maintained by watcher containers, not live views. If a search
+returns nothing for code you know exists, the index may be stale — check
+`docker logs --tail 30 index-watcher` for a healthy `triggering reindex` / `reindex complete`
+cycle, and fall back to grep rather than concluding the code isn't there.
