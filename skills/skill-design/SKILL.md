@@ -1,12 +1,10 @@
 ---
 name: skill-design
 description: >-
-  Principles for scoping, naming, and deciding what belongs in an AI skill
-  versus a README, linter config, or MCP tool. Use when planning new skills,
-  reviewing skill scope, deciding where knowledge should live, or naming a
-  skill. Triggers on "skill scope", "skill naming", "what belongs in a skill",
-  "opinion bucket", "skill philosophy", "design a skill", "plan a skill".
-tags: [skills, design, naming, scoping, philosophy]
+  Design durable AI skills. Use when scoping or naming a skill, reviewing
+  trigger boundaries, deciding what belongs in SKILL.md versus references,
+  documentation, or tool discovery, or removing duplicated implementation
+  details.
 ---
 
 # Skill Design Principles

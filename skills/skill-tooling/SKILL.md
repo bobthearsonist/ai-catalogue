@@ -1,13 +1,10 @@
 ---
 name: skill-tooling
 description: >-
-  Universal AI skill authoring companion for folder structure, SKILL.md layout,
-  trigger metadata, validation, and release-path classification. Always load
-  alongside skill-creator when creating, editing, reviewing, moving, packaging,
-  registering, syncing, or troubleshooting any skill. Distinguishes local
-  discovery sync, source-repository publication, organization bundles, and
-  standalone skill exports, then routes to ai-repo-management or the
-  repository-specific publishing workflow.
+  Structure and validate AI skills and route their delivery. Use when creating
+  or editing SKILL.md, arranging skill resources, validating metadata,
+  registering or syncing skills, packaging them, or choosing between local
+  discovery and repository publication.
 ---
 
 # Skill Tooling
