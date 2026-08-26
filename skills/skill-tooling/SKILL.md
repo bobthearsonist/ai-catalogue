@@ -1,18 +1,18 @@
 ---
 name: skill-tooling
 description: >-
-  Skill folder structure, file layout, registration in local.yaml and
-  external-skills.yaml, and syncing with sync.sh. Use when creating skill
-  files, registering a skill, choosing which repo a skill belongs in,
-  troubleshooting skill loading, or understanding the symlink-based skill
-  system. Triggers on "skill folder", "skill structure", "register skill",
-  "sync skills", "local.yaml skills", "SKILL.md format", "skill file layout".
-tags: [skills, tooling, structure, registration, sync]
+  Universal AI skill authoring companion for folder structure, SKILL.md layout,
+  trigger metadata, validation, and release-path classification. Always load
+  alongside skill-creator when creating, editing, reviewing, moving, packaging,
+  registering, syncing, or troubleshooting any skill. Distinguishes local
+  discovery sync, source-repository publication, organization bundles, and
+  standalone skill exports, then routes to ai-repo-management or the
+  repository-specific publishing workflow.
 ---
 
 # Skill Tooling
 
-How skills are structured, where they live, and how they get registered and synced.
+Structure, validate, and route skill changes to the correct delivery mechanism.
 
 ## Skill File Layout
 
@@ -39,95 +39,50 @@ description: >-
 ---
 ```
 
-Optional fields: `tags`, `allowed-tools`, `context`, `agent`, `effort`.
+Optional fields: `license`, `allowed-tools`, and `metadata`.
 
 ### SKILL.md Body
 
 The body is markdown instructions that get loaded when the skill triggers. Keep it focused — if it grows past ~500 lines, split heavy reference material into `references/` files and point to them.
 
-## Where Skills Live
+## Route Every Change
 
-Skills live in source repos and get symlinked into `~/AI/skills/` by `sync.sh`. **Never create skills directly in `~/AI/skills/`.**
+1. **Find the canonical source repository.** Never edit a synced client copy or
+   a generated plugin copy.
+2. **Author and validate the skill.** Use `skill-creator` for content and
+   validation; use `skill-design` when scope or trigger boundaries are unclear.
+3. **Classify delivery.** Determine which channels the request actually needs.
+4. **Load the owner.** Use `ai-repo-management` for shared registration and
+   local client discovery. Use repository instructions and a
+   repository-specific publishing skill for release artifacts.
+5. **Verify the requested channels.** Do not declare success because one channel
+   completed while another required channel remains unpublished.
 
-| Skill type | Source location | Configured in |
-|-----------|---------------|--------------|
-| **Internal** (framework) | `~/AI/skills/<name>/` | `external-skills.yaml` as `type: internal` |
-| **Git-fetched** | Remote repo → `.external-cache/` | `external-skills.yaml` as `type: git` |
-| **Private** (personal) | `private-skills/skills/<name>/` | `local.yaml` → `collections.private.skills` |
-| **Work** (company) | Work skills repo | `local.yaml` → `collections.work.skills` |
+## Delivery Channels
 
-### Choosing the Right Repo
+| Channel | Purpose | Owner |
+|---|---|---|
+| Local discovery sync | Make source skills visible to local clients | `ai-repo-management` |
+| Source-repository publication | Build and publish repo-specific artifacts | Repository publishing workflow |
+| Organization bundle | Provision skills through an admin-controlled channel | Repository or CI workflow |
+| Standalone skill package | Produce a portable artifact for direct sharing | `skill-creator`, only when requested |
 
-| If the skill is... | Put it in... |
-|--------------------|-------------|
-| Personal / cross-project | `private-skills/skills/<name>/` |
-| Company work-specific | Work skills repo (path from `local.yaml` → `work.skills_path`) |
-| AI framework (repo mgmt, syncing) | `~/AI/skills/<name>/` directly |
-| From a remote git repo | Remote repo, configured in `external-skills.yaml` |
+Local sync is not publication. A marketplace plugin is not an organization
+bundle. A standalone package is not automatically required by either one.
 
-## Registering a Skill
+## Validation
 
-After creating the skill folder, register it so `sync.sh` creates the symlink.
-
-### Private or work skills — add to `local.yaml`
-
-```yaml
-collections:
-  private:
-    skills:
-      - skill-name           # Simple: dir name = symlink name
-      # OR with rename:
-      - source: dir-name
-        name: symlink-name
-```
-
-### Internal skills — add to `external-skills.yaml`
-
-```yaml
-skills:
-  - name: skill-name
-    type: internal
-    description: Brief description
-```
-
-### Git-fetched skills — add to `external-skills.yaml`
-
-```yaml
-skills:
-  - name: skill-name
-    type: git
-    source: https://github.com/org/repo.git
-    branch: main
-    path: skills/skill-name
-    target: skills/skill-name
-```
-
-## Syncing
-
-After registering, run:
-
-```bash
-cd ~/AI && ./scripts/sync.sh
-```
-
-This reads both `external-skills.yaml` and `local.yaml`, then creates symlinks in `~/AI/skills/`.
-
-### Validation
-
-```bash
-# Check for broken symlinks
-find ~/AI/skills/ -maxdepth 1 -type l ! -exec test -e {} \; -print
-
-# List all registered skills
-yq '.skills[].name' ~/AI/external-skills.yaml
-yq '.collections[].skills[]' ~/AI/local.yaml
-```
+- Validate `SKILL.md` with the `skill-creator` tooling.
+- Confirm the canonical source and any requested supporting files are present.
+- Follow repository instructions for generated artifacts and clean-build checks.
+- For newly registered skills, load `ai-repo-management` and confirm client
+  discovery separately.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---------|-----|
-| Skill not loading | Check symlink: `ls -la ~/AI/skills/<name>` |
-| Symlink missing | Verify listed in `local.yaml` or `external-skills.yaml`, then re-run `sync.sh` |
-| Sync failing | Ensure `yq` is installed; on Windows `MSYS=winsymlinks:nativestrict` is set automatically |
-| Git-fetched skill missing | Network access needed for first clone |
+| Skill content is wrong | Fix and validate the canonical source |
+| Skill is not visible locally | Load `ai-repo-management` and inspect registration/sync |
+| Published artifact is stale | Load the source repository's publishing workflow |
+| Unsure whether to package | Package only when the requested delivery channel needs it |
