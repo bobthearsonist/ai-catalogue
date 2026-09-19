@@ -15,11 +15,8 @@
 # statusline payload -- the same numbers /usage reports.
 #
 # PERFORMANCE: this runs on EVERY tool call, and on Windows a subprocess spawn costs
-# ~95ms. The hot path is therefore FORK-FREE -- bash builtins only. Specifically:
-#   $(cat)          -> IFS= read -rd ''
-#   $(date +%s)     -> $EPOCHSECONDS          (bash 5.0+)
-#   $(date '+...')  -> printf '%(...)T'       (builtin strftime)
-# Measured: 308ms -> 142ms per invocation, of which 116ms is irreducible bash startup.
+# ~95ms. Bash 5 uses builtins on the hot path; macOS's bundled Bash 3.2 falls back to
+# `date` because it lacks EPOCHSECONDS and printf's %(...)T formatter.
 #
 # NO EXTERNAL DEPENDENCIES. An earlier version called jq; when jq was absent from the
 # hook PATH the script died before printing, and empty stdout reads as "approve".
@@ -41,10 +38,15 @@ case "$input" in
   *'"hook_event_name":"PreToolUse"'*|*'"hook_event_name": "PreToolUse"'*) EVENT=PreToolUse ;;
 esac
 
-NOW=$EPOCHSECONDS
+NOW=${EPOCHSECONDS:-$(date +%s)}
 
 log() {
-  local ts; printf -v ts '%(%Y-%m-%d %H:%M:%S)T' -1
+  local ts
+  if [ -n "$EPOCHSECONDS" ]; then
+    printf -v ts '%(%Y-%m-%d %H:%M:%S)T' -1
+  else
+    ts=$(date '+%Y-%m-%d %H:%M:%S')
+  fi
   printf '%s %s: %s\n' "$ts" "$EVENT" "$1" >> "$LOG" 2>/dev/null
 }
 
