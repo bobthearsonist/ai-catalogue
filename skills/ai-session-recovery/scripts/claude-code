@@ -17,7 +17,12 @@ Usage:
                line: epoch<TAB>client<TAB>cwd<TAB>id<TAB>description<TAB>resume_cmd.
                Includes live index + recent orphans.
 """
-import json, glob, os, sys, time, datetime
+import datetime
+import glob
+import json
+import os
+import sys
+import time
 
 SESSIONS = os.path.expanduser("~/.claude/sessions")
 PROJECTS = os.path.expanduser("~/.claude/projects")
@@ -114,6 +119,46 @@ def describe(jf):
     return first_user
 
 
+def timestamp_epoch(value):
+    if isinstance(value, (int, float)):
+        return int(value / 1000 if value > 10_000_000_000 else value)
+    if not isinstance(value, str):
+        return None
+    try:
+        return int(
+            datetime.datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
+        )
+    except ValueError:
+        return None
+
+
+def last_activity(jf):
+    """Read the newest transcript timestamp without trusting the file mtime.
+
+    Backup, sync, and retention jobs can touch every transcript at once. The newest
+    timestamped JSONL record remains the durable source of session activity.
+    """
+    try:
+        size = os.path.getsize(jf)
+        with open(jf, "rb") as handle:
+            start = max(0, size - 1_000_000)
+            handle.seek(start)
+            if start:
+                handle.readline()
+            lines = handle.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return None
+    for line in reversed(lines):
+        try:
+            stamp = json.loads(line).get("timestamp")
+        except (ValueError, AttributeError):
+            continue
+        epoch = timestamp_epoch(stamp)
+        if epoch is not None:
+            return epoch
+    return None
+
+
 def find_transcript(sid):
     hits = glob.glob(f"{PROJECTS}/*/{sid}.jsonl")
     return hits[0] if hits else None
@@ -143,7 +188,8 @@ def emit_tsv():
             cwd = d.get("cwd") or cwd_from_transcript(jf) or "?"
             desc = d.get("name") or describe(jf)
         else:
-            epoch, cwd, desc = mtime, (cwd_from_transcript(jf) or "?"), describe(jf)
+            epoch = last_activity(jf) or mtime
+            cwd, desc = (cwd_from_transcript(jf) or "?"), describe(jf)
         recs.append((epoch, cwd, sid, desc))
     for sid, d in index.items():  # index entries with no transcript on disk (rare)
         if sid in seen:
@@ -163,13 +209,16 @@ def print_orphans(live_ids):
         sid = os.path.basename(jf)[:-6]
         if sid in live_ids:
             continue
-        try:
-            if os.path.getmtime(jf) < cutoff:
+        activity = last_activity(jf)
+        if activity is None:
+            try:
+                activity = int(os.path.getmtime(jf))
+            except OSError:
                 continue
-        except OSError:
+        if activity < cutoff:
             continue
         cwd = cwd_from_transcript(jf) or "?"
-        found.append((os.path.getmtime(jf), sid, cwd))
+        found.append((activity, sid, cwd))
     if not found:
         print("\n# orphans: none recently active without a live process.")
         return

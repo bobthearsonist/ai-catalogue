@@ -36,8 +36,8 @@ durable per-tab label via the terminal title, which survives a revive.)
 
 1. Force-quit the wedged host — the state is already on disk; a "graceful" exit gains
    nothing.
-2. Render the combined report: `scripts/all` (Markdown, grouped by project then date,
-   with paste-ready resume commands). Or run one client's adapter directly:
+2. Render the combined report: `scripts/all` (terminal box tables, grouped by project
+   then date, with paste-ready resume commands). Or run one client's adapter directly:
    `scripts/<client>`.
 3. Resume only what you need — bulk-resuming heavy sessions is what OOMs the host in
    the first place.
@@ -58,8 +58,10 @@ Two non-obvious gotchas worth knowing before you trust an adapter's output:
   `(@name subagent)` sessions); `scripts/opencode` hides them unless `--subagents`.
 - **Claude Code has no session title in its index** — the adapter harvests the
   `ai-title` record from the transcript (the same title `/resume` shows).
+- **Transcript mtimes are not activity times** — backup and sync jobs can touch every
+  file. The Claude adapter reads the newest timestamp inside each transcript instead.
 
-## Architecture (three layers)
+## Architecture
 
 1. **Adapter scripts** (`scripts/<client>`) — pure data extractors. `--tsv` emits
    normalized records; no presentation.
@@ -70,12 +72,26 @@ Two non-obvious gotchas worth knowing before you trust an adapter's output:
 3. **Markdown template** (`templates/report.md`, via `--md`) — alternate output for
    when you want a portable Markdown artifact. Mustache subset: `{{var}}` and
    `{{#section}}…{{/section}}`; edit to restyle without touching code.
+4. **Profile registry** (`profiles.json`) — named sets of Obsidian note roots used to
+   recognize sessions that already have a `**Session:** <id>` summary. Missing roots
+   are allowed so the same registry works on personal and work machines.
 
 ```bash
 scripts/all                               # box tables (default), grouped by project
 scripts/all --all                         # lift per-adapter caps
 scripts/all --md > ~/session-report.md    # Markdown artifact instead
+scripts/all --days 30 --unsummarized      # recent sessions lacking any summary
+scripts/all --unsummarized --profile work # only count work notes as summaries
 ```
+
+`--unsummarized` checks all configured profiles by default. Use `--profile` with a
+comma-separated subset, `--profiles PATH` for another registry, or the
+`AI_SESSION_PROFILES` environment variable to change the default registry. A `↻`
+marker means a summary exists but the session remained active for more than one hour,
+so the note may be stale.
+
+To add a profile, add a named `notes` list to `profiles.json`; no code change is
+required. Paths accept `~` and environment variables.
 
 ## Adding a client
 

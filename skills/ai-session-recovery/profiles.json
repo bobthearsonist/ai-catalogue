@@ -1,0 +1,15 @@
+{
+  "_comment": "Each profile lists note roots whose Markdown files may contain a '**Session:** <id>' line. Paths accept ~ and environment variables; missing roots are skipped so one registry can span machines.",
+  "profiles": {
+    "personal": {
+      "notes": [
+        "~/Obsidian/Main/0 AI Sessions"
+      ]
+    },
+    "work": {
+      "notes": [
+        "~/Obsidian/Main/Work/AI Sessions"
+      ]
+    }
+  }
+}
