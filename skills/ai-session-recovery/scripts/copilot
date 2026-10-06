@@ -28,7 +28,10 @@ def _epoch(updated):
     if not updated:
         return 0
     try:
-        return int(datetime.datetime.fromisoformat(updated.replace("Z", "")).timestamp())
+        parsed = datetime.datetime.fromisoformat(updated.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=datetime.timezone.utc)
+        return int(parsed.timestamp())
     except ValueError:
         return 0
 
