@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
-"""Render a combined session report from all client adapters, grouped by project.
+"""Render a combined session report from all client adapters.
 
-Architecture: per-client scripts emit normalized data (--tsv); this renderer merges
-them, groups by project (cwd) then date (newest first), and fills a Markdown TEMPLATE.
-Presentation lives in the template, not here — edit templates/report.md to change the
-look. Deterministic: no LLM, identical every run.
-
-Usage:
-  scripts/all [--all] [--subagents] [--template PATH]
-    --all/--subagents  forwarded to every adapter (lift caps / include subagents)
-    --template PATH    template to render (default: ../templates/report.md)
-
-Output is Markdown on stdout. Redirect to a file or pipe to a viewer:
-  scripts/all > ~/session-report.md
+Per-client scripts emit normalized data with --tsv. This renderer merges the
+records, optionally removes sessions already summarized in configured note
+profiles, groups by project, and renders deterministic box tables or Markdown.
+No LLM is involved.
 """
-import os, re, sys, subprocess, datetime
+import argparse
+import datetime
+import json
+import os
+import re
+import subprocess
+import sys
+import time
 from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -22,34 +21,113 @@ ROOT = os.path.dirname(HERE)
 ADAPTERS = ["claude-code", "opencode", "copilot"]
 HOME = os.path.expanduser("~")
 DEFAULT_TEMPLATE = os.path.join(ROOT, "templates", "report.md")
+DEFAULT_PROFILES = os.environ.get(
+    "AI_SESSION_PROFILES", os.path.join(ROOT, "profiles.json")
+)
+SESSION_RE = re.compile(
+    r"\*\*Session:\*\*\s*`?"
+    r"((?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
+    r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12})|(?:ses_[A-Za-z0-9]+))`?"
+)
+RESUME_GRACE_S = 3600
 
 
-def template_path():
-    if "--template" in sys.argv:
-        i = sys.argv.index("--template")
-        if i + 1 < len(sys.argv):
-            return sys.argv[i + 1]
-    return DEFAULT_TEMPLATE
+def positive_days(value):
+    try:
+        days = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("must be a positive integer") from exc
+    if days <= 0:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return days
 
 
-def forwarded():
-    return [a for a in sys.argv[1:] if a in ("--all", "--subagents")]
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Render recoverable AI sessions from every configured client."
+    )
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        dest="all_sessions",
+        help="forward --all to adapters that normally cap their output",
+    )
+    parser.add_argument(
+        "--subagents",
+        action="store_true",
+        help="include OpenCode subagent sessions",
+    )
+    parser.add_argument(
+        "--md",
+        action="store_true",
+        help="render Markdown instead of terminal box tables",
+    )
+    parser.add_argument(
+        "--template",
+        default=DEFAULT_TEMPLATE,
+        help="Markdown template path (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--days",
+        type=positive_days,
+        help="only include sessions active in the last N days",
+    )
+    parser.add_argument(
+        "--unsummarized",
+        action="store_true",
+        help="hide sessions named by a **Session:** line in profile notes",
+    )
+    parser.add_argument(
+        "--profile",
+        help="comma-separated note profiles used by --unsummarized (default: all)",
+    )
+    parser.add_argument(
+        "--profiles",
+        default=DEFAULT_PROFILES,
+        help="profile registry path (default: %(default)s)",
+    )
+    args = parser.parse_args(argv)
+    if args.profile and not args.unsummarized:
+        parser.error("--profile requires --unsummarized")
+    args.profile_names = []
+    for name in (args.profile or "").split(","):
+        name = name.strip()
+        if name and name not in args.profile_names:
+            args.profile_names.append(name)
+    return args
 
 
-def collect():
+def adapter_args(args):
+    forwarded = ["--tsv"]
+    if args.all_sessions:
+        forwarded.append("--all")
+    if args.subagents:
+        forwarded.append("--subagents")
+    return forwarded
+
+
+def collect(args):
     recs = []
     for name in ADAPTERS:
         path = os.path.join(HERE, name)
         if not os.path.exists(path):
+            print(f"warning: adapter not found: {path}", file=sys.stderr)
             continue
         try:
-            out = subprocess.run(
-                [sys.executable, path, "--tsv", *forwarded()],
-                capture_output=True, text=True, check=False,
-            ).stdout
-        except Exception:
+            proc = subprocess.run(
+                [sys.executable, path, *adapter_args(args)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except OSError as exc:
+            print(f"warning: could not run {name}: {exc}", file=sys.stderr)
             continue
-        for line in out.splitlines():
+        if proc.returncode:
+            detail = proc.stderr.strip() or f"exit {proc.returncode}"
+            print(f"warning: {name} failed: {detail}", file=sys.stderr)
+            continue
+        for line in proc.stdout.splitlines():
             parts = line.split("\t")
             if len(parts) != 6:
                 continue
@@ -58,14 +136,127 @@ def collect():
                 epoch = int(epoch)
             except ValueError:
                 epoch = 0
-            recs.append({"epoch": epoch, "client": client, "cwd": cwd,
-                         "id": sid, "desc": desc, "resume": resume})
+            recs.append(
+                {
+                    "epoch": epoch,
+                    "client": client,
+                    "cwd": cwd,
+                    "id": sid,
+                    "desc": desc,
+                    "resume": resume,
+                }
+            )
     return recs
 
 
-def md_cell(s):
+def session_key(sid):
+    return sid if sid.startswith("ses_") else sid.lower()
+
+
+def load_profiles(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = json.load(handle)
+    except OSError as exc:
+        raise ValueError(f"could not read profile registry {path}: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"invalid profile registry {path}: {exc}") from exc
+
+    profiles = data.get("profiles") if isinstance(data, dict) else None
+    if not isinstance(profiles, dict) or not profiles:
+        raise ValueError(f"profile registry {path} has no profiles")
+    for name, profile in profiles.items():
+        notes = profile.get("notes") if isinstance(profile, dict) else None
+        if not isinstance(notes, list) or not all(isinstance(p, str) for p in notes):
+            raise ValueError(f"profile {name!r} must contain a string list named 'notes'")
+    return profiles
+
+
+def note_files(root):
+    root = os.path.expandvars(os.path.expanduser(root))
+    if os.path.isfile(root):
+        if root.endswith(".md"):
+            yield root
+        return
+    if not os.path.isdir(root):
+        return
+    for directory, dirs, files in os.walk(root):
+        dirs.sort()
+        for filename in sorted(files):
+            if filename.endswith(".md"):
+                yield os.path.join(directory, filename)
+
+
+def note_index(profiles, selected_names):
+    names = selected_names or list(profiles)
+    unknown = [name for name in names if name not in profiles]
+    if unknown:
+        available = ", ".join(profiles)
+        raise ValueError(
+            f"unknown profile(s): {', '.join(unknown)}; available: {available}"
+        )
+
+    index = {}
+    existing_roots = 0
+    for name in names:
+        profile_roots = 0
+        for root in profiles[name]["notes"]:
+            expanded = os.path.expandvars(os.path.expanduser(root))
+            if os.path.exists(expanded):
+                profile_roots += 1
+                existing_roots += 1
+            for path in note_files(root):
+                try:
+                    with open(path, encoding="utf-8", errors="replace") as handle:
+                        text = handle.read()
+                    noted_at = os.path.getmtime(path)
+                except OSError as exc:
+                    print(f"warning: could not read note {path}: {exc}", file=sys.stderr)
+                    continue
+                for match in SESSION_RE.finditer(text):
+                    key = session_key(match.group(1))
+                    index[key] = max(index.get(key, 0), noted_at)
+        if selected_names and not profile_roots:
+            print(
+                f"warning: profile {name!r} has no note roots on this machine",
+                file=sys.stderr,
+            )
+    if not existing_roots:
+        print(
+            "warning: no configured note roots exist; no sessions can be "
+            "recognized as summarized",
+            file=sys.stderr,
+        )
+    return index
+
+
+def filter_summarized(recs, profiles, selected_names):
+    summarized = note_index(profiles, selected_names)
+    kept = []
+    for record in recs:
+        noted_at = summarized.get(session_key(record["id"]))
+        if noted_at is None:
+            kept.append(record)
+        elif record["epoch"] > noted_at + RESUME_GRACE_S:
+            stale = dict(record)
+            stale["stale_summary"] = True
+            kept.append(stale)
+    return kept
+
+
+def filter_records(recs, args, now=None):
+    if args.days:
+        cutoff = (now if now is not None else time.time()) - args.days * 86400
+        recs = [record for record in recs if record["epoch"] >= cutoff]
+    if args.unsummarized:
+        profiles = load_profiles(args.profiles)
+        recs = filter_summarized(recs, profiles, args.profile_names)
+    return recs
+
+
+def md_cell(value):
     """Escape a value for a Markdown table cell."""
-    return (s or "").replace("\\", "\\\\").replace("|", "\\|").strip()
+    return (value or "").replace("\\", "\\\\").replace("|", "\\|").strip()
 
 
 # --- minimal mustache subset: {{var}} and {{#section}}...{{/section}} ---
@@ -74,100 +265,146 @@ SECTION_RE = re.compile(r"\{\{#(\w+)\}\}(.*?)\{\{/\1\}\}", re.DOTALL)
 
 def render(tmpl, ctx):
     def sections(text, context):
-        def repl(m):
-            key, body = m.group(1), m.group(2)
-            val = context.get(key)
-            if isinstance(val, list):
-                return "".join(sections(body, item) for item in val)
-            return sections(body, context) if val else ""
+        def repl(match):
+            key, body = match.group(1), match.group(2)
+            value = context.get(key)
+            if isinstance(value, list):
+                return "".join(sections(body, item) for item in value)
+            return sections(body, context) if value else ""
+
         return scalars(SECTION_RE.sub(repl, text), context)
 
     def scalars(text, context):
-        return re.sub(r"\{\{(\w+)\}\}",
-                      lambda m: str(context.get(m.group(1), m.group(0))), text)
+        return re.sub(
+            r"\{\{(\w+)\}\}",
+            lambda match: str(context.get(match.group(1), match.group(0))),
+            text,
+        )
 
     return sections(tmpl, ctx)
 
 
 def build_context(recs):
     groups = defaultdict(list)
-    for r in recs:
-        groups[r["cwd"]].append(r)
-    ordered = sorted(groups.items(), key=lambda kv: max(x["epoch"] for x in kv[1]), reverse=True)
+    for record in recs:
+        groups[record["cwd"]].append(record)
+    ordered = sorted(
+        groups.items(),
+        key=lambda item: max(record["epoch"] for record in item[1]),
+        reverse=True,
+    )
 
     group_ctx = []
     for cwd, items in ordered:
-        items.sort(key=lambda r: r["epoch"], reverse=True)
+        items.sort(key=lambda record: record["epoch"], reverse=True)
         rows = []
-        for r in items:
-            when = (datetime.datetime.fromtimestamp(r["epoch"]).strftime("%Y-%m-%d %H:%M")
-                    if r["epoch"] else "—")
-            rows.append({"date": when, "client": r["client"],
-                         "desc": md_cell(r["desc"]) or "*(no description)*",
-                         # $HOME expands inside double quotes (unlike ~) and keeps
-                         # the command short while still handling spaces in paths
-                         "resume": md_cell(r["resume"].replace(HOME, "$HOME"))})
-        group_ctx.append({"project": (cwd.replace(HOME, "~") if cwd else "(unknown)"),
-                          "rows": rows})
+        for record in items:
+            when = (
+                datetime.datetime.fromtimestamp(record["epoch"]).strftime(
+                    "%Y-%m-%d %H:%M"
+                )
+                if record["epoch"]
+                else "—"
+            )
+            description = record["desc"] or ""
+            if record.get("stale_summary"):
+                description = f"↻ {description}"
+            rows.append(
+                {
+                    "date": when,
+                    "client": record["client"],
+                    "desc": md_cell(description) or "*(no description)*",
+                    # $HOME expands inside double quotes (unlike ~) and keeps
+                    # the command short while still handling spaces in paths.
+                    "resume": md_cell(record["resume"].replace(HOME, "$HOME")),
+                }
+            )
+        group_ctx.append(
+            {
+                "project": cwd.replace(HOME, "~") if cwd else "(unknown)",
+                "rows": rows,
+            }
+        )
 
+    stale_count = sum(bool(record.get("stale_summary")) for record in recs)
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-    return {"generated": now, "count": len(recs),
-            "projects": len(group_ctx), "groups": group_ctx}
+    return {
+        "generated": now,
+        "count": len(recs),
+        "projects": len(group_ctx),
+        "groups": group_ctx,
+        "has_stale": bool(stale_count),
+        "stale_count": stale_count,
+    }
 
 
 def box_tables(ctx):
-    """Render each project group as a Unicode box-drawing table. Plain text (no ANSI),
-    so it renders both in a raw terminal and inside a TUI code block. Description is
-    capped; resume kept full so it stays paste-able (wide tables scroll horizontally)."""
-    DESC_CAP = 40
-    out = []
-    out.append(f"AI Session Recovery — {ctx['count']} sessions, {ctx['projects']} projects "
-               f"(generated {ctx['generated']})")
-    for g in ctx["groups"]:
+    """Render each project group as a Unicode box-drawing table."""
+    desc_cap = 40
+    out = [
+        f"AI Session Recovery — {ctx['count']} sessions, {ctx['projects']} projects "
+        f"(generated {ctx['generated']})"
+    ]
+    if ctx["has_stale"]:
+        out.append("↻ matching summary may be stale; the session stayed active >1h")
+    for group in ctx["groups"]:
         headers = ["Date", "Client", "Description", "Resume"]
         rows = []
-        for r in g["rows"]:
-            desc = r["desc"].replace("*(no description)*", "—")
-            if len(desc) > DESC_CAP:
-                desc = desc[: DESC_CAP - 1] + "…"
-            # resume in box mode: drop the redundant cd (project is the table title),
-            # keep just the client command — far narrower, still the part you need.
-            cmd = r["resume"].split("&& ", 1)[-1]
-            rows.append([r["date"], r["client"], desc, cmd])
-        widths = [max(len(headers[i]), *(len(row[i]) for row in rows)) for i in range(4)]
+        for row in group["rows"]:
+            desc = row["desc"].replace("*(no description)*", "—")
+            if len(desc) > desc_cap:
+                desc = desc[: desc_cap - 1] + "…"
+            # The project title already supplies cwd, so keep only the client command.
+            command = row["resume"].split("&& ", 1)[-1]
+            rows.append([row["date"], row["client"], desc, command])
+        widths = [
+            max(len(headers[i]), *(len(row[i]) for row in rows)) for i in range(4)
+        ]
 
-        def line(left, mid, right):
-            return left + mid.join("─" * (w + 2) for w in widths) + right
+        def line(left, middle, right):
+            return left + middle.join("─" * (width + 2) for width in widths) + right
 
         def fmt(cells):
-            return "│ " + " │ ".join(c.ljust(widths[i]) for i, c in enumerate(cells)) + " │"
+            return (
+                "│ "
+                + " │ ".join(
+                    cell.ljust(widths[index]) for index, cell in enumerate(cells)
+                )
+                + " │"
+            )
 
-        out.append(f"\n{g['project']}")
+        out.append(f"\n{group['project']}")
         out.append(line("┌", "┬", "┐"))
         out.append(fmt(headers))
         out.append(line("├", "┼", "┤"))
-        out.extend(fmt(r) for r in rows)
+        out.extend(fmt(row) for row in rows)
         out.append(line("└", "┴", "┘"))
     return "\n".join(out) + "\n"
 
 
-def main():
-    recs = collect()
+def main(argv=None):
+    args = parse_args(argv)
+    try:
+        recs = filter_records(collect(args), args)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     if not recs:
-        print("No sessions found for any client.")
-        return
+        print("No sessions matched the selected filters.")
+        return 0
     ctx = build_context(recs)
-    if "--md" in sys.argv:
-        tp = template_path()
+    if args.md:
         try:
-            tmpl = open(tp).read()
-        except OSError as e:
-            print(f"Template not found: {tp} ({e})", file=sys.stderr)
-            sys.exit(1)
+            with open(args.template, encoding="utf-8") as handle:
+                tmpl = handle.read()
+        except OSError as exc:
+            print(f"error: template not found: {args.template} ({exc})", file=sys.stderr)
+            return 2
         sys.stdout.write(render(tmpl, ctx))
     else:
         sys.stdout.write(box_tables(ctx))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
