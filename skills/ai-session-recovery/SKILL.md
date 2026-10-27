@@ -72,9 +72,10 @@ Two non-obvious gotchas worth knowing before you trust an adapter's output:
 3. **Markdown template** (`templates/report.md`, via `--md`) — alternate output for
    when you want a portable Markdown artifact. Mustache subset: `{{var}}` and
    `{{#section}}…{{/section}}`; edit to restyle without touching code.
-4. **Profile registry** (`profiles.json`) — named sets of Obsidian note roots used to
-   recognize sessions that already have a `**Session:** <id>` summary. Missing roots
-   are allowed so the same registry works on personal and work machines.
+4. **Machine config** (`obsidian.contexts` in `~/ai/local.yaml`) — per-machine, gitignored
+   named sets of Obsidian note folders used to recognize sessions that already have a
+   `**Session:** <id>` summary. It is the same block the `obsidian-notes` skill reads,
+   so there is one place to say where notes live. Requires `yq`.
 
 ```bash
 scripts/all                               # box tables (default), grouped by project
@@ -84,14 +85,25 @@ scripts/all --days 30 --unsummarized      # recent sessions lacking any summary
 scripts/all --unsummarized --profile work # only count work notes as summaries
 ```
 
-`--unsummarized` checks all configured profiles by default. Use `--profile` with a
-comma-separated subset, `--profiles PATH` for another registry, or the
-`AI_SESSION_PROFILES` environment variable to change the default registry. A `↻`
-marker means a summary exists but the session remained active for more than one hour,
-so the note may be stale.
+`--unsummarized` checks every context on this machine by default. Each context's
+`ai_session_folders` resolve against `obsidian.vault_path`. Use `--profile` with a
+comma-separated subset of context names. A `↻` marker means a summary exists but the
+session remained active for more than one hour, so the note may be stale.
 
-To add a profile, add a named `notes` list to `profiles.json`; no code change is
-required. Paths accept `~` and environment variables.
+```yaml
+# ~/ai/local.yaml — each machine declares only the contexts it has
+obsidian:
+  vault_path: /Users/me/Obsidian/Vault
+  contexts:
+    personal: {ai_session_folders: ['0 AI Sessions']}
+    work:     {ai_session_folders: ['Work/AI Sessions']}
+```
+
+To set up a machine, add its contexts to that machine's `local.yaml`; the skill holds no
+paths. Point `AI_LOCAL_YAML` at another file to override the location, or pass
+`--profiles PATH` (or `AI_SESSION_PROFILES`) with a JSON `{"profiles": {name: {"notes":
+[dirs]}}}` registry to bypass the machine config entirely. Session ids are globally
+unique, so de-duping never needs to know which context a session belongs to.
 
 ## Adding a client
 
