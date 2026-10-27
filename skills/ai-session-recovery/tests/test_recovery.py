@@ -78,6 +78,29 @@ class RecoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unknown profile"):
             self.renderer.note_index({"known": {"notes": []}}, ["missing"])
 
+    def test_contexts_resolve_against_vault_path(self):
+        profiles = self.renderer.contexts_to_profiles(
+            {
+                "vault_path": "/vault",
+                "contexts": {
+                    "work": {"ai_session_folders": ["0 Work/AI Sessions"]},
+                    "personal": {"ai_session_folders": ["0 AI Sessions", "Archive"]},
+                    "daily-only": {"daily_folder": "Daily"},
+                },
+            }
+        )
+        self.assertEqual(
+            profiles,
+            {
+                "work": {"notes": ["/vault/0 Work/AI Sessions"]},
+                "personal": {"notes": ["/vault/0 AI Sessions", "/vault/Archive"]},
+            },
+        )
+
+    def test_missing_machine_config_is_an_error(self):
+        with self.assertRaisesRegex(ValueError, "obsidian.vault_path"):
+            self.renderer.contexts_to_profiles({})
+
     def test_copilot_timestamp_is_parsed_as_utc(self):
         expected = int(
             datetime.datetime(
