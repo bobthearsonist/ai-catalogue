@@ -21,8 +21,14 @@ The CLI controls the running Obsidian app from the terminal. **Use the CLI, not 
 
 - Obsidian must be running (first command launches it if not)
 - Run `obsidian help` for all commands, `obsidian help <command>` for details
-- Use `vault=<name>` as the first parameter to target a specific vault
+- Do not rely on `vault=<name>`; verify the focused vault with `obsidian eval code="app.vault.getName()"` before writing
 - Multiline content: use `\n` only for short content; for larger blocks use a multiline variable (heredoc/here-string) and pass it as `content="$summary"`
+
+`obsidian daily` follows the core Daily Notes plugin, which supports only one
+daily folder per vault, and its CLI creation path may not run a Templater folder
+template. Do not use it to create a note for a configured context. Resolve that
+context's `daily_folder` and invoke its Templater folder template directly as
+described in the session-summary workflow below.
 
 ### Reliable multiline formatting
 
@@ -345,14 +351,11 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
    - Add the metrics line (`**Time:** HH:MM | **Tokens:** ... | **Cost:** ...`) and the `**Harness:** ... | **Model:** ... | **Session:** ...` line if the template's defaults don't apply.
 
    If the eval returns a path ending in a numeric suffix (Templater auto-dedupes a name clash) or the subfolder already holds a summary, append ` (2)`, ` (3)`, etc. to `$slug` (the subfolder name AND the `.md` filename — keep them matched) and retry so the folder and file stay matched.
-10. **Cross-link from the daily note** — append a wikilink under a `## Sessions` heading (create the heading if missing). Obsidian resolves wikilinks by filename, so `[[$slug]]` finds the session summary regardless of which folder it lives in.
+10. **Create and cross-link the context's daily note** — core `obsidian daily` may point at a different context, so create a missing `$DAILY/$yyyymmdd.md` from the longest matching Templater folder rule. Then add the wikilink under `## Sessions` idempotently. Obsidian resolves wikilinks by filename, so `[[$slug]]` finds the session summary regardless of which folder it lives in.
     ```bash
     yyyymmdd="$(date +%Y%m%d)"
-    obsidian read path="$DAILY/$yyyymmdd.md" 2>/dev/null | grep -q '^## Sessions' \
-      || obsidian append path="$DAILY/$yyyymmdd.md" content=$'\n## Sessions\n'
-    obsidian append path="$DAILY/$yyyymmdd.md" content="- [[$slug]]"
+    obsidian eval code="(async()=>{const folder='$DAILY'.replace(/\/+$/,'');const name='$yyyymmdd';const path=folder+'/'+name+'.md';let daily=app.vault.getAbstractFileByPath(path);if(!daily){const tp=app.plugins.plugins['templater-obsidian'];if(!tp)throw new Error('Templater is not enabled');const normalize=s=>s.replace(/^\/+|\/+$/g,'');const rule=(tp.settings.folder_templates||[]).filter(r=>{const configured=normalize(r.folder);return folder===configured||folder.startsWith(configured+'/')}).sort((a,b)=>normalize(b.folder).length-normalize(a.folder).length)[0];if(!rule)throw new Error('No Templater folder template configured for '+folder);const tpl=app.vault.getAbstractFileByPath(rule.template);if(!tpl)throw new Error('Template not found: '+rule.template);daily=await tp.templater.create_new_note_from_template(tpl,folder,name,false);if(!daily)throw new Error('Failed to create '+path)}const heading='## Sessions';const link='- [[$slug]]';const lines=(await app.vault.cachedRead(daily)).split('\n');if(!lines.some(line=>line.trim()===link)){let index=lines.findIndex(line=>line.trim()===heading);if(index<0){if(lines.at(-1)!=='')lines.push('');lines.push(heading);index=lines.length-1}lines.splice(index+1,0,link);await app.vault.modify(daily,lines.join('\n'))}return daily.path})()"
     ```
-    If the daily note doesn't exist yet, run `obsidian daily` first to create it from template.
 11. **Verify** the session file landed:
    ```bash
    obsidian read path="$SESSIONS/$slug/$slug.md"
