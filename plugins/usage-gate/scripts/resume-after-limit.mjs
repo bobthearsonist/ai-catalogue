@@ -154,8 +154,14 @@ function nudge(session) {
   const r = spawnSync(claude, ['-p', '--model', 'haiku', '--allowedTools', 'SendMessage,ListAgents'], {
     input: prompt, cwd: dir, encoding: 'utf8', timeout: 180_000, windowsHide: true,
   });
-  const out = `${r.stdout || ''}`.trim().split('\n').pop() || '';
-  return { ok: r.status === 0 && /\bSENT\b/.test(out), out: out || `${r.stderr || r.error || ''}`.trim().slice(0, 200) };
+  // The sender inherits the user's output style and may wrap its verdict in other text, so look
+  // for the verdict anywhere in the reply, not on a particular line.
+  const lines = `${r.stdout || ''}`.split('\n').map((l) => l.trim()).filter(Boolean);
+  const verdict = lines.find((l) => /\b(SENT|MISSING|AMBIGUOUS)\b/.test(l));
+  return {
+    ok: r.status === 0 && /\bSENT\b/.test(verdict || ''),
+    out: (verdict || lines.pop() || `${r.stderr || r.error || ''}`.trim()).slice(0, 200),
+  };
 }
 
 // Diagnostic: report what the detector sees in one transcript, then exit.
