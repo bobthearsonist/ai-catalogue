@@ -2,10 +2,15 @@
 // Nudges Claude Code sessions that stopped on a 5-hour usage limit once that limit has reset.
 //
 // Claude Code only auto-continues interactive sessions; background sessions stay paused until
-// someone sends them a message. This script finds idle sessions whose transcript ends with the
-// limit error and whose stated reset time has passed, then has a small headless session send
-// each one a cross-session message. A message to an idle session starts a new turn, and the
-// session resumes its own subagents and background work from there.
+// someone sends them a message. This script finds idle sessions that stopped on the limit and
+// whose limit has since reset, then has a small headless session send each one a cross-session
+// message. A message to an idle session starts a new turn, and the session resumes its own
+// subagents and background work from there.
+//
+// A session stops on the limit in one of two ways, and both are detected:
+//   - hard stop: the turn fails with an API error that states the reset time;
+//   - wrap-up:   Claude Code warns the session that only a grace allowance remains and it ends
+//                its turn normally. Nothing in the transcript states the reset time.
 //
 // Usage: node resume-after-limit.mjs [--dry-run] [--check <transcript.jsonl>]
 
@@ -18,17 +23,24 @@ const DRY_RUN = process.argv.includes('--dry-run');
 const GRACE_MS = 90_000;            // wait this long past the stated reset before nudging
 const TAIL_BYTES = 8 * 1024 * 1024; // transcripts run to hundreds of MB; the pause is at the end
 const MAX_WINDOW_MS = 5.25 * 3600_000;
+const FIVE_HOURS_MS = 5 * 3600_000;
+const USAGE_SAMPLES = 6;            // reads of the usage state file, two seconds apart
+const HEADROOM_PCT = 90;            // do not nudge into a 5-hour window fuller than this
+const WEEKLY_HEADROOM_PCT = 98;
 
 const home = os.homedir();
 const dir = path.join(home, '.claude', 'usage-resume');
 const statePath = path.join(dir, 'state.json');
 const logPath = path.join(dir, 'resume.log');
 const projects = path.join(home, '.claude', 'projects');
+const ratePath = path.join(home, '.claude', 'rate-limit-state'); // written by statusline.sh
 const localClaude = path.join(home, '.local', 'bin', process.platform === 'win32' ? 'claude.exe' : 'claude');
 const claude = fs.existsSync(localClaude) ? localClaude : 'claude';
 
+const fmt = (d) => d.toLocaleString('sv-SE');
+
 function log(msg) {
-  const line = `${new Date().toLocaleString('sv-SE')} ${msg}`;
+  const line = `${fmt(new Date())} ${msg}`;
   console.log(line);
   if (!DRY_RUN) fs.appendFileSync(logPath, line + '\n');
 }
@@ -47,7 +59,8 @@ function textOf(entry) {
   return Array.isArray(c) ? c.map((x) => x.text || '').join(' ') : '';
 }
 
-// Returns { uuid, hitAt, resetAt } when the conversation's last entry is a 5-hour limit error.
+// Returns { uuid, hitAt, resetAt } when the conversation ended on a usage limit. resetAt is null
+// for a wrap-up stop, where the transcript does not say when the limit resets.
 function findPause(file) {
   const size = fs.statSync(file).size;
   const len = Math.min(size, TAIL_BYTES);
@@ -57,14 +70,23 @@ function findPause(file) {
   fs.closeSync(fd);
 
   let last = null;
+  let lastUser = null;
   for (const line of buf.toString('utf8').split('\n')) {
     if (!line.includes('"type":"user"') && !line.includes('"type":"assistant"')) continue;
     let o;
     try { o = JSON.parse(line); } catch { continue; } // first line of the tail is usually cut off
     if (o.isSidechain || (o.type !== 'user' && o.type !== 'assistant')) continue;
     last = o;
+    if (o.type === 'user') lastUser = o;
   }
-  if (!last || last.type !== 'assistant' || !last.isApiErrorMessage) return null;
+  if (!last || last.type !== 'assistant') return null;
+
+  if (!last.isApiErrorMessage) {
+    // Wrap-up stop: the usage-limit note is the last thing the session was told, and everything
+    // after it is the session's own closing message.
+    if (!lastUser?.usageLimitNote) return null;
+    return { uuid: lastUser.uuid, hitAt: new Date(lastUser.timestamp), resetAt: null };
+  }
 
   const text = textOf(last);
   if (!/5-hour limit/i.test(text)) return null; // weekly limits reset days out; leave those alone
@@ -81,6 +103,43 @@ function findPause(file) {
   if (resetAt - hitAt > MAX_WINDOW_MS) return null;
 
   return { uuid: last.uuid, hitAt, resetAt };
+}
+
+const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+// Current usage as { fiveHourPct, weeklyPct, windowStart }, or null when no session is reporting.
+//
+// Every session's statusline overwrites the state file with its own view, and they disagree: a
+// session with no current data writes zeros, and one that has been idle writes figures from its
+// last request. So one read proves nothing. Sample for a few seconds, drop the no-data writes,
+// and keep the highest figures for the newest window; usage only climbs within a window, so
+// every reading is a lower bound and the highest is the closest to the truth.
+function readUsage() {
+  let best = null;
+  for (let i = 0; i < USAGE_SAMPLES; i++) {
+    if (i) sleep(2000);
+    let parts;
+    try { parts = fs.readFileSync(ratePath, 'utf8').trim().split(/\s+/).map(Number); } catch { continue; }
+    const [fiveHourPct, weeklyPct, resetSecs] = parts;
+    if (![fiveHourPct, weeklyPct, resetSecs].every(Number.isFinite)) continue;
+    if (resetSecs * 1000 <= Date.now()) continue; // zeros, or a window that has already ended
+    if (!best || resetSecs > best.resetSecs) best = { fiveHourPct, weeklyPct, resetSecs };
+    else if (resetSecs === best.resetSecs) {
+      best.fiveHourPct = Math.max(best.fiveHourPct, fiveHourPct);
+      best.weeklyPct = Math.max(best.weeklyPct, weeklyPct);
+    }
+  }
+  return best && { ...best, windowStart: best.resetSecs * 1000 - FIVE_HOURS_MS };
+}
+
+// A wrap-up stop is over once a new 5-hour window has started since the stop and that window
+// still has room; nudging into a nearly full window only makes the session wrap up again. The
+// weekly figure is checked too, since the note does not say which limit was hit.
+let usage; // sampled once per run, on first need
+function windowReopenedSince(hitAt) {
+  if (usage === undefined) usage = readUsage();
+  return !!usage && usage.windowStart >= hitAt.getTime()
+    && usage.fiveHourPct < HEADROOM_PCT && usage.weeklyPct < WEEKLY_HEADROOM_PCT;
 }
 
 function nudge(session) {
@@ -103,9 +162,15 @@ function nudge(session) {
 const checkAt = process.argv.indexOf('--check');
 if (checkAt > -1) {
   const p = findPause(process.argv[checkAt + 1]);
-  console.log(p
-    ? `paused: hit ${p.hitAt.toLocaleString('sv-SE')}, resets ${p.resetAt.toLocaleString('sv-SE')}`
-    : 'not paused on a 5-hour limit');
+  if (!p) console.log('not paused on a usage limit');
+  else if (p.resetAt) console.log(`paused: hit ${fmt(p.hitAt)}, resets ${fmt(p.resetAt)}`);
+  else {
+    const ready = windowReopenedSince(p.hitAt);
+    const seen = usage
+      ? `5-hour window from ${fmt(new Date(usage.windowStart))} at ${usage.fiveHourPct}%, weekly ${usage.weeklyPct}%`
+      : 'no usage reading';
+    console.log(`paused: wrapped up at the limit ${fmt(p.hitAt)}; ${seen}; ready to nudge: ${ready}`);
+  }
   process.exit(0);
 }
 
@@ -130,19 +195,24 @@ for (const s of sessions) {
   paused++;
 
   const label = `"${s.name}" (${s.id})`;
-  const resetStr = pause.resetAt.toLocaleString('sv-SE');
-  if (now < pause.resetAt.getTime() + GRACE_MS) {
-    if (DRY_RUN) log(`WAITING ${label} paused on limit, resets ${resetStr}`);
+  const hit = pause.resetAt
+    ? `limit hit ${fmt(pause.hitAt)}, resets ${fmt(pause.resetAt)}`
+    : `wrapped up at the limit ${fmt(pause.hitAt)}`;
+  const ready = pause.resetAt
+    ? now >= pause.resetAt.getTime() + GRACE_MS
+    : windowReopenedSince(pause.hitAt);
+  if (!ready) {
+    if (DRY_RUN) log(`WAITING ${label}: ${hit}`);
     continue;
   }
   if (state[s.sessionId] === pause.uuid) {
-    if (DRY_RUN) log(`ALREADY NUDGED ${label} for the limit that reset ${resetStr}`);
+    if (DRY_RUN) log(`ALREADY NUDGED ${label}: ${hit}`);
     continue;
   }
-  if (DRY_RUN) { log(`WOULD NUDGE ${label}, limit reset ${resetStr}`); continue; }
+  if (DRY_RUN) { log(`WOULD NUDGE ${label}: ${hit}`); continue; }
 
   const r = nudge(s);
-  log(`${r.ok ? 'NUDGED' : 'NUDGE FAILED'} ${label}, limit reset ${resetStr} | ${r.out}`);
+  log(`${r.ok ? 'NUDGED' : 'NUDGE FAILED'} ${label}: ${hit} | ${r.out}`);
   if (r.ok) {
     state[s.sessionId] = pause.uuid; // a failed nudge is left unrecorded so the next run retries it
     fs.writeFileSync(statePath, JSON.stringify(state, null, 2));
