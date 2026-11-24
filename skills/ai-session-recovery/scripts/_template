@@ -11,6 +11,11 @@ Contract (see ../SKILL.md "Adapter contract"):
        epoch <TAB> client <TAB> cwd <TAB> id <TAB> description <TAB> resume_cmd
      epoch = Unix seconds (0 if unknown); description = short single line (<=70 ch,
      no tabs); resume_cmd = bare 'cd "<cwd>" && <client> --resume <id>' (no parens).
+     Two OPTIONAL trailing fields may follow (omit both, or leave either empty):
+       <TAB> open_tasks <TAB> aliases
+     open_tasks = count of unfinished tasks from the client's own task store, empty
+     when the store can't tell; aliases = comma-separated other ids this row stands
+     for (e.g. collapsed fork ancestors), so summary notes naming them still match.
   4. Exit 0 with a clear "no sessions found" message on an empty/missing state dir;
      don't crash.
 

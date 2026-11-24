@@ -81,14 +81,22 @@ Two non-obvious gotchas worth knowing before you trust an adapter's output:
 scripts/all                               # box tables (default), grouped by project
 scripts/all --all                         # lift per-adapter caps
 scripts/all --md > ~/session-report.md    # Markdown artifact instead
+scripts/all --days 3 --open               # still-open work: unfinished tasks or no/stale summary
 scripts/all --days 30 --unsummarized      # recent sessions lacking any summary
 scripts/all --unsummarized --profile work # only count work notes as summaries
 ```
 
-`--unsummarized` checks every context on this machine by default. Each context's
-`ai_session_folders` resolve against `obsidian.vault_path`. Use `--profile` with a
-comma-separated subset of context names. A `↻` marker means a summary exists but the
-session remained active for more than one hour, so the note may be stale.
+**Open column.** Status comes from session ids only; transcripts are never read for it:
+`●N` unfinished tasks in the client's own task store, `○` no summary, `↻` summary
+exists but the session stayed active more than an hour afterwards, `✓` summarized.
+`●2 ✓` is still open: summarized, with tasks left. Summary matching checks every
+context on this machine by default and also matches a collapsed fork's ancestor ids,
+so a note naming the parent still counts for the child row. Each context's
+`ai_session_folders` resolve against `obsidian.vault_path`; `--profile` limits it to a
+comma-separated subset. With no machine config the column shows tasks only, and
+`--open`/`--unsummarized` exit with an error. A blank task count means the store has
+no entry for that id, not zero tasks. **`⑂`** marks a fork chain where resume left
+empty stub sessions that were hidden.
 
 ```yaml
 # ~/ai/local.yaml — each machine declares only the contexts it has
