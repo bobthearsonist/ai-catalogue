@@ -36,6 +36,15 @@ description: >-
 ---
 ```
 
+Limits from the [Agent Skills specification](https://agentskills.io/specification).
+Clients may reject or truncate a skill that breaks them:
+
+- `name`: 1-64 characters of lowercase letters, digits and hyphens, with no
+  leading, trailing or consecutive hyphens, and identical to the skill's folder
+  name.
+- `description`: 1-1024 characters. Put the trigger conditions first, because
+  client skill listings may shorten it further.
+
 Optional fields: `license`, `allowed-tools`, and `metadata`.
 
 ### SKILL.md Body
@@ -70,6 +79,8 @@ bundle. A standalone package is not automatically required by either one.
 ## Validation
 
 - Validate `SKILL.md` with the `skill-creator` tooling.
+- Check `name` and `description` against the frontmatter limits, including on
+  an existing skill you edit; do not rely on a validator to catch them.
 - Confirm the canonical source and any requested supporting files are present.
 - Follow repository instructions for generated artifacts and clean-build checks.
 - For newly registered skills, load `ai-repo-management` and confirm client
