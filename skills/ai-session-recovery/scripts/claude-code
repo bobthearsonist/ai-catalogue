@@ -15,12 +15,15 @@ Usage:
                (i.e. sessions a crash killed), so OOM casualties aren't missed.
     --tsv      emit normalized records for the aggregator (scripts/all), one per
                line: epoch<TAB>client<TAB>cwd<TAB>id<TAB>description<TAB>resume_cmd.
-               Includes live index + recent orphans.
+               Includes live index + recent orphans. Fork chains collapse to one
+               row (the newest session with messages); a description prefixed
+               with "⑂ " means empty fork stubs were hidden from that chain.
 """
 import datetime
 import glob
 import json
 import os
+import re
 import sys
 import time
 
@@ -159,6 +162,84 @@ def last_activity(jf):
     return None
 
 
+# Compact top-level records as Claude Code writes them. Escaped copies quoted inside
+# message text read `\"type\":\"user\"`, so they don't match these patterns.
+_MESSAGE_RE = re.compile(rb'"type":\s*"(?:user|assistant)"')
+_LINEAGE_RE = re.compile(rb'"type":\s*"(?:continued-in|derived-from)"')
+
+
+def lineage(jf):
+    """Return (has_messages, linked_session_ids, continued_into) for one transcript.
+
+    Resuming can fork a session into a new id. The parent gets a `continued-in`
+    record and the child a `derived-from` record. A fork that dies before its first
+    turn leaves a stub that has a title but no messages and no cwd. The regex
+    prefilter keeps this cheap on large transcripts, because only the matching
+    lines get JSON-parsed."""
+    try:
+        with open(jf, "rb") as fh:
+            data = fh.read()
+    except OSError:
+        return False, set(), set()
+    linked, continued = set(), set()
+    for m in _LINEAGE_RE.finditer(data):
+        start = data.rfind(b"\n", 0, m.start()) + 1
+        end = data.find(b"\n", m.end())
+        try:
+            rec = json.loads(data[start: end if end != -1 else None])
+        except ValueError:
+            continue
+        if rec.get("continuedInSessionId"):
+            linked.add(rec["continuedInSessionId"])
+            continued.add(rec["continuedInSessionId"])
+        for s in rec.get("sessions") or []:
+            if isinstance(s, dict) and s.get("id"):
+                linked.add(s["id"])
+    return bool(_MESSAGE_RE.search(data)), linked, continued
+
+
+def collapse_chains(nodes):
+    """Group fork lineages and pick one session per chain to show.
+
+    nodes maps sid -> {"epoch", "has_messages", "linked", "continued"}. Returns
+    {representative_sid: hidden_stub_count}. Edges are treated as undirected for
+    grouping because a crash can leave only one side of a link on disk.
+
+    The representative is a session with messages that has not continued into
+    another session with messages. Epoch is only a tiebreaker: a resume writes
+    bookkeeping records into the parent at fork time, so the parent's newest record
+    can be as recent as the child's real work. Superseded ancestors drop out
+    silently; empty stubs are counted so the report can flag them."""
+    parent = {sid: sid for sid in nodes}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for sid, n in nodes.items():
+        for other in n["linked"]:
+            if other in parent and other != sid:
+                parent[find(other)] = find(sid)
+
+    chains = {}
+    for sid in nodes:
+        chains.setdefault(find(sid), []).append(sid)
+
+    shown = {}
+    for members in chains.values():
+        real = [s for s in members if nodes[s]["has_messages"]]
+        stubs = len(members) - len(real)
+        real_set = set(real)
+        heads = [s for s in real
+                 if not (nodes[s].get("continued", set()) & real_set)]
+        pool = heads or real or members
+        rep = max(pool, key=lambda s: nodes[s]["epoch"])
+        shown[rep] = stubs if real else 0
+    return shown
+
+
 def find_transcript(sid):
     hits = glob.glob(f"{PROJECTS}/*/{sid}.jsonl")
     return hits[0] if hits else None
@@ -172,7 +253,7 @@ def emit_tsv():
     matches the OpenCode/Copilot adapters, which also enumerate everything — the 6h
     window is reserved for the focused human --orphans view, not this full listing."""
     index = {d.get("sessionId"): d for d in load_live() if d.get("sessionId")}
-    seen, recs = set(), []
+    seen, found, nodes = set(), {}, {}
     for jf in glob.glob(f"{PROJECTS}/*/*.jsonl"):  # 2 levels deep: skips */subagents/*
         sid = os.path.basename(jf)[:-6]
         if sid in seen:
@@ -185,12 +266,25 @@ def emit_tsv():
             mtime = 0
         if d:  # enrich from the live index
             epoch = int((d.get("updatedAt") or d.get("startedAt") or 0) / 1000) or mtime
-            cwd = d.get("cwd") or cwd_from_transcript(jf) or "?"
+            cwd = d.get("cwd") or cwd_from_transcript(jf)
             desc = d.get("name") or describe(jf)
         else:
             epoch = last_activity(jf) or mtime
-            cwd, desc = (cwd_from_transcript(jf) or "?"), describe(jf)
-        recs.append((epoch, cwd, sid, desc))
+            cwd, desc = cwd_from_transcript(jf), describe(jf)
+        has_messages, linked, continued = lineage(jf)
+        found[sid] = (epoch, cwd, desc)
+        nodes[sid] = {"epoch": epoch, "has_messages": has_messages,
+                      "linked": linked, "continued": continued}
+
+    recs = []
+    for sid, stubs in collapse_chains(nodes).items():
+        epoch, cwd, desc = found[sid]
+        if not cwd:  # stubs carry no cwd; borrow one from a linked session
+            cwd = next((found[o][1] for o in nodes[sid]["linked"]
+                        if o in found and found[o][1]), None)
+        if stubs:
+            desc = f"⑂ {desc}"
+        recs.append((epoch, cwd or "?", sid, desc))
     for sid, d in index.items():  # index entries with no transcript on disk (rare)
         if sid in seen:
             continue
