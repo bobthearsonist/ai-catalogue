@@ -14,7 +14,8 @@ Usage:
     --orphans  also list recently-active transcripts that have NO live index entry
                (i.e. sessions a crash killed), so OOM casualties aren't missed.
     --tsv      emit normalized records for the aggregator (scripts/all), one per
-               line: epoch<TAB>client<TAB>cwd<TAB>id<TAB>description<TAB>resume_cmd.
+               line: epoch<TAB>client<TAB>cwd<TAB>id<TAB>description<TAB>resume_cmd
+               <TAB>open_tasks<TAB>aliases (see scripts/_template).
                Includes live index + recent orphans. Fork chains collapse to one
                row (the newest session with messages); a description prefixed
                with "⑂ " means empty fork stubs were hidden from that chain.
@@ -29,6 +30,7 @@ import time
 
 SESSIONS = os.path.expanduser("~/.claude/sessions")
 PROJECTS = os.path.expanduser("~/.claude/projects")
+TASKS = os.path.expanduser("~/.claude/tasks")
 ORPHAN_WINDOW_S = 6 * 3600  # transcripts touched this recently count as "recent"
 
 
@@ -202,7 +204,7 @@ def collapse_chains(nodes):
     """Group fork lineages and pick one session per chain to show.
 
     nodes maps sid -> {"epoch", "has_messages", "linked", "continued"}. Returns
-    {representative_sid: hidden_stub_count}. Edges are treated as undirected for
+    {representative_sid: (hidden_stub_count, member_sids)}. Edges are treated as undirected for
     grouping because a crash can leave only one side of a link on disk.
 
     The representative is a session with messages that has not continued into
@@ -236,8 +238,32 @@ def collapse_chains(nodes):
                  if not (nodes[s].get("continued", set()) & real_set)]
         pool = heads or real or members
         rep = max(pool, key=lambda s: nodes[s]["epoch"])
-        shown[rep] = stubs if real else 0
+        shown[rep] = (stubs if real else 0, sorted(members))
     return shown
+
+
+def open_tasks(sid):
+    """Count pending/in-progress tasks for a session from Claude Code's task store.
+
+    Task lists live in ~/.claude/tasks/session-<first 8 of id>/ (current layout) or
+    ~/.claude/tasks/<full id>/ (older layout), one <n>.json per task. Claude Code
+    creates the directory when the session starts, so an existing directory with
+    no open tasks is a real 0. Returns None when neither directory exists, because
+    then the store cannot tell."""
+    known, count = False, 0
+    for d in (f"{TASKS}/session-{sid[:8]}", f"{TASKS}/{sid}"):
+        if not os.path.isdir(d):
+            continue
+        known = True
+        for tf in glob.glob(f"{d}/*.json"):
+            try:
+                with open(tf) as fh:
+                    status = json.load(fh).get("status")
+            except (OSError, ValueError, AttributeError):
+                continue
+            if status in ("pending", "in_progress"):
+                count += 1
+    return count if known else None
 
 
 def find_transcript(sid):
@@ -277,23 +303,30 @@ def emit_tsv():
                       "linked": linked, "continued": continued}
 
     recs = []
-    for sid, stubs in collapse_chains(nodes).items():
+    for sid, (stubs, members) in collapse_chains(nodes).items():
         epoch, cwd, desc = found[sid]
         if not cwd:  # stubs carry no cwd; borrow one from a linked session
             cwd = next((found[o][1] for o in nodes[sid]["linked"]
                         if o in found and found[o][1]), None)
         if stubs:
             desc = f"⑂ {desc}"
-        recs.append((epoch, cwd or "?", sid, desc))
+        # Max, not sum: a fork may start from a copy of its parent's task list.
+        counts = [n for n in map(open_tasks, members) if n is not None]
+        tasks = str(max(counts)) if counts else ""
+        aliases = ",".join(m for m in members if m != sid)
+        recs.append((epoch, cwd or "?", sid, desc, tasks, aliases))
     for sid, d in index.items():  # index entries with no transcript on disk (rare)
         if sid in seen:
             continue
         seen.add(sid)
         epoch = int((d.get("updatedAt") or d.get("startedAt") or 0) / 1000)
-        recs.append((epoch, d.get("cwd", ""), sid, d.get("name") or ""))
+        n = open_tasks(sid)
+        recs.append((epoch, d.get("cwd", ""), sid, d.get("name") or "",
+                     "" if n is None else str(n), ""))
     recs.sort(reverse=True)
-    for epoch, cwd, sid, desc in recs:
-        print(f"{epoch}\tclaude\t{cwd}\t{sid}\t{desc}\tcd \"{cwd}\" && claude --resume {sid}")
+    for epoch, cwd, sid, desc, tasks, aliases in recs:
+        print(f"{epoch}\tclaude\t{cwd}\t{sid}\t{desc}\t"
+              f"cd \"{cwd}\" && claude --resume {sid}\t{tasks}\t{aliases}")
 
 
 def print_orphans(live_ids):
