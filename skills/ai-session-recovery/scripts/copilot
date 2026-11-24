@@ -7,6 +7,9 @@ commands. Read-only DB open; no live process required.
 State read (current layout):
   ~/.copilot/session-store.db   table sessions(id, cwd, repository, branch,
                                 summary, created_at, updated_at)
+  ~/.copilot/session-state/<id>/session.db   per-session SQLite; table
+                                todos(id, title, status) where status is CHECK-
+                                constrained to pending/in_progress/blocked/done
   ~/.copilot/session-state/<id>.jsonl   per-session event logs (not needed here)
 Resume: copilot --resume <id>   (run from the session's cwd)
 
@@ -16,11 +19,39 @@ Usage:
     --all:   every session
     --tsv:   emit normalized records for the aggregator (scripts/all):
              epoch<TAB>client<TAB>cwd<TAB>id<TAB>description<TAB>resume_cmd
+             <TAB>open_tasks   (see scripts/_template)
 """
 import os, sqlite3, sys, datetime
 
 DB = os.path.expanduser("~/.copilot/session-store.db")
+STATE_DIR = os.path.expanduser("~/.copilot/session-state")
 DEFAULT_LIMIT = 30
+# Blocked todos are still unfinished work, so they count as open.
+OPEN_STATUSES = ("pending", "in_progress", "blocked")
+
+
+def open_tasks(sid):
+    """Count unfinished todos in a session's own session.db.
+
+    None when the session has no session.db or the DB has no todos table (older
+    sessions); an existing table with no open rows is a real 0."""
+    path = os.path.join(STATE_DIR, sid, "session.db")
+    if not os.path.exists(path):
+        return None
+    try:
+        con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        try:
+            if not con.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='todos'"
+            ).fetchone():
+                return None
+            return con.execute(
+                "SELECT count(*) FROM todos WHERE status IN (?, ?, ?)", OPEN_STATUSES
+            ).fetchone()[0]
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return None
 
 
 def _epoch(updated):
@@ -51,7 +82,9 @@ def emit_tsv():
     for sid, cwd, summary, updated in rows:
         desc = " ".join((summary or "").split())[:70]
         resume = f'cd "{cwd or home}" && copilot --resume {sid}'
-        print(f"{_epoch(updated)}\tcopilot\t{cwd or home}\t{sid}\t{desc}\t{resume}")
+        n = open_tasks(sid)
+        tasks = "" if n is None else str(n)
+        print(f"{_epoch(updated)}\tcopilot\t{cwd or home}\t{sid}\t{desc}\t{resume}\t{tasks}")
 
 
 def main():

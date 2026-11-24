@@ -187,6 +187,54 @@ class RecoveryTests(unittest.TestCase):
         nodes = {"a": {"epoch": 1, "has_messages": True, "linked": {"gone"}}}
         self.assertEqual(self.claude.collapse_chains(nodes), {"a": (0, ["a"])})
 
+    def test_opencode_db_counts_open_todos_and_flags_subagents(self):
+        import sqlite3
+
+        opencode = load_script("opencode")
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "opencode.db"
+            con = sqlite3.connect(db)
+            con.executescript(
+                "CREATE TABLE session (id TEXT PRIMARY KEY, parent_id TEXT,"
+                " directory TEXT, title TEXT, time_updated INTEGER);"
+                "CREATE TABLE todo (session_id TEXT, status TEXT);"
+                "INSERT INTO session VALUES ('ses_a', NULL, '/w', 'Main', 2000),"
+                " ('ses_b', 'ses_a', '/w', 'Helper', 3000),"
+                " ('ses_c', NULL, '/w', 'Done', 1000);"
+                "INSERT INTO todo VALUES ('ses_a', 'pending'), ('ses_a', 'in_progress'),"
+                " ('ses_a', 'completed'), ('ses_c', 'completed');"
+            )
+            con.commit()
+            con.close()
+            rows = {r["id"]: r for r in opencode.load_db(str(db))}
+        self.assertEqual(rows["ses_a"]["open_tasks"], 2)
+        self.assertEqual(rows["ses_c"]["open_tasks"], 0)
+        self.assertTrue(rows["ses_b"]["subagent"])
+        self.assertFalse(rows["ses_a"]["subagent"])
+        self.assertIsNone(opencode.load_db(str(Path(tmp) / "missing.db")))
+
+    def test_copilot_counts_blocked_as_open_and_unknown_without_table(self):
+        import sqlite3
+
+        sid = "11111111-2222-3333-4444-555555555555"
+        with tempfile.TemporaryDirectory() as tmp:
+            self.addCleanup(setattr, self.copilot, "STATE_DIR", self.copilot.STATE_DIR)
+            self.copilot.STATE_DIR = tmp
+            self.assertIsNone(self.copilot.open_tasks(sid))
+            (Path(tmp) / sid).mkdir()
+            con = sqlite3.connect(Path(tmp) / sid / "session.db")
+            con.execute("CREATE TABLE other (x)")
+            con.commit()
+            self.assertIsNone(self.copilot.open_tasks(sid))
+            con.executescript(
+                "CREATE TABLE todos (id TEXT PRIMARY KEY, title TEXT, status TEXT);"
+                "INSERT INTO todos VALUES ('a','A','pending'), ('b','B','blocked'),"
+                " ('c','C','in_progress'), ('d','D','done');"
+            )
+            con.commit()
+            con.close()
+            self.assertEqual(self.copilot.open_tasks(sid), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,16 +2,22 @@
 """OpenCode session-recovery adapter.
 
 Reads OpenCode's on-disk session metadata and prints (1) a table and (2) resume
-commands. Files-only; no live process required.
+commands. Read-only; no live process required.
 
-State read (current layout, OpenCode 1.0.x):
-  ~/.local/share/opencode/storage/session/<projectID>/ses_*.json
-    each carries: id, directory (the real cwd), title, time.updated
+State read:
+  ~/.local/share/opencode/opencode.db    SQLite (current layout). Tables used:
+    session(id, parent_id, directory, title, time_updated)
+    todo(session_id, status)             per-session todo list
+  ~/.local/share/opencode/storage/       JSON (legacy layout, read only when the DB
+    session/<projectID>/ses_*.json       is absent). OpenCode moved to SQLite and
+    todo/<sessionID>.json                stopped writing these, so the DB is a
+                                         superset of what they hold.
 Resume: opencode --session <id>   (run from the session's directory)
 
-Note: OpenCode persists every SUBAGENT invocation as a top-level session in the same
-namespace as user sessions (title ends in "(@<name> subagent)"). Those are internal
-and not what you resume, so they're hidden by default — typically ~95% of the files.
+Note: OpenCode persists every SUBAGENT invocation as a session in the same namespace
+as user sessions. Those are internal and not what you resume, so they're hidden by
+default; typically ~95% of sessions. The DB marks them with parent_id; the legacy
+JSON only via a title ending in "(@<name> subagent)".
 
 Usage:
   scripts/opencode [--all] [--subagents] [--tsv]
@@ -20,39 +26,107 @@ Usage:
     --subagents:  include subagent sessions too
     --tsv:        emit normalized records for the aggregator (scripts/all):
                   epoch<TAB>client<TAB>cwd<TAB>id<TAB>description<TAB>resume_cmd
+                  <TAB>open_tasks   (see scripts/_template)
 """
-import json, glob, os, re, sys, datetime
+import datetime
+import glob
+import json
+import os
+import re
+import sqlite3
+import sys
 
-SESSION_DIR = os.path.expanduser("~/.local/share/opencode/storage/session")
+DATA = os.path.expanduser("~/.local/share/opencode")
+DB = os.path.join(DATA, "opencode.db")
+SESSION_DIR = os.path.join(DATA, "storage", "session")
+TODO_DIR = os.path.join(DATA, "storage", "todo")
 DEFAULT_LIMIT = 30
 SUBAGENT_RE = re.compile(r"\(@[\w-]+ subagent\)\s*$")
+OPEN_STATUSES = ("pending", "in_progress")
+
+
+def _row(sid, cwd, title, updated_ms, open_tasks, subagent):
+    return {"id": sid, "directory": cwd or "", "title": title or "",
+            "updated": updated_ms or 0, "open_tasks": open_tasks,
+            "subagent": subagent}
+
+
+def load_db(path=DB):
+    """Sessions from the SQLite store, or None when it can't be read.
+
+    Todos are foreign-keyed to sessions, so a session with no open todo rows has
+    a real count of 0 rather than an unknown one."""
+    if not os.path.exists(path):
+        return None
+    try:
+        con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        try:
+            cur = con.execute(
+                "SELECT s.id, s.directory, s.title, s.time_updated, "
+                "       s.parent_id IS NOT NULL, "
+                "       (SELECT count(*) FROM todo t WHERE t.session_id = s.id "
+                "          AND t.status IN (?, ?)) "
+                "FROM session s", OPEN_STATUSES)
+            return [_row(sid, cwd, title, upd, n, bool(sub))
+                    for sid, cwd, title, upd, sub, n in cur]
+        finally:
+            con.close()
+    except sqlite3.Error as exc:
+        print(f"warning: could not read {path}: {exc}", file=sys.stderr)
+        return None
+
+
+def legacy_open_tasks(sid):
+    """Count open todos from the JSON layout. None when the file is missing,
+    because that layout only wrote a file once a session used todos."""
+    try:
+        with open(os.path.join(TODO_DIR, f"{sid}.json")) as fh:
+            todos = json.load(fh)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        return None
+    if not isinstance(todos, list):
+        return None
+    return sum(isinstance(t, dict) and t.get("status") in OPEN_STATUSES for t in todos)
+
+
+def load_legacy():
+    rows = []
+    for f in glob.glob(f"{SESSION_DIR}/*/ses_*.json"):
+        try:
+            with open(f) as fh:
+                d = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        sid = d.get("id", "?")
+        title = d.get("title", "") or ""
+        rows.append(_row(sid, d.get("directory"), title,
+                         (d.get("time") or {}).get("updated"),
+                         legacy_open_tasks(sid),
+                         bool(SUBAGENT_RE.search(title))))
+    return rows
 
 
 def load_rows(include_sub):
-    rows, hidden_sub = [], 0
-    for f in glob.glob(f"{SESSION_DIR}/*/ses_*.json"):
-        try:
-            d = json.load(open(f))
-        except Exception:
-            continue
-        if not include_sub and SUBAGENT_RE.search(d.get("title", "") or ""):
-            hidden_sub += 1
-            continue
-        rows.append(d)
-    rows.sort(key=lambda d: d.get("time", {}).get("updated", 0), reverse=True)
-    return rows, hidden_sub
+    rows = load_db()
+    if rows is None:
+        rows = load_legacy()
+    kept = [r for r in rows if include_sub or not r["subagent"]]
+    kept.sort(key=lambda r: r["updated"], reverse=True)
+    return kept, len(rows) - len(kept)
 
 
 def emit_tsv():
     """Normalized records for the aggregator (subagents excluded)."""
     rows, _ = load_rows(include_sub="--subagents" in sys.argv)
-    for d in rows:
-        epoch = int(d.get("time", {}).get("updated", 0) / 1000)
-        cwd = d.get("directory", "")
-        sid = d.get("id", "?")
-        desc = " ".join((d.get("title", "") or "").split())[:70]
+    for r in rows:
+        epoch = int(r["updated"] / 1000)
+        cwd, sid = r["directory"], r["id"]
+        desc = " ".join(r["title"].split())[:70]
         resume = f'cd "{cwd}" && opencode --session {sid}'
-        print(f"{epoch}\topencode\t{cwd}\t{sid}\t{desc}\t{resume}")
+        tasks = "" if r["open_tasks"] is None else str(r["open_tasks"])
+        print(f"{epoch}\topencode\t{cwd}\t{sid}\t{desc}\t{resume}\t{tasks}")
 
 
 def main():
@@ -62,23 +136,22 @@ def main():
     include_sub = "--subagents" in sys.argv
     rows, hidden_sub = load_rows(include_sub)
     if not rows:
-        print(f"No OpenCode sessions found under {SESSION_DIR}/.")
+        print(f"No OpenCode sessions found in {DB} or under {SESSION_DIR}/.")
         return
     show_all = "--all" in sys.argv
     shown = rows if show_all else rows[:DEFAULT_LIMIT]
 
     print(f"{'last active':<13} {'project':<22} session")
     print("-" * 90)
-    for d in shown:
-        u = d.get("time", {}).get("updated", 0)
+    for r in shown:
+        u = r["updated"]
         ts = datetime.datetime.fromtimestamp(u / 1000).strftime("%b %d %H:%M") if u else "—"
-        proj = os.path.basename(d.get("directory", "").rstrip("/")) or "?"
-        title = (d.get("title", "") or "")[:48]
-        print(f"{ts:<13} {proj:<22} {d.get('id','?')}  {title}")
+        proj = os.path.basename(r["directory"].rstrip("/")) or "?"
+        print(f"{ts:<13} {proj:<22} {r['id']}  {r['title'][:48]}")
 
     print("\n# resume (newest first):\n")
-    for d in shown:
-        print(f'cd "{d.get("directory","")}" && opencode --session {d.get("id","?")}')
+    for r in shown:
+        print(f'cd "{r["directory"]}" && opencode --session {r["id"]}')
 
     if not show_all and len(rows) > DEFAULT_LIMIT:
         print(f"\n# … {len(rows) - DEFAULT_LIMIT} older user sessions hidden; pass --all to show every session.")

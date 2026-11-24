@@ -54,8 +54,13 @@ Each adapter is the source of truth for *where* and *how* its client stores sess
 read the script's header, not this doc, for paths. Not yet mapped: Claude Desktop, Cline.
 
 Two non-obvious gotchas worth knowing before you trust an adapter's output:
-- **OpenCode flattens subagents into the session namespace** (~95% of files are
-  `(@name subagent)` sessions); `scripts/opencode` hides them unless `--subagents`.
+- **OpenCode flattens subagents into the session namespace** (~95% of sessions);
+  `scripts/opencode` hides them unless `--subagents`. OpenCode moved from JSON files
+  to `opencode.db` and stopped writing the JSON, so the adapter reads the DB and falls
+  back to JSON only when the DB is absent.
+- **Task counts come from each client's own store**, all keyed by session id:
+  Claude's `~/.claude/tasks`, OpenCode's `todo` table, Copilot's per-session
+  `session.db`. A blank count means that store has nothing for the id.
 - **Claude Code has no session title in its index** — the adapter harvests the
   `ai-title` record from the transcript (the same title `/resume` shows).
 - **Transcript mtimes are not activity times** — backup and sync jobs can touch every
