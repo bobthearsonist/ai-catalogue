@@ -77,8 +77,13 @@ def parse_args(argv=None):
         help="hide sessions named by a **Session:** line in profile notes",
     )
     parser.add_argument(
+        "--open",
+        action="store_true",
+        help="show only open sessions: unfinished tasks, or no/stale summary",
+    )
+    parser.add_argument(
         "--profile",
-        help="comma-separated note profiles used by --unsummarized (default: all)",
+        help="comma-separated note profiles that count as summaries (default: all)",
     )
     parser.add_argument(
         "--profiles",
@@ -87,8 +92,6 @@ def parse_args(argv=None):
         "(default: obsidian.contexts in ~/ai/local.yaml)",
     )
     args = parser.parse_args(argv)
-    if args.profile and not args.unsummarized:
-        parser.error("--profile requires --unsummarized")
     args.profile_names = []
     for name in (args.profile or "").split(","):
         name = name.strip()
@@ -129,9 +132,10 @@ def collect(args):
             continue
         for line in proc.stdout.splitlines():
             parts = line.split("\t")
-            if len(parts) != 6:
+            if not 6 <= len(parts) <= 8:
                 continue
-            epoch, client, cwd, sid, desc, resume = parts
+            parts += [""] * (8 - len(parts))
+            epoch, client, cwd, sid, desc, resume, tasks, aliases = parts
             try:
                 epoch = int(epoch)
             except ValueError:
@@ -144,6 +148,8 @@ def collect(args):
                     "id": sid,
                     "desc": desc,
                     "resume": resume,
+                    "open_tasks": int(tasks) if tasks.isdigit() else None,
+                    "aliases": [a for a in aliases.split(",") if a],
                 }
             )
     return recs
@@ -270,27 +276,41 @@ def note_index(profiles, selected_names):
     return index
 
 
-def filter_summarized(recs, profiles, selected_names):
-    summarized = note_index(profiles, selected_names)
-    kept = []
-    for record in recs:
-        noted_at = summarized.get(session_key(record["id"]))
-        if noted_at is None:
-            kept.append(record)
-        elif record["epoch"] > noted_at + RESUME_GRACE_S:
-            stale = dict(record)
-            stale["stale_summary"] = True
-            kept.append(stale)
-    return kept
+def summary_state(record, index):
+    """'ok', 'stale' or 'none' for a record, matched by its id or any alias.
+
+    Aliases matter for collapsed fork chains: the note may name the parent id
+    while the row shows the child that carries the latest turns."""
+    keys = [record["id"], *record.get("aliases", [])]
+    noted_at = max((index.get(session_key(k), 0) for k in keys), default=0)
+    if not noted_at:
+        return "none"
+    return "stale" if record["epoch"] > noted_at + RESUME_GRACE_S else "ok"
+
+
+def is_open(record):
+    return bool(record.get("open_tasks")) or record.get("summary") in ("none", "stale")
 
 
 def filter_records(recs, args, now=None):
     if args.days:
         cutoff = (now if now is not None else time.time()) - args.days * 86400
         recs = [record for record in recs if record["epoch"] >= cutoff]
+    needs_summaries = args.unsummarized or args.open
+    try:
+        index = note_index(load_profiles(args.profiles), args.profile_names)
+    except ValueError:
+        # Summary status is a bonus in the default view; only the filters that
+        # depend on it should fail when this machine has no note config.
+        if needs_summaries:
+            raise
+        index = None
+    if index is not None:
+        recs = [dict(record, summary=summary_state(record, index)) for record in recs]
     if args.unsummarized:
-        profiles = load_profiles(args.profiles)
-        recs = filter_summarized(recs, profiles, args.profile_names)
+        recs = [r for r in recs if r.get("summary") in ("none", "stale")]
+    if args.open:
+        recs = [r for r in recs if is_open(r)]
     return recs
 
 
@@ -324,6 +344,20 @@ def render(tmpl, ctx):
     return sections(tmpl, ctx)
 
 
+OPEN_LEGEND = "Open: ●N unfinished tasks · ○ no summary · ↻ summary stale (active >1h after) · ✓ summarized"
+
+
+def open_marker(record):
+    """Compact status cell; empty when neither signal is known."""
+    parts = []
+    if record.get("open_tasks"):
+        parts.append(f"●{record['open_tasks']}")
+    mark = {"none": "○", "stale": "↻", "ok": "✓"}.get(record.get("summary"))
+    if mark:
+        parts.append(mark)
+    return " ".join(parts)
+
+
 def build_context(recs):
     groups = defaultdict(list)
     for record in recs:
@@ -347,12 +381,11 @@ def build_context(recs):
                 else "—"
             )
             description = record["desc"] or ""
-            if record.get("stale_summary"):
-                description = f"↻ {description}"
             rows.append(
                 {
                     "date": when,
                     "client": record["client"],
+                    "open": open_marker(record),
                     "desc": md_cell(description) or "*(no description)*",
                     # $HOME expands inside double quotes (unlike ~) and keeps
                     # the command short while still handling spaces in paths.
@@ -366,7 +399,10 @@ def build_context(recs):
             }
         )
 
-    stale_count = sum(bool(record.get("stale_summary")) for record in recs)
+    has_status = any(
+        record.get("summary") or record.get("open_tasks") is not None
+        for record in recs
+    )
     # Adapters mark collapsed fork chains by prefixing the description.
     fork_count = sum((record["desc"] or "").startswith("⑂") for record in recs)
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -375,8 +411,8 @@ def build_context(recs):
         "count": len(recs),
         "projects": len(group_ctx),
         "groups": group_ctx,
-        "has_stale": bool(stale_count),
-        "stale_count": stale_count,
+        "has_status": has_status,
+        "open_count": sum(is_open(record) for record in recs),
         "has_forks": bool(fork_count),
     }
 
@@ -388,12 +424,12 @@ def box_tables(ctx):
         f"AI Session Recovery — {ctx['count']} sessions, {ctx['projects']} projects "
         f"(generated {ctx['generated']})"
     ]
-    if ctx["has_stale"]:
-        out.append("↻ matching summary may be stale; the session stayed active >1h")
+    if ctx["has_status"]:
+        out.append(f"{ctx['open_count']} open · {OPEN_LEGEND}")
     if ctx["has_forks"]:
         out.append("⑂ empty fork stubs hidden; resume the session shown")
     for group in ctx["groups"]:
-        headers = ["Date", "Client", "Description", "Resume"]
+        headers = ["Date", "Client", "Open", "Description", "Resume"]
         rows = []
         for row in group["rows"]:
             desc = row["desc"].replace("*(no description)*", "—")
@@ -401,9 +437,14 @@ def box_tables(ctx):
                 desc = desc[: desc_cap - 1] + "…"
             # The project title already supplies cwd, so keep only the client command.
             command = row["resume"].split("&& ", 1)[-1]
-            rows.append([row["date"], row["client"], desc, command])
+            rows.append([row["date"], row["client"], row["open"], desc, command])
+        if not ctx["has_status"]:
+            headers.pop(2)
+            for row in rows:
+                row.pop(2)
         widths = [
-            max(len(headers[i]), *(len(row[i]) for row in rows)) for i in range(4)
+            max(len(headers[i]), *(len(row[i]) for row in rows))
+            for i in range(len(headers))
         ]
 
         def line(left, middle, right):

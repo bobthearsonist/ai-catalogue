@@ -44,35 +44,56 @@ class RecoveryTests(unittest.TestCase):
             )
             self.assertEqual(self.claude.last_activity(str(transcript)), expected)
 
-    def test_summarized_filter_keeps_stale_and_unknown_sessions(self):
-        summarized_id = "11111111-1111-1111-1111-111111111111"
-        stale_id = "22222222-2222-2222-2222-222222222222"
-        unknown_id = "33333333-3333-3333-3333-333333333333"
+    def test_summary_state_matches_id_or_fork_alias(self):
+        index = {"parent-id": 10_000, "done-id": 10_000}
+        grace = self.renderer.RESUME_GRACE_S
+        state = self.renderer.summary_state
+        self.assertEqual(state({"id": "done-id", "epoch": 9_999}, index), "ok")
+        self.assertEqual(
+            state({"id": "done-id", "epoch": 10_000 + grace + 1}, index), "stale"
+        )
+        self.assertEqual(state({"id": "other", "epoch": 1}, index), "none")
+        # A collapsed child row still counts its parent's summary note.
+        self.assertEqual(
+            state({"id": "child", "aliases": ["parent-id"], "epoch": 9_000}, index),
+            "ok",
+        )
 
+    def test_note_index_reads_session_lines(self):
+        sid = "11111111-1111-1111-1111-111111111111"
         with tempfile.TemporaryDirectory() as tmp:
             note = Path(tmp) / "summary.md"
-            note.write_text(
-                f"**Session:** `{summarized_id}`\n"
-                f"**Session:** {stale_id}\n",
-                encoding="utf-8",
-            )
-            noted_at = 10_000
-            os.utime(note, (noted_at, noted_at))
-            profiles = {"test": {"notes": [tmp]}}
-            records = [
-                {"id": summarized_id, "epoch": noted_at - 1},
-                {
-                    "id": stale_id,
-                    "epoch": noted_at + self.renderer.RESUME_GRACE_S + 1,
-                },
-                {"id": unknown_id, "epoch": noted_at},
-            ]
+            note.write_text(f"**Session:** `{sid}`\n", encoding="utf-8")
+            os.utime(note, (10_000, 10_000))
+            index = self.renderer.note_index({"t": {"notes": [tmp]}}, ["t"])
+        self.assertEqual(index, {sid: 10_000})
 
-            result = self.renderer.filter_summarized(records, profiles, ["test"])
+    def test_open_marker_and_filter(self):
+        marker, is_open = self.renderer.open_marker, self.renderer.is_open
+        self.assertEqual(marker({"open_tasks": 3, "summary": "ok"}), "●3 ✓")
+        self.assertEqual(marker({"open_tasks": 0, "summary": "none"}), "○")
+        self.assertEqual(marker({"open_tasks": None}), "")
+        self.assertTrue(is_open({"open_tasks": 2, "summary": "ok"}))
+        self.assertTrue(is_open({"open_tasks": 0, "summary": "stale"}))
+        self.assertFalse(is_open({"open_tasks": 0, "summary": "ok"}))
+        self.assertFalse(is_open({"open_tasks": None, "summary": None}))
 
-        self.assertEqual([record["id"] for record in result], [stale_id, unknown_id])
-        self.assertTrue(result[0]["stale_summary"])
-        self.assertNotIn("stale_summary", result[1])
+    def test_open_tasks_reads_both_store_layouts(self):
+        sid = "abcdef12-0000-0000-0000-000000000000"
+        with tempfile.TemporaryDirectory() as tmp:
+            self.addCleanup(setattr, self.claude, "TASKS", self.claude.TASKS)
+            self.claude.TASKS = tmp
+            self.assertIsNone(self.claude.open_tasks(sid))
+            current = Path(tmp) / "session-abcdef12"
+            current.mkdir()
+            self.assertEqual(self.claude.open_tasks(sid), 0)
+            for i, status in enumerate(["pending", "in_progress", "completed"]):
+                (current / f"{i}.json").write_text(json.dumps({"status": status}))
+            legacy = Path(tmp) / sid
+            legacy.mkdir()
+            (legacy / "1.json").write_text(json.dumps({"status": "pending"}))
+            (legacy / ".lock").write_text("")
+            self.assertEqual(self.claude.open_tasks(sid), 3)
 
     def test_unknown_profile_is_an_error(self):
         with self.assertRaisesRegex(ValueError, "unknown profile"):
@@ -138,14 +159,18 @@ class RecoveryTests(unittest.TestCase):
             "child": {"epoch": 290, "has_messages": True,
                       "linked": {"parent"}, "continued": set()},
         }
-        self.assertEqual(self.claude.collapse_chains(nodes), {"child": 0})
+        self.assertEqual(
+            self.claude.collapse_chains(nodes), {"child": (0, ["child", "parent"])}
+        )
 
     def test_collapse_hides_empty_stub_behind_parent(self):
         nodes = {
             "parent": {"epoch": 100, "has_messages": True, "linked": {"stub"}},
             "stub": {"epoch": 200, "has_messages": False, "linked": set()},
         }
-        self.assertEqual(self.claude.collapse_chains(nodes), {"parent": 1})
+        self.assertEqual(
+            self.claude.collapse_chains(nodes), {"parent": (1, ["parent", "stub"])}
+        )
 
     def test_collapse_prefers_newest_real_fork_without_marker(self):
         nodes = {
@@ -154,12 +179,13 @@ class RecoveryTests(unittest.TestCase):
             "solo": {"epoch": 50, "has_messages": False, "linked": set()},
         }
         self.assertEqual(
-            self.claude.collapse_chains(nodes), {"new": 0, "solo": 0}
+            self.claude.collapse_chains(nodes),
+            {"new": (0, ["new", "old"]), "solo": (0, ["solo"])},
         )
 
     def test_collapse_follows_links_to_sessions_not_on_disk(self):
         nodes = {"a": {"epoch": 1, "has_messages": True, "linked": {"gone"}}}
-        self.assertEqual(self.claude.collapse_chains(nodes), {"a": 0})
+        self.assertEqual(self.claude.collapse_chains(nodes), {"a": (0, ["a"])})
 
 
 if __name__ == "__main__":
