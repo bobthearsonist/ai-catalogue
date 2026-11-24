@@ -5,6 +5,9 @@ _Generated {{generated}} · {{count}} sessions across {{projects}} projects · g
 {{#has_stale}}> `↻` means a matching summary may be stale because the session remained active for more than one hour afterward.
 
 {{/has_stale}}
+{{#has_forks}}> `⑂` means a resume forked this session and the empty fork stubs were hidden; the row shown is the newest session with messages.
+
+{{/has_forks}}
 {{#groups}}
 ## {{project}}
 

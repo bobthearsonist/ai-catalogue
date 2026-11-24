@@ -367,6 +367,8 @@ def build_context(recs):
         )
 
     stale_count = sum(bool(record.get("stale_summary")) for record in recs)
+    # Adapters mark collapsed fork chains by prefixing the description.
+    fork_count = sum((record["desc"] or "").startswith("⑂") for record in recs)
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
     return {
         "generated": now,
@@ -375,6 +377,7 @@ def build_context(recs):
         "groups": group_ctx,
         "has_stale": bool(stale_count),
         "stale_count": stale_count,
+        "has_forks": bool(fork_count),
     }
 
 
@@ -387,6 +390,8 @@ def box_tables(ctx):
     ]
     if ctx["has_stale"]:
         out.append("↻ matching summary may be stale; the session stayed active >1h")
+    if ctx["has_forks"]:
+        out.append("⑂ empty fork stubs hidden; resume the session shown")
     for group in ctx["groups"]:
         headers = ["Date", "Client", "Description", "Resume"]
         rows = []

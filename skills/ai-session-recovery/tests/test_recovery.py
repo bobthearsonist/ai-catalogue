@@ -109,6 +109,58 @@ class RecoveryTests(unittest.TestCase):
         )
         self.assertEqual(self.copilot._epoch("2026-10-06 16:45:00"), expected)
 
+    def test_lineage_reads_fork_links_and_messages(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            parent = Path(tmp) / "parent.jsonl"
+            parent.write_text(
+                "\n".join(json.dumps(r) for r in [
+                    {"type": "user", "cwd": "/w", "timestamp": "2026-01-01T00:00:00Z",
+                     "message": {"content": 'quoted {"type":"continued-in"} text'}},
+                    {"type": "continued-in", "continuedInSessionId": "child"},
+                ]) + "\n",
+                encoding="utf-8",
+            )
+            stub = Path(tmp) / "child.jsonl"
+            stub.write_text(
+                json.dumps({"type": "ai-title", "aiTitle": "T"}) + "\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                self.claude.lineage(str(parent)), (True, {"child"}, {"child"})
+            )
+            self.assertEqual(self.claude.lineage(str(stub)), (False, set(), set()))
+
+    def test_collapse_follows_continuation_over_parent_bookkeeping(self):
+        # The resume stamps the parent at fork time, so it can look newer.
+        nodes = {
+            "parent": {"epoch": 300, "has_messages": True,
+                       "linked": {"child"}, "continued": {"child"}},
+            "child": {"epoch": 290, "has_messages": True,
+                      "linked": {"parent"}, "continued": set()},
+        }
+        self.assertEqual(self.claude.collapse_chains(nodes), {"child": 0})
+
+    def test_collapse_hides_empty_stub_behind_parent(self):
+        nodes = {
+            "parent": {"epoch": 100, "has_messages": True, "linked": {"stub"}},
+            "stub": {"epoch": 200, "has_messages": False, "linked": set()},
+        }
+        self.assertEqual(self.claude.collapse_chains(nodes), {"parent": 1})
+
+    def test_collapse_prefers_newest_real_fork_without_marker(self):
+        nodes = {
+            "old": {"epoch": 100, "has_messages": True, "linked": {"new"}},
+            "new": {"epoch": 200, "has_messages": True, "linked": {"old"}},
+            "solo": {"epoch": 50, "has_messages": False, "linked": set()},
+        }
+        self.assertEqual(
+            self.claude.collapse_chains(nodes), {"new": 0, "solo": 0}
+        )
+
+    def test_collapse_follows_links_to_sessions_not_on_disk(self):
+        nodes = {"a": {"epoch": 1, "has_messages": True, "linked": {"gone"}}}
+        self.assertEqual(self.claude.collapse_chains(nodes), {"a": 0})
+
 
 if __name__ == "__main__":
     unittest.main()
