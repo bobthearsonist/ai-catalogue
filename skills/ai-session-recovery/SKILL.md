@@ -97,7 +97,8 @@ exists but the session stayed active more than an hour afterwards, `✓` summari
 `●2 ✓` is still open: summarized, with tasks left. Summary matching checks every
 context on this machine by default and also matches a collapsed fork's ancestor ids,
 so a note naming the parent still counts for the child row. Each context's
-`ai_session_folders` resolve against `obsidian.vault_path`; `--profile` limits it to a
+`ai_session_folders` resolve against that context's vault (`vault`, else `default_vault`,
+under the `obsidian.vault_path` root); `--profile` limits it to a
 comma-separated subset. With no machine config the column shows tasks only, and
 `--open`/`--unsummarized` exit with an error. A blank task count means the store has
 no entry for that id, not zero tasks. **`⑂`** marks a fork chain where resume left
@@ -106,7 +107,8 @@ empty stub sessions that were hidden.
 ```yaml
 # ~/ai/local.yaml — each machine declares only the contexts it has
 obsidian:
-  vault_path: /Users/me/Obsidian/Vault
+  vault_path: /Users/me/Obsidian       # root holding every vault
+  default_vault: Main
   contexts:
     personal: {ai_session_folders: ['0 AI Sessions']}
     work:     {ai_session_folders: ['Work/AI Sessions']}
