@@ -23,6 +23,11 @@
 
 [ -n "$HOME" ] || HOME="$USERPROFILE"
 
+# The gate measures Claude Code's own 5-hour window. Copilot CLI also runs this
+# plugin's hooks and sets COPILOT_PLUGIN_ROOT (Claude Code does not); its work
+# must not stop because Claude's quota is nearly spent.
+[ -n "${COPILOT_PLUGIN_ROOT:-}" ] && exit 0
+
 THRESHOLD=${CLAUDE_USAGE_GATE_THRESHOLD:-90}
 STATE="$HOME/.claude/rate-limit-state"
 OFF_SWITCH="$HOME/.claude/usage-gate-off"
