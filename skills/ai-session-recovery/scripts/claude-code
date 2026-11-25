@@ -93,23 +93,37 @@ def cwd_from_transcript(jf):
 
 
 def describe(jf):
-    """Short description for a session, cheapest good source first:
-      1. Claude Code's own generated `aiTitle` (what /resume shows) — zero-cost, it's
-         already in the transcript. Stable early, so we take the first one and stop.
-      2. Fallback: the first real user message (for sessions too short to be titled).
-    Single line-scan; no LLM, no extra I/O beyond the file we'd read anyway."""
-    first_user = ""
+    return describe_with_source(jf)[0]
+
+
+def describe_with_source(jf):
+    """(description, is_title) for a session, best source first:
+      1. `agent-name`: the name pinned with `claude --name` or /rename.
+      2. `ai-title`: Claude Code's generated title (what /resume shows).
+      3. Fallback: the first real user message (sessions too short to be titled).
+    Lines are prefiltered by substring so only candidate records get JSON-parsed."""
+    first_user, ai_title = "", ""
     try:
         with open(jf) as fh:
             for line in fh:
+                if '"agent-name"' in line:
+                    kind = "agent-name"
+                elif '"ai-title"' in line and not ai_title:
+                    kind = "ai-title"
+                elif '"user"' in line and not first_user and not ai_title:
+                    kind = "user"
+                else:
+                    continue
                 try:
                     o = json.loads(line)
-                except Exception:
+                except ValueError:
                     continue
                 t = o.get("type")
-                if t == "ai-title" and o.get("aiTitle"):
-                    return " ".join(o["aiTitle"].split())[:70]
-                if t == "user" and not first_user:
+                if t == "agent-name" and o.get("agentName"):
+                    return " ".join(o["agentName"].split())[:70], True
+                if t == "ai-title" and o.get("aiTitle") and not ai_title:
+                    ai_title = " ".join(o["aiTitle"].split())[:70]
+                if t == "user" and kind == "user":
                     content = (o.get("message") or {}).get("content")
                     text = content if isinstance(content, str) else (
                         " ".join(p.get("text", "") for p in content
@@ -117,11 +131,15 @@ def describe(jf):
                         if isinstance(content, list) else "")
                     text = " ".join(text.split())
                     # skip command/system/skill wrappers, not real prompts
-                    if text and not text.startswith(("<", "Base directory for this skill:", "Caveat:")):
+                    if text and not text.startswith(("<", "Base directory for this skill:", "Caveat:",
+                                                     # compaction preamble in a continued session
+                                                     "This session is being continued from a previous")):
                         first_user = text[:70]
     except OSError:
         pass
-    return first_user
+    if ai_title:
+        return ai_title, True
+    return first_user, False
 
 
 def timestamp_epoch(value):
@@ -266,6 +284,21 @@ def open_tasks(sid):
     return count if known else None
 
 
+# Claude Code sets superseded files aside as "<id>.orphaned-<ts>-<hash>.jsonl" when a
+# resume reuses the id. Only an exact "<uuid>.jsonl" name is a resumable session.
+_SESSION_FILE_RE = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jsonl$")
+
+
+def transcripts():
+    """Yield (session_id, path) for top-level transcripts (2 levels deep, which
+    skips */subagents/*), ignoring set-aside and other non-session files."""
+    for jf in glob.glob(f"{PROJECTS}/*/*.jsonl"):
+        name = os.path.basename(jf)
+        if _SESSION_FILE_RE.match(name):
+            yield name[:-6], jf
+
+
 def find_transcript(sid):
     hits = glob.glob(f"{PROJECTS}/*/{sid}.jsonl")
     return hits[0] if hits else None
@@ -279,9 +312,8 @@ def emit_tsv():
     matches the OpenCode/Copilot adapters, which also enumerate everything — the 6h
     window is reserved for the focused human --orphans view, not this full listing."""
     index = {d.get("sessionId"): d for d in load_live() if d.get("sessionId")}
-    seen, found, nodes = set(), {}, {}
-    for jf in glob.glob(f"{PROJECTS}/*/*.jsonl"):  # 2 levels deep: skips */subagents/*
-        sid = os.path.basename(jf)[:-6]
+    seen, found, nodes, titles = set(), {}, {}, {}
+    for sid, jf in transcripts():
         if sid in seen:
             continue
         seen.add(sid)
@@ -293,12 +325,15 @@ def emit_tsv():
         if d:  # enrich from the live index
             epoch = int((d.get("updatedAt") or d.get("startedAt") or 0) / 1000) or mtime
             cwd = d.get("cwd") or cwd_from_transcript(jf)
-            desc = d.get("name") or describe(jf)
+            desc, titled = (d["name"], True) if d.get("name") else describe_with_source(jf)
         else:
             epoch = last_activity(jf) or mtime
-            cwd, desc = cwd_from_transcript(jf), describe(jf)
+            cwd = cwd_from_transcript(jf)
+            desc, titled = describe_with_source(jf)
         has_messages, linked, continued = lineage(jf)
         found[sid] = (epoch, cwd, desc)
+        if titled:
+            titles[sid] = (epoch, desc)
         nodes[sid] = {"epoch": epoch, "has_messages": has_messages,
                       "linked": linked, "continued": continued}
 
@@ -308,6 +343,12 @@ def emit_tsv():
         if not cwd:  # stubs carry no cwd; borrow one from a linked session
             cwd = next((found[o][1] for o in nodes[sid]["linked"]
                         if o in found and found[o][1]), None)
+        if sid not in titles:
+            # Compacted or late-titled forks can lack an ai-title; the newest
+            # titled session in the same chain names the same work.
+            borrowed = [titles[m] for m in members if m in titles]
+            if borrowed:
+                desc = max(borrowed)[1]
         if stubs:
             desc = f"⑂ {desc}"
         # Max, not sum: a fork may start from a copy of its parent's task list.
@@ -332,8 +373,7 @@ def emit_tsv():
 def print_orphans(live_ids):
     cutoff = time.time() - ORPHAN_WINDOW_S
     found = []
-    for jf in glob.glob(f"{PROJECTS}/*/*.jsonl"):
-        sid = os.path.basename(jf)[:-6]
+    for sid, jf in transcripts():
         if sid in live_ids:
             continue
         activity = last_activity(jf)
