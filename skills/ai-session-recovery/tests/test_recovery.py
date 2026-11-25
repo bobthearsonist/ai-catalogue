@@ -118,6 +118,25 @@ class RecoveryTests(unittest.TestCase):
             },
         )
 
+    def test_contexts_resolve_against_named_vaults_under_root(self):
+        profiles = self.renderer.contexts_to_profiles(
+            {
+                "vault_path": "/root",
+                "default_vault": "Main",
+                "contexts": {
+                    "work": {"ai_session_folders": ["0 Work/AI Sessions"]},
+                    "cars": {"vault": "Recipes", "ai_session_folders": ["AI"]},
+                },
+            }
+        )
+        self.assertEqual(
+            profiles,
+            {
+                "work": {"notes": ["/root/Main/0 Work/AI Sessions"]},
+                "cars": {"notes": ["/root/Recipes/AI"]},
+            },
+        )
+
     def test_missing_machine_config_is_an_error(self):
         with self.assertRaisesRegex(ValueError, "obsidian.vault_path"):
             self.renderer.contexts_to_profiles({})

@@ -159,18 +159,30 @@ def session_key(sid):
     return sid if sid.startswith("ses_") else sid.lower()
 
 
+def context_vault_dir(obsidian, ctx):
+    """Absolute vault folder for one context.
+
+    `vault_path` is the root holding every vault; a context names its vault with
+    `vault`, else `default_vault` applies. With neither set (legacy single-vault
+    config) `vault_path` is the vault itself. Mirrors obsidian-notes/vault.sh."""
+    root = os.path.expanduser((obsidian or {}).get("vault_path") or "")
+    vault = (ctx or {}).get("vault") or (obsidian or {}).get("default_vault") or ""
+    return os.path.join(root, vault) if root and vault else root
+
+
 def contexts_to_profiles(obsidian):
     """Map `obsidian.contexts` from local.yaml to {name: {"notes": [dirs]}}.
 
-    Each context's ai_session_folders are vault-relative, so they resolve against
-    vault_path. Contexts without session folders are dropped."""
-    vault = os.path.expanduser((obsidian or {}).get("vault_path") or "")
+    Each context's ai_session_folders are relative to that context's vault
+    (see context_vault_dir). Contexts without session folders are dropped."""
+    root = (obsidian or {}).get("vault_path") or ""
     profiles = {}
     for name, ctx in ((obsidian or {}).get("contexts") or {}).items():
         folders = (ctx or {}).get("ai_session_folders") or []
         if folders:
-            profiles[name] = {"notes": [os.path.join(vault, f) for f in folders]}
-    if not vault or not profiles:
+            base = context_vault_dir(obsidian, ctx)
+            profiles[name] = {"notes": [os.path.join(base, f) for f in folders]}
+    if not root or not profiles:
         raise ValueError(
             f"set obsidian.vault_path and obsidian.contexts (with ai_session_folders) in {LOCAL_YAML}"
         )
