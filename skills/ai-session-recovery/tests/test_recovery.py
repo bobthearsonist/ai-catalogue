@@ -254,6 +254,40 @@ class RecoveryTests(unittest.TestCase):
             con.close()
             self.assertEqual(self.copilot.open_tasks(sid), 3)
 
+    def test_describe_prefers_pinned_name_then_title_then_prompt(self):
+        def write(tmp, records):
+            path = Path(tmp) / "s.jsonl"
+            path.write_text("\n".join(json.dumps(r) for r in records) + "\n")
+            return str(path)
+
+        preamble = {"type": "user", "message": {"content":
+                    "This session is being continued from a previous conversation"}}
+        prompt = {"type": "user", "message": {"content": "fix the shed AP"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            d = self.claude.describe_with_source
+            self.assertEqual(d(write(tmp, [preamble, prompt])), ("fix the shed AP", False))
+            self.assertEqual(
+                d(write(tmp, [prompt, {"type": "ai-title", "aiTitle": "Generated"}])),
+                ("Generated", True),
+            )
+            self.assertEqual(
+                d(write(tmp, [{"type": "ai-title", "aiTitle": "Generated"},
+                              {"type": "agent-name", "agentName": "Pinned"}])),
+                ("Pinned", True),
+            )
+
+    def test_transcripts_skip_set_aside_files(self):
+        sid = "5d9f2c83-4e6b-4a71-8f32-8b7c6d5e4f30"
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp) / "-w"
+            proj.mkdir()
+            for name in (f"{sid}.jsonl", f"{sid}.orphaned-1795638911463-55473b59.jsonl",
+                         "notes.jsonl"):
+                (proj / name).write_text("{}\n")
+            self.addCleanup(setattr, self.claude, "PROJECTS", self.claude.PROJECTS)
+            self.claude.PROJECTS = tmp
+            self.assertEqual([s for s, _ in self.claude.transcripts()], [sid])
+
 
 if __name__ == "__main__":
     unittest.main()
