@@ -82,33 +82,44 @@ obsidian create path="{ai_session_folder}/{YYYY-MM-DD} {topic}/{YYYY-MM-DD} {top
 
 ## Configuration
 
-Folder layout is stored in `~/ai/local.yaml` (per-machine, gitignored) under `obsidian.contexts`. Each key is a user-defined context (the names are free-form — agents enumerate them, they aren't hardcoded):
+Vaults and folder layout are stored in `~/ai/local.yaml` (per-machine, gitignored). `obsidian.vault_path` is the **root folder that holds every vault**; each vault is a folder under it that contains `.obsidian/`. `obsidian.contexts` keys are user-defined contexts (the names are free-form — agents enumerate them, they aren't hardcoded):
 
 ```yaml
 obsidian:
-  vault_path: /path/to/your/obsidian/vault
+  vault_path: /path/to/Obsidian       # root: every vault is a folder under here
+  default_vault: Main                 # vault used when a context names none
   contexts:
     <context-name>:
+      vault: <vault folder name>      # optional, defaults to default_vault
       daily_folder: <vault-relative path>
       ai_session_folders:
         - <vault-relative path>     # session summaries go in [0]
 ```
 
-### Resolving folders
+Legacy single-vault configs (no `default_vault`) still work: `vault_path` is then treated as the vault itself.
 
-Don't grep `local.yaml` yourself — use the helper script. It hides the YAML shape and works for any context the user has defined.
+### Resolving vaults and folders
+
+Don't grep `local.yaml` or build vault paths yourself — use the helper scripts. They hide the YAML shape and handle both layouts. Never hardcode a vault path in a skill, script or note.
 
 ```bash
+# every vault on this machine (TSV: <name>\t<absolute path>\t<default|->)
+~/ai/skills/obsidian-notes/scripts/vault.sh
+~/ai/skills/obsidian-notes/scripts/vault.sh --default    # default vault path
+~/ai/skills/obsidian-notes/scripts/vault.sh "Recipes"  # one vault's path
+~/ai/skills/obsidian-notes/scripts/vault.sh --root       # the root itself
+
 # list available context keys (one per line)
 ~/ai/skills/obsidian-notes/scripts/context.sh
 
-# get folder fields for a specific context (TSV: <field>\t<value>)
+# fields for one context (TSV: <field>\t<value>); folders are relative to vault_dir
 ~/ai/skills/obsidian-notes/scripts/context.sh work
-# → daily_folder         Work/Daily
+# → vault_dir            /Users/me/Obsidian/Main
+#   daily_folder         Work/Daily
 #   ai_session_folders   Work/AI Sessions
 ```
 
-Exit codes: `0` success · `1` config missing · `2` no `obsidian.contexts` defined · `3` requested context not found.
+Exit codes (both scripts): `0` success · `1` config missing · `2` vault root or `obsidian.contexts` missing · `3` requested vault or context not found.
 
 ### Picking the active context
 

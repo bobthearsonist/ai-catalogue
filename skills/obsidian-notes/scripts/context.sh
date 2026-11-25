@@ -4,6 +4,8 @@
 # Schema (under `obsidian.contexts`):
 #   contexts:
 #     <name>:
+#       vault: <vault folder under obsidian.vault_path>   # optional, defaults to
+#                                                         # obsidian.default_vault
 #       daily_folder: <vault-relative path>
 #       ai_session_folders:
 #         - <vault-relative path>
@@ -12,7 +14,8 @@
 # Usage:
 #   context.sh                  # list context keys, one per line
 #   context.sh <name>           # TSV: <field>\t<value> for that context
-#                               # (ai_session_folders is repeated per entry)
+#                               # vault_dir (absolute) comes first; folders are
+#                               # relative to it; ai_session_folders repeats
 #   context.sh --help
 #
 # Exit codes:
@@ -49,6 +52,18 @@ fi
 
 name="$1"
 grep -qxF "$name" <<<"$keys" || die "context '$name' not found (have: $(tr '\n' ' ' <<<"$keys"))" 3
+
+# Resolve this context's vault: contexts.<name>.vault, else default_vault,
+# else (legacy single-vault config) vault_path itself. See vault.sh.
+vault="$(yq e ".obsidian.contexts.\"$name\".vault // \"\"" "$CONFIG")"
+[[ "$vault" == "null" ]] && vault=""
+here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -n "$vault" ]]; then
+  vault_dir="$("$here/vault.sh" "$vault")" || exit $?
+else
+  vault_dir="$("$here/vault.sh" --default)" || exit $?
+fi
+printf 'vault_dir\t%s\n' "$vault_dir"
 
 daily="$(yq e ".obsidian.contexts.\"$name\".daily_folder // \"\"" "$CONFIG")"
 [[ -n "$daily" && "$daily" != "null" ]] && printf 'daily_folder\t%s\n' "$daily"
