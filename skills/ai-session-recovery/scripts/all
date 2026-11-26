@@ -28,7 +28,6 @@ SESSION_RE = re.compile(
     r"((?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
     r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12})|(?:ses_[A-Za-z0-9]+))`?"
 )
-RESUME_GRACE_S = 3600
 
 
 def positive_days(value):
@@ -79,7 +78,7 @@ def parse_args(argv=None):
     parser.add_argument(
         "--open",
         action="store_true",
-        help="show only open sessions: unfinished tasks, or no/stale summary",
+        help="show only open sessions: unfinished tasks, or no summary",
     )
     parser.add_argument(
         "--profile",
@@ -254,7 +253,7 @@ def note_index(profiles, selected_names):
             f"unknown profile(s): {', '.join(unknown)}; available: {available}"
         )
 
-    index = {}
+    index = set()
     existing_roots = 0
     for name in names:
         profile_roots = 0
@@ -267,13 +266,11 @@ def note_index(profiles, selected_names):
                 try:
                     with open(path, encoding="utf-8", errors="replace") as handle:
                         text = handle.read()
-                    noted_at = os.path.getmtime(path)
                 except OSError as exc:
                     print(f"warning: could not read note {path}: {exc}", file=sys.stderr)
                     continue
                 for match in SESSION_RE.finditer(text):
-                    key = session_key(match.group(1))
-                    index[key] = max(index.get(key, 0), noted_at)
+                    index.add(session_key(match.group(1)))
         if selected_names and not profile_roots:
             print(
                 f"warning: profile {name!r} has no note roots on this machine",
@@ -289,19 +286,16 @@ def note_index(profiles, selected_names):
 
 
 def summary_state(record, index):
-    """'ok', 'stale' or 'none' for a record, matched by its id or any alias.
+    """'ok' or 'none' for a record, matched by its id or any alias.
 
     Aliases matter for collapsed fork chains: the note may name the parent id
     while the row shows the child that carries the latest turns."""
     keys = [record["id"], *record.get("aliases", [])]
-    noted_at = max((index.get(session_key(k), 0) for k in keys), default=0)
-    if not noted_at:
-        return "none"
-    return "stale" if record["epoch"] > noted_at + RESUME_GRACE_S else "ok"
+    return "ok" if any(session_key(k) in index for k in keys) else "none"
 
 
 def is_open(record):
-    return bool(record.get("open_tasks")) or record.get("summary") in ("none", "stale")
+    return bool(record.get("open_tasks")) or record.get("summary") == "none"
 
 
 def filter_records(recs, args, now=None):
@@ -320,7 +314,7 @@ def filter_records(recs, args, now=None):
     if index is not None:
         recs = [dict(record, summary=summary_state(record, index)) for record in recs]
     if args.unsummarized:
-        recs = [r for r in recs if r.get("summary") in ("none", "stale")]
+        recs = [r for r in recs if r.get("summary") == "none"]
     if args.open:
         recs = [r for r in recs if is_open(r)]
     return recs
@@ -356,7 +350,7 @@ def render(tmpl, ctx):
     return sections(tmpl, ctx)
 
 
-OPEN_LEGEND = "Open: ●N unfinished tasks · ○ no summary · ↻ summary stale (active >1h after) · ✓ summarized"
+OPEN_LEGEND = "Open: ●N unfinished tasks · ○ no summary · ✓ summarized"
 
 
 def open_marker(record):
@@ -364,7 +358,7 @@ def open_marker(record):
     parts = []
     if record.get("open_tasks"):
         parts.append(f"●{record['open_tasks']}")
-    mark = {"none": "○", "stale": "↻", "ok": "✓"}.get(record.get("summary"))
+    mark = {"none": "○", "ok": "✓"}.get(record.get("summary"))
     if mark:
         parts.append(mark)
     return " ".join(parts)
