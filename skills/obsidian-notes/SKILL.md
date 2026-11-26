@@ -27,8 +27,14 @@ The CLI controls the running Obsidian app from the terminal. **Use the CLI, not 
 `obsidian daily` follows the core Daily Notes plugin, which supports only one
 daily folder per vault, and its CLI creation path may not run a Templater folder
 template. Do not use it to create a note for a configured context. Resolve that
-context's `daily_folder` and invoke its Templater folder template directly as
-described in the session-summary workflow below.
+context's `daily_folder` (`$DAILY`) and invoke its Templater folder template
+directly. Only do this when a daily note is itself needed — the session-summary
+workflow below never creates one:
+
+```bash
+yyyymmdd="$(date +%Y%m%d)"
+obsidian eval code="(async()=>{const folder='$DAILY'.replace(/\/+$/,'');const name='$yyyymmdd';const path=folder+'/'+name+'.md';let daily=app.vault.getAbstractFileByPath(path);if(!daily){const tp=app.plugins.plugins['templater-obsidian'];if(!tp)throw new Error('Templater is not enabled');const normalize=s=>s.replace(/^\/+|\/+$/g,'');const rule=(tp.settings.folder_templates||[]).filter(r=>{const configured=normalize(r.folder);return folder===configured||folder.startsWith(configured+'/')}).sort((a,b)=>normalize(b.folder).length-normalize(a.folder).length)[0];if(!rule)throw new Error('No Templater folder template configured for '+folder);const tpl=app.vault.getAbstractFileByPath(rule.template);if(!tpl)throw new Error('Template not found: '+rule.template);daily=await tp.templater.create_new_note_from_template(tpl,folder,name,false);if(!daily)throw new Error('Failed to create '+path)}return daily.path})()"
+```
 
 ### Reliable multiline formatting
 
@@ -167,14 +173,41 @@ obsidian tag name="#ai-tooling" verbose
 - If unsure between similar tags, check usage with `obsidian tag name="#tag" verbose`.
 - Only create a new tag when no close existing tag is found.
 
+## Project Hub Notes (headless creation)
+
+`Templates/ProjectTemplate.md` creates a project hub note (`Work/projects/<folder>`) but is fully interactive — it prompts a human via Templater `tp.system.suggester`/`tp.system.prompt` for work-item type and tag, with no parameter-passing mechanism. That makes it undrivable from the CLI or an agent. The non-interactive parts (duplicate-page guard, rename-to-number, and frontmatter: `type: project-hub`, `created`, `state`, `story`/`bug` number, `feature`, `tags`) live in the shared Templater user script `Templates/scripts/projectHubBuild.js`, called by both:
+
+- **`ProjectTemplate.md`** — the interactive, human-facing template. Unchanged UX: same prompts, same order, same duplicate protection.
+- **`ProjectTemplateHeadless.md`** — the agent-facing template. No prompts; it reads `{ type, number, tag, feature?, state? }` from a one-shot `window.__projectHubArgs` global the caller sets right before invoking Templater, then calls the identical shared builder — so both templates produce the same hub note structure.
+
+Create a project hub note headlessly:
+
+```bash
+obsidian eval code="(async()=>{
+  const args = { type: 'story', number: '123456', tag: 'story-123456' }; // type: bug|story|none
+  window.__projectHubArgs = args;
+  const t = app.plugins.plugins['templater-obsidian'].templater;
+  const tpl = app.vault.getAbstractFileByPath('Templates/ProjectTemplateHeadless.md');
+  const folder = 'Work/projects/123456 Short Project Name';
+  if (!app.vault.getAbstractFileByPath(folder)) await app.vault.createFolder(folder);
+  const f = await t.create_new_note_from_template(tpl, folder, args.number, false);
+  return f ? f.path : 'duplicate-or-failed';
+})()"
+```
+
+- For `type: 'bug'`/`'story'`, the builder renames the note to `args.number` regardless of the filename passed to `create_new_note_from_template` — pass `args.number` as the filename for clarity.
+- For `type: 'none'`, there is no work-item number to rename to, so pass a real filename (the hub's title) and omit `number`.
+- Pass `feature` (parent feature/epic id) and/or `state` (defaults to `Active` for bug/story) in `args` when known; both are optional and can still be hand-edited later, exactly like the interactive flow.
+- The shared builder returns `false` for an existing work-item hub; the template opens that hub and removes the temporary note. Templater's `create_new_note_from_template` can return `undefined` for this early-return path or for a parsing failure, so a falsy CLI result alone is not proof of a duplicate. Verify the target note and check reported errors.
+
 ## Session Summary Workflow (auto-trigger)
 
-Each session lives in its own **subfolder** inside the active context's `ai_session_folders[0]`, named `{YYYY-MM-DD} {topic}`. The folder contains the summary `.md` and its sibling visual sidecar (`{YYYY-MM-DD} {topic}-overview.json`) that the `visual-notes` skill writes and the plugin fence renders. The daily note is not appended to — it gets a one-line wikilink under a `## Sessions` heading so it remains the navigation hub.
+Each session lives in its own **subfolder** inside the active context's `ai_session_folders[0]`, named `{YYYY-MM-DD} {topic}`. The folder contains the summary `.md` and its sibling visual sidecar (`{YYYY-MM-DD} {topic}-overview.json`) that the `visual-notes` skill writes and the plugin fence renders. Never append a session summary, wikilink, or `## Sessions` heading to a daily note. The daily template's modified-files Dataview query discovers session notes through their date tags.
 
 - **Session subfolder**: `{ai_session_folder}/{YYYY-MM-DD} {topic}/`
 - **Summary file**: `{ai_session_folder}/{YYYY-MM-DD} {topic}/{YYYY-MM-DD} {topic}.md`
 - **Visual sidecar** (written by `visual-notes`, rendered by the fence): `{ai_session_folder}/{YYYY-MM-DD} {topic}/{YYYY-MM-DD} {topic}-overview.json`
-- **Daily note path** (for the cross-link): `{daily_folder}/{YYYYMMDD}.md`
+- **Daily note path** (for an existing daily visual): `{daily_folder}/{YYYYMMDD}.md`
 - **`{topic}`**: the brief description after `## AI Session Summary - ` in the summary header, lowercased, with `/` and `\` replaced by `-` and surrounding whitespace stripped. Collision → append ` (2)`, ` (3)`, etc. to the subfolder name (and propagate to the summary filename so they stay matched).
 
 ### Frontmatter + skeleton come from the vault template
@@ -362,13 +395,9 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
    - Add the metrics line (`**Time:** HH:MM | **Tokens:** ... | **Cost:** ...`) and the `**Harness:** ... | **Model:** ... | **Session:** ...` line if the template's defaults don't apply.
 
    If the eval returns a path ending in a numeric suffix (Templater auto-dedupes a name clash) or the subfolder already holds a summary, append ` (2)`, ` (3)`, etc. to `$slug` (the subfolder name AND the `.md` filename — keep them matched) and retry so the folder and file stay matched.
-10. **Create and cross-link the context's daily note** — core `obsidian daily` may point at a different context, so create a missing `$DAILY/$yyyymmdd.md` from the longest matching Templater folder rule. Then add the wikilink under `## Sessions` idempotently. Obsidian resolves wikilinks by filename, so `[[$slug]]` finds the session summary regardless of which folder it lives in.
-    ```bash
-    yyyymmdd="$(date +%Y%m%d)"
-    obsidian eval code="(async()=>{const folder='$DAILY'.replace(/\/+$/,'');const name='$yyyymmdd';const path=folder+'/'+name+'.md';let daily=app.vault.getAbstractFileByPath(path);if(!daily){const tp=app.plugins.plugins['templater-obsidian'];if(!tp)throw new Error('Templater is not enabled');const normalize=s=>s.replace(/^\/+|\/+$/g,'');const rule=(tp.settings.folder_templates||[]).filter(r=>{const configured=normalize(r.folder);return folder===configured||folder.startsWith(configured+'/')}).sort((a,b)=>normalize(b.folder).length-normalize(a.folder).length)[0];if(!rule)throw new Error('No Templater folder template configured for '+folder);const tpl=app.vault.getAbstractFileByPath(rule.template);if(!tpl)throw new Error('Template not found: '+rule.template);daily=await tp.templater.create_new_note_from_template(tpl,folder,name,false);if(!daily)throw new Error('Failed to create '+path)}const heading='## Sessions';const link='- [[$slug]]';const lines=(await app.vault.cachedRead(daily)).split('\n');if(!lines.some(line=>line.trim()===link)){let index=lines.findIndex(line=>line.trim()===heading);if(index<0){if(lines.at(-1)!=='')lines.push('');lines.push(heading);index=lines.length-1}lines.splice(index+1,0,link);await app.vault.modify(daily,lines.join('\n'))}return daily.path})()"
-    ```
+10. **Leave the daily note unchanged** — do not append a `## Sessions` heading, session wikilink, or summary text. The template's modified-files Dataview query automatically surfaces same-date session notes by date tag.
 11. **Verify** the session file landed:
    ```bash
    obsidian read path="$SESSIONS/$slug/$slug.md"
    ```
-12. **Update the daily overview** — invoke `visual-notes` for the daily note; it updates the daily `{YYYYMMDD}-overview.json` (rendered by the daily note's own fence) with this session's key outcomes and connections.
+12. **Update an existing daily overview** — if the context's daily note exists, invoke `visual-notes` for it. Update only the `{YYYYMMDD}-overview.json` sidecar; do not create or append to a daily note just to record the session.
