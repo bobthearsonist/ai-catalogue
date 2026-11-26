@@ -63,6 +63,10 @@ Two non-obvious gotchas worth knowing before you trust an adapter's output:
   `session.db`. A blank count means that store has nothing for the id.
 - **Claude Code has no session title in its index** — the adapter harvests the
   `ai-title` record from the transcript (the same title `/resume` shows).
+- **Recovery runs and empty sessions are hidden.** The Claude adapter drops a resume
+  chain whose first user message invoked this skill (it exists to produce the report,
+  and forks inherit that first message) and any chain with no messages at all, such
+  as a remote bridge session that never took a turn.
 - **Transcript mtimes are not activity times** — backup and sync jobs can touch every
   file. The Claude adapter reads the newest timestamp inside each transcript instead.
 
