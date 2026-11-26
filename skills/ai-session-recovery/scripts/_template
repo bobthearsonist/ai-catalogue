@@ -9,8 +9,8 @@ Contract (see ../SKILL.md "Adapter contract"):
   3. --tsv mode (required — this is what scripts/all consumes): one record per line,
      tab-separated, SIX fields in order:
        epoch <TAB> client <TAB> cwd <TAB> id <TAB> description <TAB> resume_cmd
-     epoch = Unix seconds (0 if unknown); description = short single line (<=70 ch,
-     no tabs); resume_cmd = bare 'cd "<cwd>" && <client> --resume <id>' (no parens).
+     epoch = Unix seconds (0 if unknown); description = full single line (no length cap;
+     renderers shorten it; no tabs); resume_cmd = bare 'cd "<cwd>" && <client> --resume <id>' (no parens).
      Two OPTIONAL trailing fields may follow (omit both, or leave either empty):
        <TAB> open_tasks <TAB> aliases
      open_tasks = count of unfinished tasks from the client's own task store, empty
