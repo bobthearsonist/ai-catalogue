@@ -3,7 +3,8 @@
 
 Per-client scripts emit normalized data with --tsv. This renderer merges the
 records, optionally removes sessions already summarized in configured note
-profiles, groups by project, and renders deterministic box tables or Markdown.
+profiles, groups by project, and renders deterministic box tables, Markdown,
+or a static HTML page.
 No LLM is involved.
 """
 import argparse
@@ -11,6 +12,7 @@ import datetime
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -22,6 +24,11 @@ ROOT = os.path.dirname(HERE)
 ADAPTERS = ["claude-code", "opencode", "copilot"]
 HOME = os.path.expanduser("~")
 DEFAULT_TEMPLATE = os.path.join(ROOT, "templates", "report.md")
+HTML_TEMPLATE = os.path.join(ROOT, "templates", "report.html")
+DEFAULT_HTML_DIR = os.path.join(
+    os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache"),
+    "ai-session-recovery",
+)
 LOCAL_YAML = os.environ.get("AI_LOCAL_YAML") or os.path.expanduser("~/ai/local.yaml")
 SESSION_RE = re.compile(
     r"\*\*Session:\*\*\s*`?"
@@ -59,6 +66,14 @@ def parse_args(argv=None):
         "--md",
         action="store_true",
         help="render Markdown instead of terminal box tables",
+    )
+    parser.add_argument(
+        "--html",
+        nargs="?",
+        const=DEFAULT_HTML_DIR,
+        metavar="DIR",
+        help="write a static HTML report (index.html + data.js) into DIR and print "
+        "the page path (default DIR: %(const)s)",
     )
     parser.add_argument(
         "--template",
@@ -423,6 +438,51 @@ def build_context(recs):
     }
 
 
+def html_report(recs, out_dir):
+    """Write the fixed page plus a generated data.js; return the page path.
+
+    The page loads its data with a <script> tag rather than fetch(), because
+    browsers refuse fetch() on file:// URLs. Only data.js changes between runs."""
+    os.makedirs(out_dir, exist_ok=True)
+    sessions = []
+    for record in sorted(recs, key=lambda r: r["epoch"], reverse=True):
+        cwd = record["cwd"]
+        resume = record["resume"].replace(HOME, "$HOME")
+        sessions.append(
+            {
+                "epoch": record["epoch"],
+                "client": record["client"],
+                "project": cwd.replace(HOME, "~") if cwd and cwd != "?" else "(unknown)",
+                "id": record["id"],
+                "desc": record["desc"],
+                "open_tasks": record.get("open_tasks"),
+                "summary": record.get("summary"),
+                "open": is_open(record),
+                # Full command is what gets copied; the table shows only the client
+                # part because the group heading already names the directory.
+                "resume": resume,
+                "command": resume.split("&& ", 1)[-1],
+            }
+        )
+    has_status = any(
+        record.get("summary") or record.get("open_tasks") is not None
+        for record in recs
+    )
+    payload = {
+        "generated": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "has_status": has_status,
+        "open_count": sum(s["open"] for s in sessions) if has_status else 0,
+        "sessions": sessions,
+    }
+    # "</" would let a description close the <script> element early.
+    data = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+    with open(os.path.join(out_dir, "data.js"), "w", encoding="utf-8") as handle:
+        handle.write(f"window.REPORT = {data};\n")
+    page = os.path.join(out_dir, "index.html")
+    shutil.copyfile(HTML_TEMPLATE, page)
+    return page
+
+
 def box_tables(ctx):
     """Render each project group as a Unicode box-drawing table."""
     desc_cap = 40
@@ -483,6 +543,13 @@ def main(argv=None):
         return 2
     if not recs:
         print("No sessions matched the selected filters.")
+        return 0
+    if args.html:
+        try:
+            print(html_report(recs, os.path.expanduser(args.html)))
+        except OSError as exc:
+            print(f"error: could not write HTML report: {exc}", file=sys.stderr)
+            return 2
         return 0
     ctx = build_context(recs)
     if args.md:
