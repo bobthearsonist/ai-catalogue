@@ -10,6 +10,14 @@
 #       ai_session_folders:
 #         - <vault-relative path>
 #         - ...
+#       hubs:                      # optional project hub conventions
+#         folder: <vault-relative path>
+#         type: <frontmatter type value that marks a hub>
+#         template: <headless Templater template path>      # optional
+#         args_global: <window property the template reads>
+#         work_item_field: <field>                          # optional
+#         status_field: <field>
+#         statuses: [<value>, ...]                          # first is the default
 #
 # Usage:
 #   context.sh                  # list context keys, one per line
@@ -72,3 +80,18 @@ yq e ".obsidian.contexts.\"$name\".ai_session_folders[]?" "$CONFIG" 2>/dev/null 
   | while IFS= read -r folder; do
       [[ -n "$folder" ]] && printf 'ai_session_folders\t%s\n' "$folder"
     done
+
+# Optional hub conventions: one hubs.<key> line per scalar, one per status.
+for key in folder type template args_global work_item_field status_field; do
+  value="$(yq e ".obsidian.contexts.\"$name\".hubs.$key // \"\"" "$CONFIG")"
+  if [[ -n "$value" && "$value" != "null" ]]; then
+    printf 'hubs.%s\t%s\n' "$key" "$value"
+  fi
+done
+yq e ".obsidian.contexts.\"$name\".hubs.statuses[]?" "$CONFIG" 2>/dev/null \
+  | while IFS= read -r status; do
+      if [[ -n "$status" ]]; then
+        printf 'hubs.statuses\t%s\n' "$status"
+      fi
+    done
+exit 0
