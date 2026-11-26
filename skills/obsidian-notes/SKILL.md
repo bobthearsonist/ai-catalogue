@@ -1,90 +1,56 @@
 ---
 name: obsidian-notes
 description: >-
-  Save session summaries and notes to an Obsidian vault. Use when saving a session
-  summary, appending to daily notes, creating Obsidian notes, writing to the
-  configured daily notes, running Dataview queries, or reading
-  vault content. AUTO-TRIGGER: When all items in the session's todo list are marked
-  completed. Also triggered at end of sessions when the user wants to capture work
-  done. Triggers on: "obsidian", "daily note", "Work Log",
-  "session summary", "save notes", "save to obsidian", "end of session",
-  "dataview", "vault query", todo-list-complete.
+  Save AI session summaries and daily-note entries to the user's Obsidian vaults
+   using their vault contexts, Templater
+  templates, Tasks format and tagging rules, and run Dataview queries against the
+  vault. Use when saving a session summary, appending to a context's daily note,
+  creating a project hub note or setting its status, choosing which vault or
+  context to write to, or running Dataview queries.
+  AUTO-TRIGGER: When all items in the session's todo list are marked completed.
+  Also triggered at end of sessions when the user wants to capture work done.
+  For general Obsidian CLI commands or Obsidian Markdown syntax, use
+  obsidian:obsidian-cli and obsidian:obsidian-markdown instead. Triggers on:
+  "daily note", "session summary", "save notes",
+  "save to obsidian", "end of session", "dataview", "vault query",
+  todo-list-complete.
 ---
 
 # Obsidian Notes
 
-Interact with Obsidian vaults using the **Obsidian CLI** (`obsidian`).
+The user's session-summary and daily-note workflow for their Obsidian vaults. Generic Obsidian usage lives in the official skills; load them for anything this skill doesn't cover:
 
-## Obsidian CLI
+- `obsidian:obsidian-cli`: running the CLI, `obsidian help`, command and parameter syntax, `file=`/`path=` targeting, `content=` escaping and size limits, `eval`.
+- `obsidian:obsidian-markdown`: wikilinks, embeds, callouts, properties (frontmatter) and tag syntax.
 
-The CLI controls the running Obsidian app from the terminal. **Use the CLI, not direct file system operations** — it respects vault settings, updates internal caches, and handles link resolution.
+Where this skill and those skills disagree, this skill wins on this machine.
 
-- Obsidian must be running (first command launches it if not)
-- Run `obsidian help` for all commands, `obsidian help <command>` for details
-- Do not rely on `vault=<name>`; verify the focused vault with `obsidian eval code="app.vault.getName()"` before writing
-- Multiline content: use `\n` only for short content; for larger blocks use a multiline variable (heredoc/here-string) and pass it as `content="$summary"`
+## Overrides to the official Obsidian skills
 
-`obsidian daily` follows the core Daily Notes plugin, which supports only one
-daily folder per vault, and its CLI creation path may not run a Templater folder
-template. Do not use it to create a note for a configured context. Resolve that
-context's `daily_folder` (`$DAILY`) and invoke its Templater folder template
-directly. Only do this when a daily note is itself needed — the session-summary
-workflow below never creates one:
+- **Put `vault=` first on every call.** `vault=<name>` only takes effect as the first parameter (`obsidian vault="$VAULT" eval …`); anywhere else it is ignored and the command runs against whichever vault is focused.
+- **Write through Obsidian, not the file system.** Unlike the general obsidian-cli guidance, which writes long or backslash-containing content straight to the note's file, go through the CLI and the vault API here (`obsidian append`, or `obsidian eval` with `app.vault.*`, as in the session-summary steps). Obsidian then updates its caches, resolves links, and lets the date-tags and LiveSync plugins see the change.
+- **Load long note bodies from a temp file.** `content=` runs into the Windows command-line length limit and breaks on quotes and backslashes. Write the body to a temp file, load it with a short eval, then read the note back. `cygpath -m` gives a `C:/…` path that needs no escaping inside the JavaScript string:
 
-```bash
-yyyymmdd="$(date +%Y%m%d)"
-obsidian eval code="(async()=>{const folder='$DAILY'.replace(/\/+$/,'');const name='$yyyymmdd';const path=folder+'/'+name+'.md';let daily=app.vault.getAbstractFileByPath(path);if(!daily){const tp=app.plugins.plugins['templater-obsidian'];if(!tp)throw new Error('Templater is not enabled');const normalize=s=>s.replace(/^\/+|\/+$/g,'');const rule=(tp.settings.folder_templates||[]).filter(r=>{const configured=normalize(r.folder);return folder===configured||folder.startsWith(configured+'/')}).sort((a,b)=>normalize(b.folder).length-normalize(a.folder).length)[0];if(!rule)throw new Error('No Templater folder template configured for '+folder);const tpl=app.vault.getAbstractFileByPath(rule.template);if(!tpl)throw new Error('Template not found: '+rule.template);daily=await tp.templater.create_new_note_from_template(tpl,folder,name,false);if(!daily)throw new Error('Failed to create '+path)}return daily.path})()"
-```
+  ```bash
+  body="$(mktemp)"; printf '%s\n' "$summary" > "$body"
+  obsidian vault="$VAULT" eval code="(async()=>{const t=require('fs').readFileSync('$(cygpath -m "$body")','utf8');const f=app.vault.getAbstractFileByPath('$NOTE');await app.vault.append(f,'\n'+t);return f.path})()"
+  obsidian vault="$VAULT" read path="$NOTE"
+  ```
 
-### Reliable multiline formatting
+  Use `app.vault.create(path, t)` for a new note and `app.vault.process(f, s => …)` to rewrite part of an existing one.
+- **Metadata-only fixes may go to disk, with guards.** When a fix must not count as an edit (for example removing a stray `date/…` tag without the date-tags plugin stamping today), edit the file on disk only if all of these hold:
+  - Obsidian is running. If a note is backdated while Obsidian is closed, LiveSync's startup scan treats its database copy as newer and restores it.
+  - The note is not open in an editor tab. Reloading it fires `editor-change`, and the date-tags plugin stamps it again.
+  - One file at a time, about two seconds apart. Obsidian's Windows watcher drops events from a burst of writes.
+  - Write the content and set the mtime back to back, then confirm the note's `stat.mtime` through `app.vault` and its Dataview page. When the mtime moved backwards, Dataview keeps serving the cached page until `app.plugins.plugins.dataview.index.import(file)` re-reads it.
+- **Count tags from the metadata cache.** `obsidian tags counts` can block the CLI pipe for minutes on a large vault. Use `obsidian vault="$VAULT" eval code="JSON.stringify(Object.entries(app.metadataCache.getTags()).sort((a,b)=>b[1]-a[1]).slice(0,150))"`.
+- **Don't use the `daily` commands for a configured context.** Unlike the general obsidian-cli guidance (`obsidian daily:read`, `obsidian daily:append`), `obsidian daily` follows the core Daily Notes plugin, which supports only one daily folder per vault, so it may point at a different context's folder, and its CLI creation path may not run a Templater folder template. Resolve the context's `daily_folder` (`$DAILY`) and invoke its Templater folder template directly. Only do this when a daily note is itself needed; the session-summary workflow below never creates one:
 
-Prefer these patterns to avoid broken escaping.
-
-```bash
-# Bash: build summary with literal newlines, then create the session file
-summary=$(cat <<'EOF'
-## AI Session Summary - topic #ai-tooling #dev-utils
-**Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 3
-**Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
-
-### Tools Used
-- Memory MCP - search_nodes - checked for prior context
-- Azure DevOps MCP - get_work_item - retrieved bug details
-
-### Outcomes
-- [x] Fixed NuGet restore failure for admin user context #ai-tooling #dev-utils #nuget-restore #environment-setup ✅ 2026-04-08
-  - `obsidian read path="..."`
-  - Snippet:
-    ~~~text
-    small excerpt
-    ~~~
-
-### Next Steps
-- [ ] Document NuGet admin workaround in wiki #ai-tooling #dev-utils #documentation
-EOF
-)
-obsidian create path="{ai_session_folder}/{YYYY-MM-DD} {topic}/{YYYY-MM-DD} {topic}.md" content="$summary"
-```
-
-```powershell
-# PowerShell: here-string preserves newlines safely
-$summary = @"
-## AI Session Summary - topic #ai-tooling #dev-utils
-**Time:** HH:MM | **Tokens:** 52k | **Cost:** `$1.24 | **Turns:** 15 | **Tools Used:** 3
-**Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
-
-### Tools Used
-- Memory MCP - search_nodes - checked for prior context
-
-### Outcomes
-- [x] Fixed NuGet restore failure #ai-tooling #dev-utils #nuget-restore #environment-setup ✅ 2026-04-08
-  - ``obsidian read path="..."``
-
-### Next Steps
-- [ ] Document NuGet admin workaround in wiki #ai-tooling #dev-utils #documentation
-"@
-obsidian create path="{ai_session_folder}/{YYYY-MM-DD} {topic}/{YYYY-MM-DD} {topic}.md" content="$summary"
-```
+  ```bash
+  yyyymmdd="$(date +%Y%m%d)"
+  obsidian vault="$VAULT" eval code="(async()=>{const folder='$DAILY'.replace(/\/+$/,'');const name='$yyyymmdd';const path=folder+'/'+name+'.md';let daily=app.vault.getAbstractFileByPath(path);if(!daily){const tp=app.plugins.plugins['templater-obsidian'];if(!tp)throw new Error('Templater is not enabled');const normalize=s=>s.replace(/^\/+|\/+$/g,'');const rule=(tp.settings.folder_templates||[]).filter(r=>{const configured=normalize(r.folder);return folder===configured||folder.startsWith(configured+'/')}).sort((a,b)=>normalize(b.folder).length-normalize(a.folder).length)[0];if(!rule)throw new Error('No Templater folder template configured for '+folder);const tpl=app.vault.getAbstractFileByPath(rule.template);if(!tpl)throw new Error('Template not found: '+rule.template);daily=await tp.templater.create_new_note_from_template(tpl,folder,name,false);if(!daily)throw new Error('Failed to create '+path)}return daily.path})()"
+  ```
+- **Create session notes with Templater, not `template=`.** See *Frontmatter + skeleton come from the vault template* below.
 
 ## Configuration
 
@@ -141,13 +107,13 @@ Dataview queries are not built into the CLI — use `obsidian eval` with the Dat
 
 ```bash
 # DQL query (LIST, TABLE, TASK) — returns rendered markdown
-obsidian eval code="(async()=>{const dv=app.plugins.plugins.dataview.api;const r=await dv.queryMarkdown('LIST FROM \"folder\" SORT file.name DESC LIMIT 10');return r.value})()"
+obsidian vault="$VAULT" eval code="(async()=>{const dv=app.plugins.plugins.dataview.api;const r=await dv.queryMarkdown('LIST FROM \"folder\" SORT file.name DESC LIMIT 10');return r.value})()"
 
 # JS API — page count, filtering, etc.
-obsidian eval code="app.plugins.plugins.dataview.api.pages().length + ' pages'"
+obsidian vault="$VAULT" eval code="app.plugins.plugins.dataview.api.pages().length + ' pages'"
 
 # Check if Dataview is loaded
-obsidian eval code="app.plugins.plugins.dataview ? 'loaded' : 'not found'"
+obsidian vault="$VAULT" eval code="app.plugins.plugins.dataview ? 'loaded' : 'not found'"
 ```
 
 - Folder paths in DQL use escaped quotes: `'LIST FROM \"folder/subfolder\"'`
@@ -156,21 +122,10 @@ obsidian eval code="app.plugins.plugins.dataview ? 'loaded' : 'not found'"
 
 ## Tag Discovery (CLI)
 
-Use CLI tag commands before appending when selecting tags.
+Check the vault's existing tags before choosing tags. Command syntax for `tags` and `tag` is in `obsidian:obsidian-cli` (or `obsidian help tags`).
 
-```bash
-# Top tags in vault (with counts)
-obsidian tags counts sort=count format=tsv
-
-# Tags used in a specific note
-obsidian tags path="Work Log/20260319.md" format=tsv
-
-# Details for one tag
-obsidian tag name="#ai-tooling" verbose
-```
-
-- Prefer tags returned by `obsidian tags counts sort=count` to keep naming consistent.
-- If unsure between similar tags, check usage with `obsidian tag name="#tag" verbose`.
+- Prefer tags the vault already uses (see *Count tags from the metadata cache* above) to keep naming consistent.
+- If unsure between similar tags, check usage with `obsidian vault="$VAULT" tag name="#tag" verbose`.
 - Only create a new tag when no close existing tag is found.
 
 ## Project Hub Notes (headless creation)
@@ -183,7 +138,7 @@ obsidian tag name="#ai-tooling" verbose
 Create a project hub note headlessly:
 
 ```bash
-obsidian eval code="(async()=>{
+obsidian vault="$VAULT" eval code="(async()=>{
   const args = { type: 'story', number: '123456', tag: 'story-123456' }; // type: bug|story|none
   window.__projectHubArgs = args;
   const t = app.plugins.plugins['templater-obsidian'].templater;
@@ -200,6 +155,13 @@ obsidian eval code="(async()=>{
 - Pass `feature` (parent feature/epic id) and/or `state` (defaults to `Active` for bug/story) in `args` when known; both are optional and can still be hand-edited later, exactly like the interactive flow.
 - The shared builder returns `false` for an existing work-item hub; the template opens that hub and removes the temporary note. Templater's `create_new_note_from_template` can return `undefined` for this early-return path or for a parsing failure, so a falsy CLI result alone is not proof of a duplicate. Verify the target note and check reported errors.
 
+### Hub status fields
+
+- `type: project-hub` marks a hub. The Home dashboard and hub queries select on it, so set it on hand-made hubs too, in any context.
+- Work-item hubs (bug, story) carry `state`, mirrored from Azure DevOps (`Active` by default).
+- Every other hub carries `status`: `active`, `planning`, `paused`, `complete` or `archived`. The builder sets `active` when it is missing.
+- Home's project badges read `status`, then `state`.
+
 ## Session Summary Workflow (auto-trigger)
 
 Each session lives in its own **subfolder** inside the active context's `ai_session_folders[0]`, named `{YYYY-MM-DD} {topic}`. The folder contains the summary `.md` and its sibling visual sidecar (`{YYYY-MM-DD} {topic}-overview.json`) that the `visual-notes` skill writes and the plugin fence renders. Never append a session summary, wikilink, or `## Sessions` heading to a daily note. The daily template's modified-files Dataview query discovers session notes through their date tags.
@@ -212,10 +174,10 @@ Each session lives in its own **subfolder** inside the active context's `ai_sess
 
 ### Frontmatter + skeleton come from the vault template
 
-Don't hand-write the YAML frontmatter — `AISessionSummaryTemplate` is a **Templater** template (`<% tp.* %>` timestamps + date tags). `obsidian create … template=` does NOT work for it: that flag routes through the core *Templates* plugin, which has no folder configured here and cannot expand Templater `<% %>`. Drive Templater's API via `obsidian eval` instead, which creates the subfolder and writes `{slug}.md` inside it with `<% %>` expanded:
+Don't hand-write the YAML frontmatter — `AISessionSummaryTemplate` is a **Templater** template (`<% tp.* %>` timestamps + date tags). Unlike the general obsidian-cli guidance, `obsidian vault="$VAULT" create … template=` does NOT work for it here: that flag routes through the core *Templates* plugin, which has no folder configured here and cannot expand Templater `<% %>`. So, despite the official preference for `create` over `eval`, drive Templater's API via `obsidian eval`, which creates the subfolder and writes `{slug}.md` inside it with `<% %>` expanded:
 
 ```bash
-obsidian eval code="(async()=>{const t=app.plugins.plugins['templater-obsidian'].templater;const tpl=app.vault.getAbstractFileByPath('Templates/AISessionSummaryTemplate.md');try{await app.vault.createFolder('$SESSIONS/$slug')}catch(e){}const f=await t.create_new_note_from_template(tpl,'$SESSIONS/$slug','$slug',false);return f?f.path:'create failed';})()"
+obsidian vault="$VAULT" eval code="(async()=>{const t=app.plugins.plugins['templater-obsidian'].templater;const tpl=app.vault.getAbstractFileByPath('Templates/AISessionSummaryTemplate.md');try{await app.vault.createFolder('$SESSIONS/$slug')}catch(e){}const f=await t.create_new_note_from_template(tpl,'$SESSIONS/$slug','$slug',false);return f?f.path:'create failed';})()"
 ```
 
 `Templates/…` is the Templater templates folder (`templates_folder` in `.obsidian/plugins/templater-obsidian/data.json`). The template hardcodes `context: personal` — if the chosen context differs, patch that line after create. The visual-notes codeblock is the inline mount — the `visual-notes` skill writes the sibling `{YYYY-MM-DD} {topic}-overview.json` (the only name the fence renders) and the plugin renders the graph in place.
@@ -234,7 +196,7 @@ obsidian eval code="(async()=>{const t=app.plugins.plugins['templater-obsidian']
 
 ### Outcomes
 - [x] Identified root cause of the MCP protocol error #ai-tooling #note-taking #dev-utils #bug-123456 #mcp #azure-devops ✅ 2026-04-08
-  - `obsidian tags counts sort=count format=tsv`
+  - `obsidian vault="$VAULT" tag name="#mcp" verbose`
   - Snippet:
     ~~~text
     Small, high-value snippet tied to this outcome
@@ -330,13 +292,13 @@ Derive tags from session content by analyzing:
 3. **Outcomes achieved** — what kind of work was completed (fix, feature, investigation, config)?
 4. **Issues or tickets** — any bug numbers, PR IDs, or work item references?
 
-Before selecting tags, always run `obsidian tags counts sort=count` to discover existing vault tags. Prefer existing tags over inventing new ones — consistency improves searchability. Only create a new tag when no existing tag adequately covers the topic.
+Before selecting tags, always list the vault's existing tags (see *Count tags from the metadata cache* above). Prefer existing tags over inventing new ones — consistency improves searchability. Only create a new tag when no existing tag adequately covers the topic.
 
 ### Tagging rules
 
 **Format:**
 - Default to flat kebab-case: `#ai-tooling`, `#dev-utils`, `#environment-setup`, `#bug-123456`.
-- Use hierarchical `#parent/child` tags when an established parent tag already exists in the vault (e.g., `#mcp/azure-devops` if `#mcp` is already in use). Check with `obsidian tag name="#parent" verbose` before creating hierarchy.
+- Use hierarchical `#parent/child` tags when an established parent tag already exists in the vault (e.g., `#mcp/azure-devops` if `#mcp` is already in use). Check with `obsidian vault="$VAULT" tag name="#parent" verbose` before creating hierarchy.
 - Keep tags lowercase and consistent across sessions.
 
 **Minimum sufficient principle:**
@@ -370,7 +332,7 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
 
 ### Steps
 
-1. **Pick the context** — see *Picking the active context* above. Run `~/ai/skills/obsidian-notes/scripts/context.sh` to list available contexts; infer from session signals or ask. Then resolve folders with `context.sh <name>` and capture `daily_folder` and `ai_session_folders[0]` (call them `$DAILY` and `$SESSIONS` below).
+1. **Pick the context** — see *Picking the active context* above. Run `~/ai/skills/obsidian-notes/scripts/context.sh` to list available contexts; infer from session signals or ask. Then resolve folders with `context.sh <name>` and capture `daily_folder` and `ai_session_folders[0]` (call them `$DAILY` and `$SESSIONS` below). The vault name is the last folder of `vault_dir`; call it `$VAULT`.
 2. **Get the current local time** from the terminal — the AI context only provides the date, not the time. Never guess.
 3. **Capture harness/model metadata** — read directly from the harness's runtime (see [references/harness-metrics.md](references/harness-metrics.md) for per-harness specifics):
   - **Claude Code (≥ 2.1.132):** `session_id=$CLAUDE_CODE_SESSION_ID` — the env var is set in every Bash tool subprocess. No hook, no sentinel, no asking.
@@ -378,7 +340,7 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
   - **Model:** use the model identifier baked into the harness/agent context for this session. If unknown, ask the user once.
   - Never infer or guess model identity.
 4. **Initialize the session visual** — invoke the `visual-notes` skill for the session note. It authors + pins the sibling `{slug}-overview.json` that the note's ` ```visual-notes ` fence renders inline (choose the agent or plugin engine per that skill — no default). See `visual-notes` for the mechanism.
-5. **Discover tags** — run `obsidian tags counts sort=count` and review existing tags before selecting.
+5. **Discover tags** — list the vault's existing tags (see *Count tags from the metadata cache* above) and review them before selecting.
 6. **Derive tags** — analyze session topics, MCP tools used, outcomes, and any ticket/issue references. Select the minimum set of tags that make each item findable via Dataview queries.
 7. **Build** the summary using the required format above. Include Tools Used, Outcomes (as `[x]` tasks), and any applicable optional sections. The first line is `## AI Session Summary - <topic> ...` — `<topic>` becomes the session filename slug.
 8. **Finalize the session visual** — re-invoke `visual-notes` with the built outcomes/tools/connections; it updates `{slug}-overview.json` with final state (completed/active/blocked).
@@ -387,9 +349,9 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
    topic="brief lowercase slug derived from the heading"   # e.g. "fixed nuget restore"
    date="$(date +%Y-%m-%d)"
    slug="$date $topic"
-   obsidian eval code="(async()=>{const t=app.plugins.plugins['templater-obsidian'].templater;const tpl=app.vault.getAbstractFileByPath('Templates/AISessionSummaryTemplate.md');try{await app.vault.createFolder('$SESSIONS/$slug')}catch(e){}const f=await t.create_new_note_from_template(tpl,'$SESSIONS/$slug','$slug',false);return f?f.path:'create failed';})()"
+   obsidian vault="$VAULT" eval code="(async()=>{const t=app.plugins.plugins['templater-obsidian'].templater;const tpl=app.vault.getAbstractFileByPath('Templates/AISessionSummaryTemplate.md');try{await app.vault.createFolder('$SESSIONS/$slug')}catch(e){}const f=await t.create_new_note_from_template(tpl,'$SESSIONS/$slug','$slug',false);return f?f.path:'create failed';})()"
    ```
-   Then use `obsidian append` (to add to the end) or `obsidian eval` + `app.vault.modify` (to patch existing lines — there is no `obsidian replace`) to:
+   Then use `obsidian append` (to add to the end) or `obsidian eval` + `app.vault.modify` (to patch existing lines — there is no `obsidian replace`) to do the following. Load a long body from a temp file (see *Load long note bodies from a temp file* above).
    - Fix the `context:` field if it's not `personal` (template hardcodes that).
    - Add the `Tools Used`, `Outcomes`, `References`, `Next Steps` content.
    - Add the metrics line (`**Time:** HH:MM | **Tokens:** ... | **Cost:** ...`) and the `**Harness:** ... | **Model:** ... | **Session:** ...` line if the template's defaults don't apply.
@@ -398,6 +360,6 @@ Before selecting tags, always run `obsidian tags counts sort=count` to discover 
 10. **Leave the daily note unchanged** — do not append a `## Sessions` heading, session wikilink, or summary text. The template's modified-files Dataview query automatically surfaces same-date session notes by date tag.
 11. **Verify** the session file landed:
    ```bash
-   obsidian read path="$SESSIONS/$slug/$slug.md"
+   obsidian vault="$VAULT" read path="$SESSIONS/$slug/$slug.md"
    ```
 12. **Update an existing daily overview** — if the context's daily note exists, invoke `visual-notes` for it. Update only the `{YYYYMMDD}-overview.json` sidecar; do not create or append to a daily note just to record the session.
