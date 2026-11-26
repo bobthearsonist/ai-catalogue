@@ -25,10 +25,9 @@ ADAPTERS = ["claude-code", "opencode", "copilot"]
 HOME = os.path.expanduser("~")
 DEFAULT_TEMPLATE = os.path.join(ROOT, "templates", "report.md")
 HTML_TEMPLATE = os.path.join(ROOT, "templates", "report.html")
-DEFAULT_HTML_DIR = os.path.join(
-    os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache"),
-    "ai-session-recovery",
-)
+# Relative to where the command runs, so the page lands inside whatever editor
+# workspace invoked it (VS Code's browser only opens files from trusted folders).
+DEFAULT_HTML_DIR = ".session-report"
 LOCAL_YAML = os.environ.get("AI_LOCAL_YAML") or os.path.expanduser("~/ai/local.yaml")
 SESSION_RE = re.compile(
     r"\*\*Session:\*\*\s*`?"
@@ -73,7 +72,7 @@ def parse_args(argv=None):
         const=DEFAULT_HTML_DIR,
         metavar="DIR",
         help="write a static HTML report (index.html + data.js) into DIR and print "
-        "the page path (default DIR: %(const)s)",
+        "the page path (default DIR: ./%(const)s in the current directory)",
     )
     parser.add_argument(
         "--template",
@@ -444,6 +443,10 @@ def html_report(recs, out_dir):
     The page loads its data with a <script> tag rather than fetch(), because
     browsers refuse fetch() on file:// URLs. Only data.js changes between runs."""
     os.makedirs(out_dir, exist_ok=True)
+    # A self-ignoring folder keeps generated output out of any enclosing git repo
+    # without editing that repo's ignore rules.
+    with open(os.path.join(out_dir, ".gitignore"), "w", encoding="utf-8") as handle:
+        handle.write("*\n")
     sessions = []
     for record in sorted(recs, key=lambda r: r["epoch"], reverse=True):
         cwd = record["cwd"]
@@ -546,7 +549,7 @@ def main(argv=None):
         return 0
     if args.html:
         try:
-            print(html_report(recs, os.path.expanduser(args.html)))
+            print(html_report(recs, os.path.abspath(os.path.expanduser(args.html))))
         except OSError as exc:
             print(f"error: could not write HTML report: {exc}", file=sys.stderr)
             return 2

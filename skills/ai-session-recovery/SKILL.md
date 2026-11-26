@@ -80,8 +80,9 @@ Two non-obvious gotchas worth knowing before you trust an adapter's output:
 4. **HTML page** (`templates/report.html`, via `--html [DIR]`) — a fixed page that fits
    the window, filters as you type, toggles open-only, and copies the full `cd … &&`
    resume command on click. The renderer copies the page into DIR (default
-   `~/.cache/ai-session-recovery`) beside a generated `data.js`, and prints only the
-   page path, so an agent never has to read the report back. The data loads by
+   `./.session-report` under the current directory, so it lands inside the editor
+   workspace that ran it) beside a generated `data.js` and a `.gitignore` of `*`, and
+   prints only the page path, so an agent never has to read the report back. The data loads by
    `<script>`, not `fetch()`, because browsers block `fetch()` on `file://`.
 5. **Machine config** (`obsidian.contexts` in `~/ai/local.yaml`) — per-machine, gitignored
    named sets of Obsidian note folders used to recognize sessions that already have a
@@ -92,7 +93,7 @@ Two non-obvious gotchas worth knowing before you trust an adapter's output:
 scripts/all                               # box tables (default), grouped by project
 scripts/all --all                         # lift per-adapter caps
 scripts/all --md > ~/session-report.md    # Markdown artifact instead
-open "$(scripts/all --days 30 --html)"    # HTML page in the browser; prints its path
+scripts/all --days 30 --html               # ./.session-report/index.html in the cwd; prints its path
 scripts/all --days 3 --open               # still-open work: unfinished tasks or no summary
 scripts/all --days 30 --unsummarized      # recent sessions lacking any summary
 scripts/all --unsummarized --profile work # only count work notes as summaries
