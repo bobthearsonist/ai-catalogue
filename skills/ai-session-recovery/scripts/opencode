@@ -123,7 +123,7 @@ def emit_tsv():
     for r in rows:
         epoch = int(r["updated"] / 1000)
         cwd, sid = r["directory"], r["id"]
-        desc = " ".join(r["title"].split())[:70]
+        desc = " ".join(r["title"].split())
         resume = f'cd "{cwd}" && opencode --session {sid}'
         tasks = "" if r["open_tasks"] is None else str(r["open_tasks"])
         print(f"{epoch}\topencode\t{cwd}\t{sid}\t{desc}\t{resume}\t{tasks}")

@@ -32,6 +32,9 @@ SESSIONS = os.path.expanduser("~/.claude/sessions")
 PROJECTS = os.path.expanduser("~/.claude/projects")
 TASKS = os.path.expanduser("~/.claude/tasks")
 ORPHAN_WINDOW_S = 6 * 3600  # transcripts touched this recently count as "recent"
+# A session with no title falls back to its first prompt, which can be a whole
+# pasted log; keep enough to recognise it without flooding the report.
+FIRST_PROMPT_CAP = 200
 
 
 def ts(ms):
@@ -120,9 +123,9 @@ def describe_with_source(jf):
                     continue
                 t = o.get("type")
                 if t == "agent-name" and o.get("agentName"):
-                    return " ".join(o["agentName"].split())[:70], True
+                    return " ".join(o["agentName"].split()), True
                 if t == "ai-title" and o.get("aiTitle") and not ai_title:
-                    ai_title = " ".join(o["aiTitle"].split())[:70]
+                    ai_title = " ".join(o["aiTitle"].split())
                 if t == "user" and kind == "user":
                     content = (o.get("message") or {}).get("content")
                     text = content if isinstance(content, str) else (
@@ -134,7 +137,7 @@ def describe_with_source(jf):
                     if text and not text.startswith(("<", "Base directory for this skill:", "Caveat:",
                                                      # compaction preamble in a continued session
                                                      "This session is being continued from a previous")):
-                        first_user = text[:70]
+                        first_user = text[:FIRST_PROMPT_CAP]
     except OSError:
         pass
     if ai_title:

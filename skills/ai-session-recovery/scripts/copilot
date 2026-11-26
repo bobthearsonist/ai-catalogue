@@ -80,7 +80,7 @@ def emit_tsv():
         return
     home = os.path.expanduser("~")
     for sid, cwd, summary, updated in rows:
-        desc = " ".join((summary or "").split())[:70]
+        desc = " ".join((summary or "").split())
         resume = f'cd "{cwd or home}" && copilot --resume {sid}'
         n = open_tasks(sid)
         tasks = "" if n is None else str(n)
