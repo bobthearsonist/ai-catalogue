@@ -2,17 +2,17 @@
 name: obsidian-notes
 description: >-
   Save AI session summaries and daily-note entries to the user's Obsidian vaults
-   using their vault contexts, Templater
-  templates, Tasks format and tagging rules, and run Dataview queries against the
-  vault. Use when saving a session summary, appending to a context's daily note,
+  using the vault contexts configured in local.yaml, their Templater templates,
+  Tasks format and tagging rules, and run Dataview queries against the vault.
+  Use when saving a session summary, appending to a context's daily note,
   creating a project hub note or setting its status, choosing which vault or
   context to write to, or running Dataview queries.
   AUTO-TRIGGER: When all items in the session's todo list are marked completed.
   Also triggered at end of sessions when the user wants to capture work done.
   For general Obsidian CLI commands or Obsidian Markdown syntax, use
   obsidian:obsidian-cli and obsidian:obsidian-markdown instead. Triggers on:
-  "daily note", "session summary", "save notes",
-  "save to obsidian", "end of session", "dataview", "vault query",
+  "daily note", "session summary", "save notes", "save to obsidian",
+  "end of session", "project hub", "dataview", "vault query",
   todo-list-complete.
 ---
 
@@ -28,7 +28,7 @@ Where this skill and those skills disagree, this skill wins on this machine.
 ## Overrides to the official Obsidian skills
 
 - **Put `vault=` first on every call.** `vault=<name>` only takes effect as the first parameter (`obsidian vault="$VAULT" eval …`); anywhere else it is ignored and the command runs against whichever vault is focused.
-- **Write through Obsidian, not the file system.** Unlike the general obsidian-cli guidance, which writes long or backslash-containing content straight to the note's file, go through the CLI and the vault API here (`obsidian append`, or `obsidian eval` with `app.vault.*`, as in the session-summary steps). Obsidian then updates its caches, resolves links, and lets the date-tags and LiveSync plugins see the change.
+- **Write through Obsidian, not the file system.** Unlike the general obsidian-cli guidance, which writes long or backslash-containing content straight to the note's file, go through the CLI and the vault API here (`obsidian append`, or `obsidian eval` with `app.vault.*`, as in the session-summary steps). Obsidian then updates its caches, resolves links, and lets plugins that react to edits, such as date stampers and sync, see the change.
 - **Load long note bodies from a temp file.** `content=` runs into the Windows command-line length limit and breaks on quotes and backslashes. Write the body to a temp file, load it with a short eval, then read the note back. `cygpath -m` gives a `C:/…` path that needs no escaping inside the JavaScript string:
 
   ```bash
@@ -38,9 +38,9 @@ Where this skill and those skills disagree, this skill wins on this machine.
   ```
 
   Use `app.vault.create(path, t)` for a new note and `app.vault.process(f, s => …)` to rewrite part of an existing one.
-- **Metadata-only fixes may go to disk, with guards.** When a fix must not count as an edit (for example removing a stray `date/…` tag without the date-tags plugin stamping today), edit the file on disk only if all of these hold:
-  - Obsidian is running. If a note is backdated while Obsidian is closed, LiveSync's startup scan treats its database copy as newer and restores it.
-  - The note is not open in an editor tab. Reloading it fires `editor-change`, and the date-tags plugin stamps it again.
+- **Metadata-only fixes may go to disk, with guards.** When a fix must not count as an edit (for example removing a stray date tag without a date-stamping plugin stamping today again), edit the file on disk only if all of these hold:
+  - Obsidian is running. A sync plugin that compares mtimes (LiveSync, for example) can treat its own copy as newer when a note is backdated while Obsidian is closed, and restore it on the next start.
+  - The note is not open in an editor tab. Reloading it fires `editor-change`, which plugins that stamp edits from editor events (date-tags, for example) treat as typing.
   - One file at a time, about two seconds apart. Obsidian's Windows watcher drops events from a burst of writes.
   - Write the content and set the mtime back to back, then confirm the note's `stat.mtime` through `app.vault` and its Dataview page. When the mtime moved backwards, Dataview keeps serving the cached page until `app.plugins.plugins.dataview.index.import(file)` re-reads it.
 - **Count tags from the metadata cache.** `obsidian tags counts` can block the CLI pipe for minutes on a large vault. Use `obsidian vault="$VAULT" eval code="JSON.stringify(Object.entries(app.metadataCache.getTags()).sort((a,b)=>b[1]-a[1]).slice(0,150))"`.
@@ -66,6 +66,14 @@ obsidian:
       daily_folder: <vault-relative path>
       ai_session_folders:
         - <vault-relative path>     # session summaries go in [0]
+      hubs:                           # optional: this context's project hub conventions
+        folder: <vault-relative path> # where hub folders live
+        type: <value>                 # frontmatter `type` that marks a hub
+        template: <template path>     # optional headless Templater template
+        args_global: <name>           # window property that template reads its arguments from
+        work_item_field: <field>      # optional: status field mirrored from a work tracker
+        status_field: <field>         # status field for every other hub
+        statuses: [<value>, ...]      # allowed values; the first is the default
 ```
 
 Legacy single-vault configs (no `default_vault`) still work: `vault_path` is then treated as the vault itself.
@@ -89,6 +97,9 @@ Don't grep `local.yaml` or build vault paths yourself — use the helper scripts
 # → vault_dir            /Users/me/Obsidian/Main
 #   daily_folder         Work/Daily
 #   ai_session_folders   Work/AI Sessions
+#   hubs.folder          Work/Projects
+#   hubs.status_field    status
+#   hubs.statuses        active          (one line per value, like ai_session_folders)
 ```
 
 Exit codes (both scripts): `0` success · `1` config missing · `2` vault root or `obsidian.contexts` missing · `3` requested vault or context not found.
@@ -128,39 +139,34 @@ Check the vault's existing tags before choosing tags. Command syntax for `tags` 
 - If unsure between similar tags, check usage with `obsidian vault="$VAULT" tag name="#tag" verbose`.
 - Only create a new tag when no close existing tag is found.
 
-## Project Hub Notes (headless creation)
+## Project Hub Notes
 
-`Templates/ProjectTemplate.md` creates a project hub note (`Work/projects/<folder>`) but is fully interactive — it prompts a human via Templater `tp.system.suggester`/`tp.system.prompt` for work-item type and tag, with no parameter-passing mechanism. That makes it undrivable from the CLI or an agent. The non-interactive parts (duplicate-page guard, rename-to-number, and frontmatter: `type: project-hub`, `created`, `state`, `story`/`bug` number, `feature`, `tags`) live in the shared Templater user script `Templates/scripts/projectHubBuild.js`, called by both:
-
-- **`ProjectTemplate.md`** — the interactive, human-facing template. Unchanged UX: same prompts, same order, same duplicate protection.
-- **`ProjectTemplateHeadless.md`** — the agent-facing template. No prompts; it reads `{ type, number, tag, feature?, state? }` from a one-shot `window.__projectHubArgs` global the caller sets right before invoking Templater, then calls the identical shared builder — so both templates produce the same hub note structure.
-
-Create a project hub note headlessly:
-
-```bash
-obsidian vault="$VAULT" eval code="(async()=>{
-  const args = { type: 'story', number: '123456', tag: 'story-123456' }; // type: bug|story|none
-  window.__projectHubArgs = args;
-  const t = app.plugins.plugins['templater-obsidian'].templater;
-  const tpl = app.vault.getAbstractFileByPath('Templates/ProjectTemplateHeadless.md');
-  const folder = 'Work/projects/123456 Short Project Name';
-  if (!app.vault.getAbstractFileByPath(folder)) await app.vault.createFolder(folder);
-  const f = await t.create_new_note_from_template(tpl, folder, args.number, false);
-  return f ? f.path : 'duplicate-or-failed';
-})()"
-```
-
-- For `type: 'bug'`/`'story'`, the builder renames the note to `args.number` regardless of the filename passed to `create_new_note_from_template` — pass `args.number` as the filename for clarity.
-- For `type: 'none'`, there is no work-item number to rename to, so pass a real filename (the hub's title) and omit `number`.
-- Pass `feature` (parent feature/epic id) and/or `state` (defaults to `Active` for bug/story) in `args` when known; both are optional and can still be hand-edited later, exactly like the interactive flow.
-- The shared builder returns `false` for an existing work-item hub; the template opens that hub and removes the temporary note. Templater's `create_new_note_from_template` can return `undefined` for this early-return path or for a parsing failure, so a falsy CLI result alone is not proof of a duplicate. Verify the target note and check reported errors.
+A context can describe its project hubs under `hubs` in local.yaml. Read them with `context.sh <name>` (the `hubs.*` lines) and capture `hubs.folder`, `hubs.template` and `hubs.args_global` as `$HUB_FOLDER`, `$HUB_TEMPLATE` and `$HUB_ARGS`. A context without `hubs` has no hub conventions; don't invent any.
 
 ### Hub status fields
 
-- `type: project-hub` marks a hub. The Home dashboard and hub queries select on it, so set it on hand-made hubs too, in any context.
-- Work-item hubs (bug, story) carry `state`, mirrored from Azure DevOps (`Active` by default).
-- Every other hub carries `status`: `active`, `planning`, `paused`, `complete` or `archived`. The builder sets `active` when it is missing.
-- Home's project badges read `status`, then `state`.
+- A hub's frontmatter `type` is `hubs.type`. Queries select hubs on it, so set it on hand-made hubs too.
+- A hub tied to a work item carries `hubs.work_item_field`, mirrored from the tracker.
+- Every other hub carries `hubs.status_field`, set to one of `hubs.statuses`. The first value is the default for a new hub.
+
+### Creating a hub headlessly
+
+When `hubs.template` is set, it names an agent-facing Templater template that reads its arguments from a one-shot `window[hubs.args_global]` object instead of prompting. Before calling it, read that template and any user script it calls, to learn the argument names and what it does when the hub already exists:
+
+```bash
+obsidian vault="$VAULT" eval code="(async()=>{
+  window['$HUB_ARGS'] = { /* the arguments the template reads */ };
+  const t = app.plugins.plugins['templater-obsidian'].templater;
+  const tpl = app.vault.getAbstractFileByPath('$HUB_TEMPLATE');
+  const folder = '$HUB_FOLDER/<hub folder name>';
+  if (!app.vault.getAbstractFileByPath(folder)) await app.vault.createFolder(folder);
+  const f = await t.create_new_note_from_template(tpl, folder, '<note name>', false);
+  return f ? f.path : 'no note returned';
+})()"
+```
+
+- `create_new_note_from_template` can return `undefined` both when the template stops early (for example on an existing hub) and on a parsing failure, so a falsy result proves nothing. Verify the target note and check reported errors.
+- Without `hubs.template`, create the hub through the vault API in `hubs.folder`, with the fields above.
 
 ## Session Summary Workflow (auto-trigger)
 
@@ -185,7 +191,7 @@ obsidian vault="$VAULT" eval code="(async()=>{const t=app.plugins.plugins['templ
 ### Summary format (required)
 
 ````markdown
-## AI Session Summary - Brief topic description #ai-tooling #note-taking #dev-utils #bug-123456
+## AI Session Summary - Brief topic description #ai-tooling #note-taking #build-tools #bug-123456
 **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 5
 **Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
 
@@ -195,13 +201,13 @@ obsidian vault="$VAULT" eval code="(async()=>{const t=app.plugins.plugins['templ
 - Context7 - query-docs - looked up React Router auth patterns
 
 ### Outcomes
-- [x] Identified root cause of the MCP protocol error #ai-tooling #note-taking #dev-utils #bug-123456 #mcp #azure-devops ✅ 2026-04-08
+- [x] Identified root cause of the MCP protocol error #ai-tooling #note-taking #build-tools #bug-123456 #mcp #azure-devops ✅ 2026-04-08
   - `obsidian vault="$VAULT" tag name="#mcp" verbose`
   - Snippet:
     ~~~text
     Small, high-value snippet tied to this outcome
     ~~~
-- [x] Confirmed MCP tools work with correct parameters #ai-tooling #note-taking #dev-utils #bug-123456 #mcp ✅ 2026-04-08
+- [x] Confirmed MCP tools work with correct parameters #ai-tooling #note-taking #build-tools #bug-123456 #mcp ✅ 2026-04-08
 
 [Optional: include only when you have real references]
 ### References
@@ -209,8 +215,8 @@ obsidian vault="$VAULT" eval code="(async()=>{const t=app.plugins.plugins['templ
 
 [Optional: include only when next steps were explicitly identified during the session]
 ### Next Steps
-- [ ] Update MCP tools for clearer error messages #ai-tooling #note-taking #dev-utils #bug-123456 #mcp 📅 2026-04-15
-- [ ] Document correct MCP tool usage in wiki #ai-tooling #note-taking #dev-utils #bug-123456 #documentation 📅 2026-04-20
+- [ ] Update MCP tools for clearer error messages #ai-tooling #note-taking #build-tools #bug-123456 #mcp 📅 2026-04-15
+- [ ] Document correct MCP tool usage in wiki #ai-tooling #note-taking #build-tools #bug-123456 #documentation 📅 2026-04-20
 
 [Optional: include only when there are standalone reference commands or snippets not tied to a specific outcome]
 ### Notes
@@ -297,7 +303,7 @@ Before selecting tags, always list the vault's existing tags (see *Count tags fr
 ### Tagging rules
 
 **Format:**
-- Default to flat kebab-case: `#ai-tooling`, `#dev-utils`, `#environment-setup`, `#bug-123456`.
+- Default to flat kebab-case: `#ai-tooling`, `#build-tools`, `#environment-setup`, `#bug-123456`.
 - Use hierarchical `#parent/child` tags when an established parent tag already exists in the vault (e.g., `#mcp/azure-devops` if `#mcp` is already in use). Check with `obsidian vault="$VAULT" tag name="#parent" verbose` before creating hierarchy.
 - Keep tags lowercase and consistent across sessions.
 
@@ -321,14 +327,14 @@ Before selecting tags, always list the vault's existing tags (see *Count tags fr
 
 **Useful tag categories** (include when applicable):
   - workflow/context tag (e.g., `#ai-tooling`, `#note-taking`)
-  - area/workstream tag (e.g., `#dev-utils`, `#environment-setup`, `#retro`)
-  - ticket/entity tag (e.g., `#bug-123456`, `#1v1`)
+  - area/workstream tag (e.g., `#build-tools`, `#environment-setup`, `#retro`)
+  - ticket/entity tag (e.g., `#bug-123456`, `#meeting`)
   - effort/project umbrella tag (e.g., `#laptop-setup`, `#server-migration`) — multi-session initiatives. Track them as a distinct bucket so multi-day work can be rolled up via `TASK FROM #tag` across daily notes. Same placement rule applies: heading + every applicable task line.
 
 **Examples:**
-- Heading: `## AI Session Summary - Obsidian skill formatting #ai-tooling #note-taking #dev-utils`
-- Outcome: `- [x] Replaced fragile append with multiline-safe patterns #ai-tooling #note-taking #dev-utils #environment-setup ✅ 2026-04-08`
-- Next step: `- [ ] Verify Dataview task queries return tagged outcomes cleanly #ai-tooling #note-taking #dev-utils #process-improvement`
+- Heading: `## AI Session Summary - Obsidian skill formatting #ai-tooling #note-taking #build-tools`
+- Outcome: `- [x] Replaced fragile append with multiline-safe patterns #ai-tooling #note-taking #build-tools #environment-setup ✅ 2026-04-08`
+- Next step: `- [ ] Verify Dataview task queries return tagged outcomes cleanly #ai-tooling #note-taking #build-tools #process-improvement`
 
 ### Steps
 
