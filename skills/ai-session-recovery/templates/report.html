@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Session Recovery</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #656d76; --line: #d8dee4;
+    --head: #f6f8fa; --hover: #f3f6fa; --accent: #0969da; --open: #bf3989;
+    --ok: #1a7f37; --none: #9a6700; --chip: #eef1f4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --fg: #e6edf3; --muted: #8d96a0; --line: #30363d;
+      --head: #161b22; --hover: #1c2129; --accent: #4493f8; --open: #f778ba;
+      --ok: #3fb950; --none: #d29922; --chip: #21262d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px; background: var(--bg); color: var(--fg);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; }
+  h1 { font-size: 18px; margin: 0; }
+  .meta, .legend { color: var(--muted); font-size: 13px; }
+  .controls {
+    position: sticky; top: 0; z-index: 2; background: var(--bg);
+    display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid var(--line); margin-bottom: 8px;
+  }
+  .controls input[type=search] {
+    flex: 1 1 260px; min-width: 0; padding: 6px 10px; font: inherit;
+    color: var(--fg); background: var(--head);
+    border: 1px solid var(--line); border-radius: 6px;
+  }
+  .controls label { white-space: nowrap; color: var(--muted); }
+  h2 {
+    font: 600 14px ui-monospace, SFMono-Regular, Menlo, monospace;
+    margin: 18px 0 6px; overflow-wrap: anywhere;
+  }
+  h2 .count { color: var(--muted); font-weight: 400; }
+  /* Fixed layout: narrow columns get set widths and Description takes the rest,
+     so the table always fits the window instead of growing to its longest cell. */
+  table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+  col.date { width: 9.5em; } col.client { width: 5.5em; }
+  col.open { width: 4.5em; } col.resume { width: 29em; }
+  th, td {
+    text-align: left; vertical-align: top; padding: 5px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  th { background: var(--head); font-weight: 600; font-size: 12px; color: var(--muted); }
+  tr:hover td { background: var(--hover); }
+  td.date { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.desc { overflow-wrap: anywhere; }
+  td.open { white-space: nowrap; }
+  .tasks { color: var(--open); font-weight: 600; }
+  .s-ok { color: var(--ok); } .s-none { color: var(--none); }
+  .chip { font-size: 12px; padding: 1px 6px; border-radius: 10px; background: var(--chip); }
+  button.cmd {
+    all: unset; cursor: pointer; display: block; width: 100%;
+    font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--accent); overflow-wrap: anywhere;
+  }
+  button.cmd:hover { text-decoration: underline; }
+  button.cmd:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .empty { color: var(--muted); padding: 24px 0; }
+  #toast {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: var(--fg); color: var(--bg); padding: 6px 12px; border-radius: 6px;
+    font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none;
+  }
+  #toast.show { opacity: 1; }
+  @media (max-width: 760px) {
+    col.client, td.client, th.client { display: none; }
+    col.date { width: 6.5em; } col.resume { width: 40%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>AI Session Recovery</h1>
+  <span class="meta" id="meta"></span>
+</header>
+<div class="controls">
+  <input type="search" id="q" placeholder="Filter by title, project, client or id…" autofocus>
+  <label><input type="checkbox" id="openOnly"> Open only</label>
+  <span class="legend" id="legend"></span>
+</div>
+<main id="out"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- data.js is regenerated next to this page by `scripts/all --html`; it sets window.REPORT. -->
+<script src="data.js"></script>
+<script>
+(function () {
+  const R = window.REPORT;
+  const out = document.getElementById("out");
+  if (!R) { out.innerHTML = '<p class="empty">data.js is missing. Run <code>scripts/all --html</code>.</p>'; return; }
+
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const fmt = epoch => {
+    if (!epoch) return "—";
+    const d = new Date(epoch * 1000), p = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
+
+  document.getElementById("meta").textContent =
+    `${R.sessions.length} sessions · ${R.open_count} open · generated ${R.generated}`;
+  document.getElementById("legend").textContent = R.has_status
+    ? "●N unfinished tasks · ○ no summary · ✓ summarized · ⑂ forked (stubs hidden)" : "";
+
+  const q = document.getElementById("q"), openOnly = document.getElementById("openOnly");
+  try { openOnly.checked = localStorage.getItem("sr.openOnly") === "1"; } catch (e) {}
+
+  function statusCell(s) {
+    const parts = [];
+    if (s.open_tasks) parts.push(`<span class="tasks">●${s.open_tasks}</span>`);
+    if (s.summary === "ok") parts.push('<span class="s-ok" title="summarized">✓</span>');
+    if (s.summary === "none") parts.push('<span class="s-none" title="no summary">○</span>');
+    return parts.join(" ");
+  }
+
+  function draw() {
+    const terms = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const groups = new Map();
+    for (const s of R.sessions) {
+      if (openOnly.checked && !s.open) continue;
+      const hay = `${s.desc} ${s.project} ${s.client} ${s.id}`.toLowerCase();
+      if (!terms.every(t => hay.includes(t))) continue;
+      if (!groups.has(s.project)) groups.set(s.project, []);
+      groups.get(s.project).push(s);
+    }
+    if (!groups.size) { out.innerHTML = '<p class="empty">No sessions match.</p>'; return; }
+    // Sessions arrive newest first, so Map insertion order already ranks projects by recency.
+    let html = "";
+    for (const [project, rows] of groups) {
+      html += `<h2>${esc(project)} <span class="count">(${rows.length})</span></h2>
+<table><colgroup><col class="date"><col class="client"><col class="open"><col class="desc"><col class="resume"></colgroup>
+<thead><tr><th>Date</th><th class="client">Client</th><th>Open</th><th>Description</th><th>Resume (click to copy)</th></tr></thead><tbody>`;
+      for (const s of rows) {
+        html += `<tr><td class="date">${fmt(s.epoch)}</td>
+<td class="client"><span class="chip">${esc(s.client)}</span></td>
+<td class="open">${statusCell(s)}</td>
+<td class="desc">${s.desc ? esc(s.desc) : '<span class="meta">(no description)</span>'}</td>
+<td><button class="cmd" data-cmd="${esc(s.resume)}" title="${esc(s.resume)}">${esc(s.command)}</button></td></tr>`;
+      }
+      html += "</tbody></table>";
+    }
+    out.innerHTML = html;
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 1400);
+  }
+  out.addEventListener("click", e => {
+    const b = e.target.closest("button.cmd");
+    if (!b) return;
+    navigator.clipboard.writeText(b.dataset.cmd).then(
+      () => toast("Copied resume command"),
+      () => toast("Copy failed: select the text instead"));
+  });
+  q.addEventListener("input", draw);
+  openOnly.addEventListener("change", () => {
+    try { localStorage.setItem("sr.openOnly", openOnly.checked ? "1" : "0"); } catch (e) {}
+    draw();
+  });
+  draw();
+})();
+</script>
+</body>
+</html>
