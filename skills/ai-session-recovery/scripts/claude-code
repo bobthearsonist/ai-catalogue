@@ -145,6 +145,38 @@ def describe_with_source(jf):
     return first_user, False
 
 
+# The slash command this skill is invoked by, with or without a plugin namespace
+# (`/ai-session-recovery`, `/my-plugin:ai-session-recovery`).
+_RECOVERY_CMD_RE = re.compile(r"<command-name>/(?:[\w.-]+:)?ai-session-recovery</command-name>")
+
+
+def started_with_recovery(jf):
+    """True when the session's first user message invokes this skill.
+
+    Those sessions exist to produce this report, so listing them as recovery
+    candidates is noise. Only the first user record is read."""
+    try:
+        with open(jf) as fh:
+            for line in fh:
+                if '"user"' not in line:
+                    continue
+                try:
+                    o = json.loads(line)
+                except ValueError:
+                    continue
+                if o.get("type") != "user":
+                    continue
+                content = (o.get("message") or {}).get("content")
+                text = content if isinstance(content, str) else (
+                    " ".join(p.get("text", "") for p in content
+                             if isinstance(p, dict) and p.get("type") == "text")
+                    if isinstance(content, list) else "")
+                return bool(_RECOVERY_CMD_RE.search(text))
+    except OSError:
+        pass
+    return False
+
+
 def timestamp_epoch(value):
     if isinstance(value, (int, float)):
         return int(value / 1000 if value > 10_000_000_000 else value)
@@ -338,10 +370,17 @@ def emit_tsv():
         if titled:
             titles[sid] = (epoch, desc)
         nodes[sid] = {"epoch": epoch, "has_messages": has_messages,
-                      "linked": linked, "continued": continued}
+                      "linked": linked, "continued": continued,
+                      "recovery": has_messages and started_with_recovery(jf)}
 
     recs = []
     for sid, (stubs, members) in collapse_chains(nodes).items():
+        # Nothing to resume in a chain without messages, and a chain that began as
+        # a run of this report (forks inherit its first message) is not lost work.
+        if not any(nodes[m]["has_messages"] for m in members):
+            continue
+        if any(nodes[m]["recovery"] for m in members):
+            continue
         epoch, cwd, desc = found[sid]
         if not cwd:  # stubs carry no cwd; borrow one from a linked session
             cwd = next((found[o][1] for o in nodes[sid]["linked"]
