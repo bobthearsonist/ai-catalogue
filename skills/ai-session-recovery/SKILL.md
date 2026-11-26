@@ -86,14 +86,16 @@ Two non-obvious gotchas worth knowing before you trust an adapter's output:
 scripts/all                               # box tables (default), grouped by project
 scripts/all --all                         # lift per-adapter caps
 scripts/all --md > ~/session-report.md    # Markdown artifact instead
-scripts/all --days 3 --open               # still-open work: unfinished tasks or no/stale summary
+scripts/all --days 3 --open               # still-open work: unfinished tasks or no summary
 scripts/all --days 30 --unsummarized      # recent sessions lacking any summary
 scripts/all --unsummarized --profile work # only count work notes as summaries
 ```
 
 **Open column.** Status comes from session ids only; transcripts are never read for it:
-`●N` unfinished tasks in the client's own task store, `○` no summary, `↻` summary
-exists but the session stayed active more than an hour afterwards, `✓` summarized.
+`●N` unfinished tasks in the client's own task store, `○` no summary,
+`✓` summarized. A summary marks the session done however long it ran on
+afterwards: note mtimes are rewritten by sync tools and shared by multi-session
+notes, so they cannot tell real follow-up work from a quick reopen.
 `●2 ✓` is still open: summarized, with tasks left. Summary matching checks every
 context on this machine by default and also matches a collapsed fork's ancestor ids,
 so a note naming the parent still counts for the child row. Each context's
