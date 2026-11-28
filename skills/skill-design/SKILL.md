@@ -1,84 +1,111 @@
 ---
 name: skill-design
 description: >-
-  Design durable AI skills. Use when scoping or naming a skill, reviewing
-  trigger boundaries, deciding what belongs in SKILL.md versus references,
-  documentation, or tool discovery, or removing duplicated implementation
-  details.
+  Design principles for AI skills: durable content, the smallest SKILL.md that
+  changes behaviour, outcomes over step lists, one concern per skill,
+  composition by reference, a lean core with on-demand references, and
+  machine-specific values kept in configuration. Use when writing, editing,
+  reviewing, refactoring or splitting a SKILL.md; deciding whether content
+  belongs in a skill, a README, a config file, a tool description or another
+  skill; naming a skill or writing its description; or adding evals that
+  prove a skill change.
 ---
 
-# Skill Design Principles
+# Skill Design
 
-Guidelines for deciding what a skill should contain, how to scope it, and how to name it.
+A skill holds what an agent cannot infer and what stays true. Everything else
+has a better home, and a copy of it kept in a skill drifts from the original.
+When a request conflicts with these principles (copy the README in, add a
+changelog, make it self-contained), write the version that follows them and say
+in one line what you left out and where it lives.
 
-## Two Groups of Skills
+## Where content belongs
 
-Skills fall into two groups.
+| Content | Home |
+|---|---|
+| Methodology or opinion: "we do it this way" | An opinion skill, reusable across teams |
+| Team or setup conventions that differ from the default | A team-specific skill |
+| Hostnames, paths, account and folder names, IDs, UIDs | Per-machine configuration the skill reads at runtime |
+| Setup, toolchain, architecture, how to build and test | The owning repo's README or `docs/` |
+| Lint, format and syntax rules | Linter and formatter config, hooks |
+| Tool names, parameters, command syntax | The tool's own description, `--help` or official docs |
+| Eval cases for the skill | Beside the skill, in the same repo and at the same visibility |
+| File layout, frontmatter limits, registration, delivery | `skill-tooling` |
 
-**Opinion buckets** encode a book, methodology, or industry pattern into a skill. You condense the ideas and tell the model "do things this way." There's a million ways to do things — you don't have to use any particular names or conventions — but your team likes these, so you encode that preference. The model is smart enough to internalize a methodology and apply it broadly; you don't need to spell out every scenario.
+One skill, one concern. When a request mixes a reusable methodology with team
+conventions, split it into an opinion skill and a team skill.
 
-Examples that happen to be for design: `design-atomic-design`, `design-gang-of-four`, `design-clean-code`, `design-clean-architecture`. But the same approach works for any domain — testing, architecture, documentation, whatever.
+## Principles
 
-**Company/team-specific skills** capture what makes your team's approach unique. The model already knows React, TypeScript, how to write PRs, how to structure tests. What it doesn't know is how *your team* prefers to do those things. Scope these skills specifically to what makes your team different.
+**Durable.** Write only what stays true until the design itself changes.
+- No versions, counts, dates, IDs or hostnames: they drift. Platform limits
+  that rarely change, such as a description length cap, are fine.
+- Describe the current state. No changelog, history or "previously" sections;
+  version control holds the past and the commit message says what changed.
+- Point to the source of truth instead of copying it: README, `docs/`,
+  `--help`, MCP tool descriptions, official docs, live config. The skill keeps
+  agent-only routing: which repo, file or command, and which doc to read first.
 
-Examples: `acme-react-components`, `acme-react-rules`, `acme-pr`.
+**Minimal.** Write the smallest SKILL.md that changes behaviour.
+- Don't teach what the model already knows: languages, frameworks, common
+  tools, generic best practice. Teach where this setup differs.
+- Cut any line that evals show gives no lift.
 
-## Naming Convention
+**Result-focused.** State the outcome, its invariants and how to verify them;
+let the model derive the steps.
+- "Done when X shows in Y; check with Z" beats a numbered recipe.
+- Keep explicit steps only where the order is not obvious or a wrong step is
+  costly or irreversible.
+- Prove a change with evals: the same cases with and without the skill, or the
+  old version against the new. Keep the cases beside the skill, in the same
+  repo and at the same visibility: a private skill's cases never go in a public
+  repo. The repo's `evals/` folder shows how its suites run.
 
-Group skills by domain using a prefix:
+**Configured, not hardcoded.** Machine and setup specifics live in per-machine
+configuration kept out of the repo.
+- The skill names the config file and the keys it reads, never their values.
+- Say what happens when the file or a key is missing: stop and tell the user
+  which key to add. Never invent a value.
+- Commit an example config with placeholder values as the schema, and use
+  placeholders in the skill's own examples.
+- Reuse the toolkit's per-machine config (`ai-repo-management` owns it;
+  `obsidian-notes` shows the pattern). Rules for every agent on one machine go
+  in the machine-local instructions file the shared agent instructions name.
 
-- `design-*` for design patterns and methodology — `design-gang-of-four`, `design-clean-code`, `design-atomic-design`
-- `testing-*` for testing methodologies — `testing-test-pyramid`, `testing-architecture` (how you categorize unit, integration, and system tests)
-- `{company}-*` for things unique to your team — `acme-react-components`, `acme-react-rules`, `acme-pr`
+**Composed.** Point to adjacent skills by name instead of restating them.
+- Write "check each message against `git-commit-style`", not a copy of its rules.
+- An orchestrator composes narrower skills and owns only the sequence between
+  them, as `skill-orchestrator` composes this skill, `skill-tooling` and
+  Anthropic's `skill-creator`.
+- Declare dependencies explicitly, in a dependencies table or the description,
+  so installers and evals can stage them.
+- When a request overlaps an existing skill, extend or reference that skill;
+  don't create a parallel copy.
 
-The name is for human organization. Matching is driven by the description metadata. But a consistent naming convention keeps the library navigable as it grows.
+**Modular.** A lean core, with detail loaded on demand.
+- SKILL.md holds when to use it, the rules and the pointers. Detail needed only
+  sometimes (checklists, long tables, per-variant guides) goes in
+  `references/`, named in the core with the condition for loading it.
+- Each reference stands alone and can be replaced without touching the others.
 
-## Scoping: What Belongs in a Skill
+## Names and descriptions
 
-A skill should encode **standards and context the model can't infer** from the codebase alone. The skill's job is to say "here's the book we read, now do it our way." Let the model handle the generic knowledge it already has.
+- Name the subject plainly (`obsidian-notes`, `nas-vendor`). Skills in one family
+  share a prefix (`skill-*`, `design-patterns-*`); a `{company}-*` prefix marks
+  conventions specific to one company. Names help humans; the description
+  drives matching.
+- The description is the trigger. Say what the skill does, then the situations
+  and words that should fire it, including terms a user would use without
+  knowing the skill exists. Lean toward triggering, and update it whenever the
+  body changes scope.
 
-### Good skill content
+## Related skills
 
-- Your team's preferred patterns and conventions that differ from generic best practices
-- Methodology condensed from a specific book or framework ("here's the book, do it this way")
-- Workflow steps unique to your team's process
-- Platform-specific constraints that are durable (e.g., Azure DevOps ~1000 char PR description limit, image linking workarounds)
-- Trigger descriptions broad enough to activate when relevant
+- `skill-tooling`: layout, frontmatter limits, validation, registration, delivery.
+- `skill-orchestrator`: the end-to-end create-and-improve workflow.
+- Anthropic `skill-creator`: drafting, test prompts, description tuning.
+- `pattern-principles`: no abstraction without evidence of need.
+- `skill-promotion`: turning memory observations into a skill.
 
-### What does NOT belong in a skill
-
-**README content.** Technical design overview, toolchain listing, environment setup, and how to run tests are tempting to put in a skill, but models are already well-trained to find and reference READMEs. Make a dream README instead — it benefits humans *and* AI, and you don't maintain information in two places.
-
-**Linting and syntax rules.** These belong in editorconfig, linter configs, and similar toolchain files. Just tell the model "we use this git hook that runs this linter" and let it figure out the rest.
-
-**MCP tool commands.** Don't hardcode specific commands the model can discover from MCP tool descriptions. If the Azure DevOps MCP changes, you'd have to update the skill. Only include high-level pointers ("use the DevOps MCP for PR creation") not step-by-step command sequences.
-
-**Generic technology knowledge.** Don't teach the model React, TypeScript, or any well-known technology. It already knows those things. Teach it how your team *uses* those things differently.
-
-## Splitting Overlapping Skills
-
-When a proposed skill covers both a generic methodology and team-specific conventions, split it:
-
-1. Create an opinion bucket skill for the methodology (e.g., `design-atomic-design`)
-2. Create a team-specific skill for your conventions (e.g., `acme-react-components`)
-
-This keeps the opinion skill reusable across teams and the team skill focused on what's actually unique.
-
-## Writing Good Descriptions
-
-The description is the primary triggering mechanism. Make it slightly "pushy" — lean toward activating when relevant rather than staying silent. Include:
-
-- What the skill does
-- Specific contexts and phrases that should trigger it
-- Related terms someone might use without knowing the exact skill name
-
-## Checklist for New Skills
-
-Before writing, run through:
-
-1. Does this belong in a skill, or in a README / linter config / MCP tool?
-2. Is this an opinion bucket or a team-specific skill?
-3. What's the right domain prefix?
-4. Am I teaching the model something it can't already infer?
-5. Is the description broad enough to trigger when useful?
-6. If there's overlap with another skill, should I split?
+When reviewing or refactoring an existing skill, load
+`references/review-checklist.md`.
