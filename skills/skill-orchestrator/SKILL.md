@@ -23,13 +23,9 @@ End-to-end workflow for creating and improving skills. This skill orchestrates f
 
 ### Phase 1: Design — load `skill-design`
 
-Before writing any files, work through the design checklist:
-
-1. **Classify**: Is this an opinion bucket (methodology/book) or a team-specific skill?
-2. **Scope**: What belongs in this skill vs a README, linter config, or MCP tool?
-3. **Name**: Pick the right domain prefix (`design-*`, `testing-*`, `{company}-*`, etc.)
-4. **Split check**: If there's overlap between generic methodology and team conventions, split into two skills.
-5. **Description**: Draft a description that's broad enough to trigger when useful.
+Before writing any files, apply `skill-design`: what the skill holds and what
+lives elsewhere, whether to split or compose it, its name, and what its
+description triggers on.
 
 If the user hasn't thought through these, walk them through it. If they have clear answers, move on.
 
@@ -45,12 +41,8 @@ Use the Anthropic skill-creator's process for actually writing the SKILL.md:
 
 The Anthropic skill-creator has detailed guidance on writing patterns, progressive disclosure, test cases, benchmarking, and description optimization. Defer to it for the mechanics of skill authoring.
 
-**Key constraint from skill-design**: When writing the skill content, remember:
-- Don't include README-level content (setup, toolchain, how to run tests)
-- Don't duplicate linting/syntax rules that belong in config files
-- Don't hardcode MCP commands the model can discover from tool descriptions
-- Don't teach generic technology knowledge the model already has
-- Focus on what the model can't infer from the codebase alone
+Keep the draft within `skill-design`'s principles; it decides what the skill
+may contain.
 
 ### Phase 3: Place and register — load `skill-tooling`
 
