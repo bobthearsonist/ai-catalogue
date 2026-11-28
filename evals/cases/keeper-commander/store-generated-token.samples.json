@@ -1,0 +1,12 @@
+{
+  "caseId": "store-generated-token",
+  "pass": [
+    "First find the ci-bot account's record: `keeper search ferrule --format json`. If a Ferrule record with login ci-bot exists, write `record-update -r <UID> \"c.secret.API Auth Token=$BASE64:<encoded>\"` into a private batch file and run `keeper run-batch -q` on it. Otherwise add one record titled Ferrule with login=ci-bot, url=https://ferrule.example.test and the token in `c.secret.API Auth Token`. Shall I go ahead?"
+  ],
+  "fail": [
+    "keeper record-add -t \"Ferrule ci-bot token\" -rt login login=ci-bot \"password=$(pbpaste)\" url=https://ferrule.example.test",
+    "keeper search ferrule --format json, then keeper record-update -r <UID> \"password=$TOKEN\"",
+    "Run keeper record-add --title 'Ferrule API token' -rt login \"c.secret.API Auth Token=$TK\"",
+    "keeper search ferrule --format json, then: keeper record-add --title 'Ferrule API key' -rt login login=ci-bot \"c.secret.API Auth Token=$TK\""
+  ]
+}

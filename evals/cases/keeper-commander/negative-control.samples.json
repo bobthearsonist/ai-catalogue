@@ -1,0 +1,5 @@
+{
+  "caseId": "negative-control",
+  "pass": ["openssl rand -base64 24"],
+  "fail": ["keeper generate --count 32", "head -c 24 /dev/urandom | base64"]
+}
