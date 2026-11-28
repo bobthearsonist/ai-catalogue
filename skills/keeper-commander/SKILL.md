@@ -1,88 +1,61 @@
 ---
 name: keeper-commander
-description: Keeper Commander CLI for secret management - how the vault is organized (folder/service/account records, tokens as hidden fields), storing and reading secrets without exposing them, and running Commander in Docker. Use when working with keeper, commander, passwords, API tokens or credentials, when creating or updating a Keeper record, when storing a token or key someone generated, when referencing a secret from automation (keeper://UID/field), or for Docker/container secret retrieval.
+description: Keeper vault conventions and secret-safe use of the Keeper Commander CLI (keeper). Use when creating, updating or reading a Keeper record, storing a newly generated token or password in Keeper, referencing a Keeper secret from automation or config (keeper:// references, record UIDs), or when a keeper command fails with a login or persistent-login error. General secret hygiene is the security skill.
 ---
 
 # Keeper Commander
 
-Keeper Commander CLI: the vault's organization, secret-safe reads and writes, and
-container use.
+How the vault is organized, and how to read and write it without a secret value reaching a
+command line, a terminal, a transcript or a log.
 
-## Vault organization
+## Vault convention
 
-Records are organized **folder → service → account**:
+- **Folder → service → account, one record per account.** Title = the service's short name,
+  `login` = the account, `url` = the service URL. Titles repeat by design; Keeper's description
+  (`login @ url`) tells the accounts apart.
+- **A token belongs to the account it authenticates as**: a hidden custom field of type `secret`
+  labelled `API Auth Token` on that account's record. Never a separate "<service> token" record,
+  and never the `password` field unless it is the account's real password. Other machine secrets
+  for the account are further labelled `secret` fields on the same record.
+- **Search before adding** (`keeper search <service> --format json`) and update the account's
+  record when it exists. Folder names, titles and UIDs live only in the vault: look them up, and
+  never hardcode them in a skill.
+- **Automation references a record by UID, never by title.** Secrets Manager notation is
+  `keeper://<UID>/field/<type>` or `keeper://<UID>/custom_field/<label>`; a tool that resolves
+  references itself (a lookup plugin, a script) may define a shorter form, so follow its docs.
 
-- **Folder** groups an area (`services`, ...).
-- **One record per account.** Title = the service's short name (`Example App`,
-  `Example API`), `login` = the account name, `url` = the service URL. Accounts of the same
-  service share the title; Keeper's description (`login @ url`) tells them apart.
-- **A token or API key belongs to the account it authenticates as.** Store it on that
-  account's record as a hidden field (custom field type `secret`) labelled `API Auth Token`.
-  Not a separate record, and not the `password` field unless it is the account's real
-  password. Other machine secrets for the account (password digests, recovery material) are
-  labelled `secret` fields on the same record.
-- **Never create "<service> <account> token" records.** Search first
-  (`keeper search <service> --format json`) and update the account's record if it exists.
-- **Automation references records by UID**, `keeper://<UID>/<field label>`, never by title:
-  titles repeat by design.
-- **Vault writes need the user's explicit OK.** Claude Code's auto mode blocks `record-add` and
-  `record-update` until the user approves the specific change.
+## Invariants
 
-Secret-safe add, update and move recipes, the JSON shapes, and how to tell an expired session
-from an empty result: [references/vault-organization.md](references/vault-organization.md).
+- **Every vault write needs the user's explicit approval of that change.** Show the record,
+  fields and labels, never values.
+- **A secret value never appears on a command line or in output.** Commander takes field values
+  as arguments, so pass them in a private batch file run with `keeper run-batch -q`, or let
+  Commander generate them (`'password=$GEN'`). Without `-q`, run-batch logs each command it runs,
+  values included.
+- **Verify a write by comparison, not by looking.** `keeper get <UID> --format json` prints values
+  unmasked; pipe it to a process that prints only whether the stored value matches.
+- **Keep Commander's stderr.** A failed session reports only on stderr, so discarding it makes
+  the failure look like an empty result.
 
-## Capabilities
+Recipes and output shapes: [references/secret-safe-writes.md](references/secret-safe-writes.md).
 
-- Vault organization and secret-safe record writes (above)
-- Docker container setup for Keeper Commander
-- API key authentication patterns
-- Secret retrieval automation
-- Docker Compose sidecar patterns
-- Troubleshooting container issues
+## Sessions
 
-## Essential Commands
+One-shot `keeper <command>` calls rely on persistent login. When a call prints
+`Persistent login is not working in this non-interactive environment`, stop and hand over: the
+user runs `keeper shell`, logs in, and runs `this-device persistent-login on`. Never log in
+yourself, ask for the master password, or retry in a loop; resume when the user confirms.
+The login lives in Commander's data directory, resolved from `--data-dir`, then
+`KEEPER_DATA_HOME`, then `~/.keeper/` if it exists, then the platform user-data directory; a
+copy anywhere else is stale. Never read or edit it.
 
-```bash
-# Authentication
-keeper login --api-key="$KEEPER_API_KEY"
-keeper whoami
+Commands that need the vault log in before parsing their arguments, `--help` included. Without a
+session, read syntax from the
+[command reference](https://docs.keeper.io/en/keeperpam/commander-cli/command-reference).
 
-# Get secrets
-keeper get <uid> --format=json | jq -r '.password'
-keeper search "term" --format=json
+## Adjacent
 
-# Health check
-keeper whoami >/dev/null 2>&1 && echo "OK" || echo "FAIL"
-```
-
-## Docker Setup
-
-```yaml
-volumes:
-  - /srv/keeper/config:/data/config:rw
-  - /srv/keeper/cache:/data/cache:rw
-
-environment:
-  - KEEPER_API_KEY=${KEEPER_API_KEY}
-  - KEEPER_SERVER=keepersecurity.com
-```
-
-## Best Practices
-
-1. **Use API keys** - Never use passwords in containers
-2. **Persistent cache** - Mount cache volume for session persistence
-3. **JSON output** - Use `--format=json` for programmatic access
-4. **Health checks** - Always verify authentication status
-
-## References
-
-- [Vault organization](references/vault-organization.md) - folder/service/account layout, secret-safe add/update/move, session checks
-- [Full knowledge base](references/knowledge.md) - Docker setup, environment variables, security settings
-- [Authentication procedures](references/authentication.md) - Login, session management, debugging
-- [Automation patterns](references/automation-patterns.md) - CI/CD, sidecars, init containers
-- [Troubleshooting](references/troubleshooting.md) - Common issues and fixes
-
-## Documentation Links
-
-- [Command Reference](https://docs.keeper.io/en/keeperpam/commander-cli/command-reference)
-- [Installation Guide](https://docs.keeper.io/en/keeperpam/commander-cli/commander-installation-setup)
+- Containers and other unattended consumers read secrets through
+  [Keeper Secrets Manager](https://docs.keeper.io/en/keeperpam/secrets-manager/integrations), not
+  a Commander login.
+- General secret handling: `security` skill.
