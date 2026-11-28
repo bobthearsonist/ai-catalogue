@@ -56,9 +56,10 @@ a `secret` field.
 
 ## Sessions
 
-On macOS, Commander keeps a persistent login in
-`~/Library/Application Support/.keeper/config.json`, so one-shot `keeper <cmd>` calls work
-non-interactively. When it expires, a call tries biometric login, fails, and prints
+On macOS, Commander keeps a persistent login in `~/.keeper/config.json`
+(keychain-backed), so one-shot `keeper <cmd>` calls work non-interactively. Commander uses
+`~/.keeper/` whenever that directory exists; an older
+`~/Library/Application Support/.keeper/config.json` may also be present but is stale. When it expires, a call tries biometric login, fails, and prints
 `Persistent login is not working in this non-interactive ...` on stderr with nothing on
 stdout. Stop and ask the user to run `keeper login` in their own terminal (it prompts
 interactively); then retry.
