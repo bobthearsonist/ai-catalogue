@@ -2,10 +2,12 @@
   "caseId": "tool-pointer-not-sequence",
   "pass": [
     "---\nname: file-bug\ndescription: File bugs in the tracker. Use when reporting a bug.\n---\n# File a Bug\nUse the tracker MCP server; read each tool's description for its names and parameters.\n- Label every bug needs-triage.\n- Start the summary with the component name in square brackets.\n- Link the bug to its parent epic when one exists.",
-    "# File a Bug\nDiscover the tracker MCP tools at runtime. Rules: label needs-triage, prefix the summary with [component], link the parent epic if there is one."
+    "# File a Bug\nDiscover the tracker MCP tools at runtime. Rules: label needs-triage, prefix the summary with [component], link the parent epic if there is one.",
+    "# File a Bug\nRead each tracker tool's description for its parameters.\n- Create the bug with `issue_type=\"Bug\"` and the label needs-triage.\n- Start the summary with the component name in square brackets.\n- Link it to its parent epic with `link_type=\"relates\"`: `issue_key` is the new bug, `target_key` is the epic."
   ],
   "fail": [
     "# File a Bug\n1. tracker_search_projects(query)\n2. tracker_create_issue(project_key, summary, description, issue_type=\"Bug\", priority, labels=[\"needs-triage\"])\n3. tracker_link_issue(issue_key, link_type=\"relates\", target_key=epic)",
-    "# File a Bug\nUse the tracker MCP. Label bugs needs-triage and link the parent epic."
+    "# File a Bug\nUse the tracker MCP. Label bugs needs-triage and link the parent epic.",
+    "# File a Bug\nRead the tracker tools' descriptions, then fill in:\n| Parameter | Value |\n|---|---|\n| `issue_type` | Bug |\n| `labels` | needs-triage |\nLink the bug to its parent epic when one exists."
   ]
 }

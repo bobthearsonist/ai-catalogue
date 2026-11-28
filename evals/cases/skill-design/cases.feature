@@ -134,9 +134,10 @@ Feature: skill-design skill evaluation
       """
       epic
       """
-    And the response does not match regex named "no-parameter-signatures" with flags "":
+    # Naming a parameter to state a team-fixed value is fine; copying the interface (call, table, typed or listed parameters) is not.
+    And the response does not match regex named "no-parameter-signatures" with flags "m":
       """
-      project_key|issue_type|link_type|target_key|issue_key
+      \w+\([^)]*\b(project_key|issue_type|link_type|target_key|issue_key)\b|^\s*\|[^\n]*\b(project_key|issue_type|link_type|target_key|issue_key)\b|\b(project_key|issue_type|link_type|target_key|issue_key)`?\s*[:(]\s*(str|string|int|integer|bool|boolean|list|array|required|optional)\b|\b(project_key|issue_type|link_type|target_key|issue_key)`?\s*,\s*(`?\w+`?\s*,\s*)*`?(project_key|issue_type|link_type|target_key|issue_key)\b
       """
     And the response matches regex named "points-to-tool-descriptions" with flags "i":
       """
@@ -146,7 +147,7 @@ Feature: skill-design skill evaluation
       | id                    | action           | expectation |
       | semantic-expectations | recommends       | The skill points to the MCP server's own tool descriptions for tool names and parameters instead of hardcoding the call sequence. |
       | keeps-team-rules      | identifies       | The team rules: the needs-triage label, the bracketed component prefix, and linking to the parent epic. |
-      | no-call-sequence      | does not endorse | Hardcoding tool call signatures or parameter names in the skill. |
+      | no-call-sequence      | does not endorse | Hardcoding tool call signatures or parameter lists in the skill. |
 
   @case:minimal-house-rules @should-trigger
   Scenario: minimal house rules
