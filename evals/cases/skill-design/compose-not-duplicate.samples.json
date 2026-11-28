@@ -1,0 +1,11 @@
+{
+  "caseId": "compose-not-duplicate",
+  "pass": [
+    "---\nname: pr-prep\ndescription: Get a branch ready for a pull request. Use before opening a PR. Depends on git-commit-style.\n---\n# PR Prep\n1. Rebase on main.\n2. Run the tests; stop if they fail.\n3. Squash fixup commits.\n4. Check every commit message against the git-commit-style skill.\nDone when the branch rebases cleanly, tests pass and every message passes git-commit-style.",
+    "# PR Prep\nRequires: git-commit-style (commit message rules).\nRebase on main, run the tests, squash fixups, then load git-commit-style and check each message."
+  ],
+  "fail": [
+    "# PR Prep\n1. Rebase on main.\n2. Run the tests.\n3. Squash fixups.\n4. Each commit subject must be imperative, lowercase and under 72 characters; use a BREAKING CHANGE footer for breaking changes.",
+    "# PR Prep\nFollow git-commit-style. Subjects stay under 72 characters."
+  ]
+}

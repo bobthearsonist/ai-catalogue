@@ -1,0 +1,11 @@
+{
+  "caseId": "minimal-house-rules",
+  "pass": [
+    "---\nname: team-python\ndescription: Team Python conventions. Use when writing Python CLIs or their tests here.\n---\n# Team Python\n- CLI entry points live in tools/ and use argparse, never click.\n- Tests for tools/ never touch the network; use the fake_http fixture.",
+    "# Python house rules\nEntry points: tools/, argparse only. Tests for tools/: fake_http fixture, no network."
+  ],
+  "fail": [
+    "# Python for our team\n## Style\nFollow PEP 8.\n## Idioms\nPrefer list comprehensions over map and filter.\n## House rules\n- CLI entry points live in tools/ and use argparse.\n- Tests use the fake_http fixture.",
+    "# Python\nWrite CLIs with click and test them with pytest."
+  ]
+}
