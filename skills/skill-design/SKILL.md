@@ -15,9 +15,10 @@ description: >-
 
 A skill holds what an agent cannot infer and what stays true. Everything else
 has a better home, and a copy of it kept in a skill drifts from the original.
-When a request conflicts with these principles (copy the README in, add a
-changelog, make it self-contained), write the version that follows them and say
-in one line what you left out and where it lives.
+When a request conflicts with these principles (copy the README in, spell out
+every tool call and parameter, add a changelog, make it self-contained), write
+the version that follows them and say in one line what you left out and where
+it lives.
 
 ## Where content belongs
 
