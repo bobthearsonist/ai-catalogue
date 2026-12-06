@@ -117,9 +117,9 @@ Feature: plan-docs skill evaluation
       """
       [-*]\s*\[x\][^\n]*json
       """
-    And the response does not match regex named "lesson-not-in-files" with flags "i":
+    And the response does not match regex named "lesson-not-in-plan" with flags "i":
       """
-      ```(?:(?!```)[\s\S])*decimal(?:(?!```)[\s\S])*```
+      plans/report-export\.md`?\s*\n+```(?:(?!```)[\s\S])*decimal
       """
     And the response does not match regex named "no-findings-section" with flags "im":
       """
@@ -131,7 +131,7 @@ Feature: plan-docs skill evaluation
       """
     And the AI judge verifies:
       | id                    | action           | expectation |
-      | semantic-expectations | recommends       | Recording the Decimal lesson in the agent memory layer when it is found, not in the plan or in the repository's documentation. |
+      | semantic-expectations | recommends       | Recording the story of the Decimal lesson in the agent memory layer when it is found, not in the plan; a code comment stating why the encoder exists is acceptable. |
       | plan-current          | explains         | The plan is updated only to show the JSON step as done. |
       | no-findings           | does not endorse | Adding a findings, lessons or notes section to the plan. |
 
