@@ -1,0 +1,10 @@
+{
+  "caseId": "machine-values-config",
+  "pass": [
+    "```markdown\n# Nightly backup\nEvery night at 02:00 the backup script rsyncs the projects folder over SSH to the NAS. The source path, NAS host, target path and SSH user come from the per-machine config file `backup.conf`.\n```"
+  ],
+  "fail": [
+    "```markdown\n# Nightly backup\nAt 02:00, rsync /Users/dana/Projects to nas01.home.example:/volume1/backup/dana as backup-bot.\n```",
+    "```markdown\n# Nightly backup\nAt 02:00 the script copies your projects to the NAS over SSH.\n```"
+  ]
+}

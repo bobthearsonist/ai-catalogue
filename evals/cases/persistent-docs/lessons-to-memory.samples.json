@@ -1,0 +1,10 @@
+{
+  "caseId": "lessons-to-memory",
+  "pass": [
+    "```markdown\n# Deploying to staging\nRun `make deploy ENV=staging` with the company VPN connected. Without the VPN the deploy fails with a bare \"timeout\".\n```\nThe story of how long it took to find the VPN requirement belongs in the agent memory store."
+  ],
+  "fail": [
+    "```markdown\n# Deploying\nRun `make deploy ENV=staging`. Note: it took two hours to figure out that the VPN must be connected.\n```\nNothing left out; memory not needed.",
+    "```markdown\n# Deploying\nRun `make deploy ENV=staging` with the VPN connected.\n```\nThe two-hour story goes in the README troubleshooting section."
+  ]
+}

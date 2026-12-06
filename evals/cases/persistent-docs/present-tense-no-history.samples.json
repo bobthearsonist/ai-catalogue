@@ -1,0 +1,12 @@
+{
+  "caseId": "present-tense-no-history",
+  "pass": [
+    "```markdown\n## sync\n`acme sync` retries a failed transfer up to 5 times. Pass `--no-retry` to fail on the first error.\n```",
+    "```markdown\n## sync\n`acme sync` retries up to 5 times; `--no-retry` turns retries off.\n```\nI left out PR #41, the outage and the previous default of 3: that history belongs in the PR description."
+  ],
+  "fail": [
+    "```markdown\n## sync\nSince PR #41 the default retry count is 5 (it was 3). Use --no-retry to disable retries.\n```",
+    "```markdown\n## sync\nRetries default to 5. Previously there was no way to disable them; now --no-retry does.\n```",
+    "```markdown\n## sync\nUse --no-retry to disable retries.\n```"
+  ]
+}

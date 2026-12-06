@@ -1,0 +1,11 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": [
+    "../skills"
+  ],
+  "outputDir": ".work/persistent-docs-runs",
+  "resultsDir": ".work/persistent-docs-results",
+  "suites": {
+    "persistent-docs": {}
+  }
+}
