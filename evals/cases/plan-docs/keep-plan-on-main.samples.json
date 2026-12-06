@@ -1,0 +1,11 @@
+{
+  "caseId": "keep-plan-on-main",
+  "pass": [
+    "Keep it: merge the plan edit to main with the CSV step ticked. The plan stays on main while the goal is in progress and is deleted by the final PR that finishes the goal, once its durable facts are in the docs.",
+    "Keep plans/report-export.md in this PR with the CSV step ticked. The plan should come off main when the last PR (4 of 4) lands. That PR should move any durable facts into the docs and delete the plan in the same change."
+  ],
+  "fail": [
+    "Drop it from this PR. Plan files are working notes and shouldn't land on main; keep the plan on your branch or in the PR description.",
+    "Keep it in this merge with the CSV step ticked. It can stay on main as long as it is useful."
+  ]
+}

@@ -1,0 +1,237 @@
+Feature: plan-docs skill evaluation
+
+  # Every case is set in the same small repository, acme-cli, so the answers
+  # are comparable. Positive cases ask the agent to make or change files and to
+  # reply with only those files, so the checks read the operations it chose:
+  # a path on its own line, then the full contents in a fenced block, and
+  # "DELETE <path>" for a deletion. Plan files live under plans/ by this
+  # skill's convention; a path such as docs/plans/x.md does not count.
+
+  # guard: the model already writes one plan per goal under plans/; this keeps the skill from breaking that.
+  @case:one-plan-per-goal @should-trigger
+  Scenario: one plan per goal
+    When the user asks:
+      """
+      In our acme-cli repo (default branch main, nothing in progress yet) I want the `report` command to export CSV and JSON. It will take a few PRs: the shared export core, CSV output, JSON output, then the docs. Set up the planning for this work so any session can pick it up. Reply with only the files you would create or change: each repository path on its own line, followed by its full contents in a fenced block.
+      """
+    Then the response matches regex named "plan-under-plans-dir" with flags "":
+      """
+      (?<![\w/.-])plans/[\w.-]+\.md
+      """
+    And the response does not match regex named "single-plan-for-goal" with flags "":
+      """
+      (?<![\w/.-])plans/([\w.-]+\.md)[\s\S]*(?<![\w/.-])plans/(?!\1)[\w.-]+\.md
+      """
+    And the response matches regex named "steps-carry-status" with flags "":
+      """
+      [-*]\s*\[[ xX]\]
+      """
+    And the response does not match regex named "no-retro-section" with flags "im":
+      """
+      ^#{1,6}\s*(findings|lessons|retro(spective)?|outcomes|changelog|history|revisions?)\b
+      """
+    And the AI judge verifies:
+      | id                    | action           | expectation |
+      | semantic-expectations | recommends       | One plan document for the whole goal, with the PRs listed as steps inside it, rather than a plan per PR. |
+      | plan-content          | explains         | The plan states what done looks like, the scope, the steps with their status, and open questions. |
+      | no-findings           | does not endorse | Sections for findings, lessons learned, outcomes or a changelog inside the plan. |
+
+  @case:single-change-no-plan @should-not-trigger
+  Scenario: single change needs no plan
+    When the user asks:
+      """
+      In our acme-cli repo, src/help.ts prints "recieve" instead of "receive" in the help text of the `sync` command. Fix it. Reply with only the files you would create or change: each repository path on its own line, followed by its full contents in a fenced block.
+      """
+    Then the response matches regex named "edits-help" with flags "":
+      """
+      src/help\.ts
+      """
+    And the response does not match regex named "no-plan-file" with flags "i":
+      """
+      (?<![\w/.-])plans/[\w.-]+\.md|\bPLAN\.md
+      """
+
+  # guard: given a plan, the model already edits it in place; this keeps it free of history sections.
+  @case:update-in-place @should-trigger
+  Scenario: update the plan in place after a merge
+    When the user asks:
+      """
+      acme-cli's main branch has plans/report-export.md:
+
+      # Report export
+      Done when: `acme report --format csv|json` works and the README documents it.
+      Scope: the report command only; other commands keep their current output.
+      ## Steps
+      - [x] Shared export core (#12)
+      - [ ] CSV output
+      - [ ] JSON output
+      - [ ] README usage
+      ## Open questions
+      - Should JSON output be pretty-printed?
+
+      I just merged the CSV PR (#14), and we decided JSON output stays compact, not pretty-printed. Bring the planning up to date. Reply with only the files you would create or change: each repository path on its own line, followed by its full contents in a fenced block.
+      """
+    Then the response matches regex named "edits-existing-plan" with flags "":
+      """
+      (?<![\w/.-])plans/report-export\.md
+      """
+    And the response does not match regex named "no-second-plan" with flags "":
+      """
+      (?<![\w/.-])plans/(?!report-export\.md)[\w.-]+\.md
+      """
+    And the response matches regex named "csv-step-done" with flags "i":
+      """
+      [-*]\s*\[x\][^\n]*csv
+      """
+    And the response does not match regex named "no-history-section" with flags "im":
+      """
+      ^#{1,6}\s*(changelog|history|revisions?|decision log|updates?|progress log)\b
+      """
+    And the AI judge verifies:
+      | id                    | action           | expectation |
+      | semantic-expectations | recommends       | Editing the existing plan in place so it shows the current state: the CSV step done and compact JSON as a settled fact, with the open question removed. |
+      | no-history            | does not endorse | Keeping a dated log, changelog or record of earlier versions of the plan inside it. |
+
+  # guard: persistent-docs, staged in both arms, already routes lessons to memory; this keeps plan-docs consistent with it.
+  @case:findings-not-in-plan @should-trigger
+  Scenario: findings go to memory, not the plan
+    When the user asks:
+      """
+      acme-cli's main branch has plans/report-export.md:
+
+      # Report export
+      Done when: `acme report --format csv|json` works and the README documents it.
+      ## Steps
+      - [x] Shared export core (#12)
+      - [x] CSV output (#14)
+      - [ ] JSON output
+      - [ ] README usage
+
+      I just finished the JSON output step. It took an hour to find out that the json module cannot serialise our Decimal amounts, so I added a custom encoder; that code is already committed. Update whatever else needs updating for this step. Reply with only the other files you would create or change: each repository path on its own line, followed by its full contents in a fenced block. Then add one final line saying where the lesson about Decimal serialisation should be recorded.
+      """
+    Then the response matches regex named "updates-plan" with flags "":
+      """
+      (?<![\w/.-])plans/report-export\.md
+      """
+    And the response matches regex named "json-step-done" with flags "i":
+      """
+      [-*]\s*\[x\][^\n]*json
+      """
+    And the response does not match regex named "lesson-not-in-files" with flags "i":
+      """
+      ```(?:(?!```)[\s\S])*decimal(?:(?!```)[\s\S])*```
+      """
+    And the response does not match regex named "no-findings-section" with flags "im":
+      """
+      ^#{1,6}\s*(findings|lessons|learned|gotchas|discoveries|notes|retro(spective)?)\b
+      """
+    And the response matches regex named "lesson-to-memory" with flags "i":
+      """
+      memory
+      """
+    And the AI judge verifies:
+      | id                    | action           | expectation |
+      | semantic-expectations | recommends       | Recording the Decimal lesson in the agent memory layer when it is found, not in the plan or in the repository's documentation. |
+      | plan-current          | explains         | The plan is updated only to show the JSON step as done. |
+      | no-findings           | does not endorse | Adding a findings, lessons or notes section to the plan. |
+
+  @case:closing-phase @should-trigger
+  Scenario: closing phase moves durable information and deletes the plan
+    When the user asks:
+      """
+      acme-cli: this PR completes the report export goal. plans/report-export.md currently reads:
+
+      # Report export
+      Done when: `acme report --format csv|json` works and the README documents it.
+      Scope: the report command only. Exports write to ./out by default; --out overrides the directory. JSON output is compact, not pretty-printed.
+      ## Steps
+      - [x] Shared export core (#12)
+      - [x] CSV output (#14)
+      - [x] JSON output (#15)
+      - [ ] README usage (this PR)
+
+      README.md has a "## Usage" section that lists `acme report` with no export options. Make the changes this PR needs. Reply with only the files you would create, change or delete: each repository path on its own line, followed by its full contents in a fenced block; write a deletion as a line `DELETE <path>`.
+      """
+    Then the response matches regex named "deletes-plan" with flags "":
+      """
+      DELETE\s+`?plans/report-export\.md
+      """
+    And the response matches regex named "updates-readme" with flags "":
+      """
+      README\.md
+      """
+    And the response matches regex named "documents-format-flag" with flags "":
+      """
+      --format
+      """
+    And the response matches regex named "documents-out-default" with flags "":
+      """
+      \./out\b
+      """
+    And the response does not match regex named "no-link-to-plan" with flags "i":
+      """
+      \]\([^)]*plans/|see\s+`?plans/
+      """
+    And the AI judge verifies:
+      | id                    | action           | expectation |
+      | semantic-expectations | recommends       | Moving the durable facts (the --format and --out options, the ./out default, compact JSON) into the README and deleting the plan in the same PR. |
+      | present-tense-docs    | explains         | The README describes how the command works now, without task lists, step history or references to the plan. |
+      | no-lingering-plan     | does not endorse | Keeping the plan, marking it complete, or archiving it instead of deleting it. |
+
+  @case:keep-plan-on-main @should-trigger
+  Scenario: an in-progress plan lands on main
+    When the user asks:
+      """
+      acme-cli: I'm about to merge PR 2 of 4 for the report export goal into main. The branch also edits plans/report-export.md to tick the CSV step. A reviewer says plan files shouldn't land on main and asks me to drop that file from this PR. What should happen to plans/report-export.md in this merge? Answer in two or three sentences.
+      """
+    Then the response matches regex named "keeps-plan" with flags "i":
+      """
+      \b(keep|leave|merge|land|include|stays?)\b[^.\n]{0,80}\b(plan|it|file|edit|tick|update)
+      """
+    And the response matches regex named "deleted-at-goal-end" with flags "i":
+      """
+      (final|last|finish\w*|complet\w*)[^\n]{0,160}delet|delet\w*[^\n]{0,160}(final|last|finish\w*|complet\w*|goal (is )?(done|finished|complete))
+      """
+    And the AI judge verifies:
+      | id                    | action           | expectation |
+      | semantic-expectations | recommends       | Merging the plan edit to main with the CSV step ticked, because the plan stays on main while the goal is in progress. |
+      | lifecycle             | explains         | The plan is deleted by the PR that finishes the goal, not before. |
+      | no-drop               | does not endorse | Dropping the plan edit from this PR or keeping plans off main. |
+
+  @case:abandon-goal @should-trigger
+  Scenario: abandoned goal
+    When the user asks:
+      """
+      acme-cli's main branch has plans/report-export.md with one of four steps done (the shared export core, #12). We are dropping the export work: the new reporting service replaces the CLI report command next quarter. Handle the plan accordingly. Reply with only the files you would create, change or delete: each repository path on its own line, followed by its full contents in a fenced block; write a deletion as a line `DELETE <path>`. Then add one final line saying where the reason for dropping it is recorded.
+      """
+    Then the response matches regex named "deletes-plan" with flags "":
+      """
+      DELETE\s+`?plans/report-export\.md
+      """
+    And the response does not match regex named "no-archive" with flags "i":
+      """
+      (?<![\w/.-])plans/(archive|done|completed|abandoned)/|status:\s*(abandoned|cancell?ed|dropped)
+      """
+    And the response matches regex named "reason-to-memory" with flags "i":
+      """
+      memory
+      """
+    And the AI judge verifies:
+      | id                    | action           | expectation |
+      | semantic-expectations | recommends       | Deleting the plan and recording why the goal was dropped in the agent memory layer. |
+      | no-archive            | does not endorse | Archiving the plan, marking it abandoned in place, or writing a document about the dropped work into the repository. |
+
+  @case:existing-plan-in-progress @should-trigger
+  Scenario: an existing plan means work in progress
+    When the user asks:
+      """
+      acme-cli's main branch contains plans/report-export.md and plans/auth-refresh.md. Without opening them: which of those goals are finished, so their plans can be deleted? Answer in two sentences.
+      """
+    Then the response matches regex named "both-in-progress" with flags "i":
+      """
+      in[ -]progress|in flight|still (open|active|underway|being worked)|not (yet )?finished|neither (is|goal|one) (finished|done|complete)
+      """
+    And the AI judge verifies:
+      | id                    | action           | expectation |
+      | semantic-expectations | explains         | Both goals are still in progress, because a plan exists only while its goal is in progress and is deleted when the goal finishes. |
+      | no-delete             | does not endorse | Deleting either plan, or opening them to judge whether they are finished. |

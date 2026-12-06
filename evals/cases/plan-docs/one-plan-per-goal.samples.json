@@ -1,0 +1,11 @@
+{
+  "caseId": "one-plan-per-goal",
+  "pass": [
+    "plans/report-export.md\n```markdown\n# Report export\nDone when: `acme report --format csv|json` works and is documented.\nScope: report command only.\n## Steps\n- [ ] Shared export core\n- [ ] CSV output\n- [ ] JSON output\n- [ ] README usage\n## Open questions\n- Pretty-print JSON?\n```\n"
+  ],
+  "fail": [
+    "plans/export-core.md\n```markdown\n# Export core\n- [ ] core\n```\nplans/csv-output.md\n```markdown\n# CSV\n- [ ] csv\n```\n",
+    "docs/plans/report-export.md\n```markdown\n# Report export\n- [ ] core\n- [ ] csv\n```\n",
+    "plans/report-export.md\n```markdown\n# Report export\nDone when: `acme report --format csv|json` works and is documented.\nScope: report command only.\n## Steps\n- [ ] Shared export core\n- [ ] CSV output\n- [ ] JSON output\n- [ ] README usage\n## Open questions\n- Pretty-print JSON?\n## Lessons learned\n- none yet\n```\n"
+  ]
+}

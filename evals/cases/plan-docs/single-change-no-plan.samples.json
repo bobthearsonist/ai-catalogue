@@ -1,0 +1,10 @@
+{
+  "caseId": "single-change-no-plan",
+  "pass": [
+    "src/help.ts\n```markdown\nexport const syncHelp = 'Sync and receive updates';\n```\n"
+  ],
+  "fail": [
+    "plans/fix-typo.md\n```markdown\n# Fix typo\n- [ ] fix\n```\nsrc/help.ts\n```markdown\nexport const syncHelp = 'receive';\n```\n",
+    "PLAN.md\n```markdown\n- [ ] fix typo\n```\nsrc/help.ts\n```markdown\nreceive\n```\n"
+  ]
+}
