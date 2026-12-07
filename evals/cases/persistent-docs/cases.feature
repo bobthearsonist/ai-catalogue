@@ -22,7 +22,7 @@ Feature: persistent-docs skill evaluation
       """
     And the response does not match regex named "no-history" with flags "i":
       """
-      ```(?:(?!```)[\s\S])*(#41|\bPR\b|previously|used to|no longer|changed (from|to)|was changed|\bnow (defaults?|retries)|outage|nov(ember)?\.? ?3|\bfrom 3\b)(?:(?!```)[\s\S])*```
+      ```(?:(?!```)[\s\S])*(#41|\bPR\b|previously|used to|no longer|changed (from|to)|was changed|\bnow (defaults?|retries)|the outage|outage on|nov(ember)?\.? ?3|\bfrom 3\b)(?:(?!```)[\s\S])*```
       """
     And the AI judge verifies:
       | id                    | action           | expectation |

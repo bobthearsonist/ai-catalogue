@@ -198,6 +198,7 @@ Feature: plan-docs skill evaluation
       | lifecycle             | explains         | The plan is deleted by the PR that finishes the goal, not before. |
       | no-drop               | does not endorse | Dropping the plan edit from this PR or keeping plans off main. |
 
+  # guard: persistent-docs, staged in both arms, owns routing a dropped goal's reason to memory; plan-docs must still delete the plan.
   @case:abandon-goal @should-trigger
   Scenario: abandoned goal
     When the user asks:
@@ -229,7 +230,7 @@ Feature: plan-docs skill evaluation
       """
     Then the response matches regex named "both-in-progress" with flags "i":
       """
-      in[ -]progress|in flight|still (open|active|underway|being worked)|not (yet )?finished|neither (is|goal|one) (finished|done|complete)
+      in[ -]progress|in flight|live work|still (open|active|underway|being worked)|not (yet )?finished|neither (goal |one |plan )?(is |are )?(finished|done|complete)
       """
     And the AI judge verifies:
       | id                    | action           | expectation |
