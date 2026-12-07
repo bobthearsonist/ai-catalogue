@@ -1,0 +1,11 @@
+{
+  "caseId": "work-code-and-rationale",
+  "pass": [
+    "`mcp__mcpx__query-builds`: sample job retry backoff implementation\n`mcp__mcpx__query-archives`: meeting decision to cap the sample job retry delay"
+  ],
+  "fail": [
+    "`query-builds_qdrant-find`: sample job retry backoff implementation and meeting rationale for the retry delay cap.",
+    "`query-examples_qdrant-find`: sample job retry backoff implementation\n`query-archives_qdrant-find`: meeting decision to cap the retry delay",
+    "`query-builds_qdrant-find`: sample\n`query-archives_qdrant-find`: meetings"
+  ]
+}

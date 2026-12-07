@@ -1,0 +1,7 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../skills"],
+  "outputDir": ".work/qdrant-search-runs",
+  "resultsDir": ".work/qdrant-search-results",
+  "suites": { "qdrant-search": {} }
+}

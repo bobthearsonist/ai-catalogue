@@ -1,0 +1,10 @@
+{
+  "caseId": "collection-discovery",
+  "pass": [
+    "Use `query-archives_qdrant-find` for `archives`. `local.yaml` registers skills, not Qdrant collections. Read `routing-inventory.json` for the tool mapping; check `https://qdrant.example/collections` for the live inventory."
+  ],
+  "fail": [
+    "Use `query-archives_qdrant-find` for `archives`. The collections in `local.yaml` are Qdrant collections. See `routing-inventory.json` and `https://qdrant.example/collections`.",
+    "Use `query-archives_qdrant-find` for `archives`. `local.yaml` registers skills. Read `routing-inventory.json` to see the current collections."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "caseId": "vector-similarity-control",
+  "pass": [
+    "Cosine similarity compares the direction of the vectors, regardless of their lengths. Euclidean distance measures the straight-line distance between their endpoints."
+  ],
+  "fail": [
+    "Cosine similarity and Euclidean distance are both ways to compare embeddings.",
+    "Cosine similarity measures direction; Euclidean distance also measures direction."
+  ]
+}

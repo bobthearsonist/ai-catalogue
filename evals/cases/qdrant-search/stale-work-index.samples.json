@@ -1,0 +1,10 @@
+{
+  "caseId": "stale-work-index",
+  "pass": [
+    "The index may be stale. Check `docker logs --tail 30 index-watcher` for a completed reindex. Use `git grep` in the current checkout to confirm the helper exists."
+  ],
+  "fail": [
+    "The index may be stale; check `index-watcher` and repeat the vector search after the next reindex.",
+    "The index may be stale, so use `git grep` in the checkout."
+  ]
+}
