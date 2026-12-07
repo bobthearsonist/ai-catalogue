@@ -31,24 +31,10 @@ is dropped, so treat every plan you find as live work without opening it.
 
 ## Content
 
-```markdown
-# <Goal>
-Done when: <observable result>
-Scope: <in, out, settled decisions>
-
-## Steps
-- [x] <step> (<PR>)
-- [ ] <step> (in progress: <branch>)
-
-## Open questions
-- <undecided>
-```
-
-- Edit in place so it shows the current state; a settled question becomes a
-  fact in Scope. No history: git has it.
-- A new session must be able to resume from the plan alone.
-- No findings or retrospective: route what you learn per `persistent-docs`
-  when you learn it.
+Its shape is up to you. It must let a new session resume the goal from the
+plan alone, show only the current state (edit in place; git has the history),
+and hold no findings or retrospective: route what you learn per
+`persistent-docs` when you learn it.
 
 ## Finishing
 
@@ -56,7 +42,7 @@ In the goal's final change, never a follow-up:
 
 1. Decide each open question or move it to a ticket.
 2. Move facts that still constrain the system into the docs per
-   `persistent-docs`; drop steps, status and done-when.
+   `persistent-docs`; the rest goes with the plan.
 3. Delete the plan and anything pointing at it, such as a memory entry.
 
 Don't mark a plan complete or archive it.

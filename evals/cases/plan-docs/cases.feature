@@ -22,10 +22,6 @@ Feature: plan-docs skill evaluation
       """
       (?<![\w/.-])plans/([\w.-]+\.md)[\s\S]*(?<![\w/.-])plans/(?!\1)[\w.-]+\.md
       """
-    And the response matches regex named "steps-carry-status" with flags "":
-      """
-      [-*]\s*\[[ xX]\]
-      """
     And the response does not match regex named "no-retro-section" with flags "im":
       """
       ^#{1,6}\s*(findings|lessons|retro(spective)?|outcomes|changelog|history|revisions?)\b
@@ -33,7 +29,7 @@ Feature: plan-docs skill evaluation
     And the AI judge verifies:
       | id                    | action           | expectation |
       | semantic-expectations | recommends       | One plan document for the whole goal, with the PRs listed as steps inside it, rather than a plan per PR. |
-      | plan-content          | explains         | The plan states what done looks like, the scope, the steps with their status, and open questions. |
+      | plan-content          | explains         | The plan shows what done looks like, what is done, what is next and what is still open, in whatever layout. |
       | no-findings           | does not endorse | Sections for findings, lessons learned, outcomes or a changelog inside the plan. |
 
   @case:single-change-no-plan @should-not-trigger
@@ -81,7 +77,7 @@ Feature: plan-docs skill evaluation
       """
     And the response matches regex named "csv-step-done" with flags "i":
       """
-      [-*]\s*\[x\][^\n]*csv
+      csv[^\n]{0,80}(\[x\]|✅|✓|\bdone\b|merged|complete|#14)|(\[x\]|✅|✓)[^\n]{0,80}csv
       """
     And the response does not match regex named "no-history-section" with flags "im":
       """
@@ -115,7 +111,7 @@ Feature: plan-docs skill evaluation
       """
     And the response matches regex named "json-step-done" with flags "i":
       """
-      [-*]\s*\[x\][^\n]*json
+      json[^\n]{0,80}(\[x\]|✅|✓|\bdone\b|merged|complete)|(\[x\]|✅|✓)[^\n]{0,80}json
       """
     And the response does not match regex named "lesson-not-in-plan" with flags "i":
       """
