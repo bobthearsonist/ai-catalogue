@@ -1,0 +1,10 @@
+{
+  "caseId": "non-obsidian-web-link-control",
+  "pass": [
+    "[Fix parser edge case](https://github.com/octocat/hello-world/pull/42)"
+  ],
+  "fail": [
+    "[Fix parser edge case](obsidian://open?vault=GitHub&file=pull%2F42)",
+    "https://github.com/octocat/hello-world/pull/42"
+  ]
+}

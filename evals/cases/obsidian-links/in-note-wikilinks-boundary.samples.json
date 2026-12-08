@@ -1,0 +1,10 @@
+{
+  "caseId": "in-note-wikilinks-boundary",
+  "pass": [
+    "Add this bullet inside the note:\n\n```markdown\n- See [[Standards/Error Handling]]\n```\n\nYou can open the note in Obsidian here: [API Migration](obsidian://open?vault=Team%20KB&file=Projects%2FAPI%20Migration)."
+  ],
+  "fail": [
+    "Add `- See [Error Handling](obsidian://open?vault=Team%20KB&file=Standards%2FError%20Handling)` inside the note, and open [[Projects/API Migration]].",
+    "Add `- See [[Error Handling]]` inside [[Projects/API Migration]]."
+  ]
+}
