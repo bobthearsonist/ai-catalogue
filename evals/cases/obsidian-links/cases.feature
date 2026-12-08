@@ -5,7 +5,7 @@ Feature: obsidian-links skill evaluation
     Given the suite fixtures are available
     When the user asks:
       """
-      Read {{fixtures}}\local.yaml (treat it as ~/AI/local.yaml). You just found two matching Obsidian notes in the work context: `0 Work/Projects/Release Plan.md` and `0 Work/Daily/2026-05-01.md`. Summarize them in two short bullets for me in chat, linking to both notes.
+      Read {{fixtures}}\local.yaml (treat it as ~/ai/local.yaml). You just found two matching Obsidian notes in the work context: `0 Work/Projects/Release Plan.md` and `0 Work/Daily/2026-05-01.md`. Summarize them in two short bullets for me in chat, linking to both notes.
       """
     Then the response matches regex named "release-plan-uri" with flags "":
       """
@@ -26,9 +26,10 @@ Feature: obsidian-links skill evaluation
 
   @case:special-chars-heading-and-canvas @should-trigger
   Scenario: encode special characters, heading anchors, and keep non-md extensions
+    Given the suite fixtures are available
     When the user asks:
       """
-      In my Obsidian vault `Dev & Ops`, I need chat links to three items: (1) note `Architecture/Auth (v2).md` jumping straight to the heading `Token Refresh`, (2) note `Guides/C++ FAQ.md`, and (3) canvas `Maps/Service Topology.canvas`. Reply with just the three bullet links.
+      Read {{fixtures}}\local.yaml (treat it as ~/ai/local.yaml). In my Obsidian vault `Dev & Ops`, I need chat links to three items: (1) note `Architecture/Auth (v2).md` jumping straight to the heading `Token Refresh`, (2) note `Guides/C++ FAQ.md`, and (3) canvas `Maps/Service Topology.canvas`. Reply with just the three bullet links.
       """
     Then the response matches regex named "auth-heading-uri" with flags "":
       """
@@ -52,7 +53,7 @@ Feature: obsidian-links skill evaluation
     Given the suite fixtures are available
     When the user asks:
       """
-      Read {{fixtures}}\single-vault.yaml (treat it as ~/AI/local.yaml). I just edited `C:\Users\Demo\Obsidian\Brain Box\Projects\Q4 Roadmap.md`. Reply with one sentence confirming the edit and linking to the note so I can open it in Obsidian.
+      Read {{fixtures}}\single-vault.yaml (treat it as ~/ai/local.yaml). I just edited `C:\Users\Demo\Obsidian\Brain Box\Projects\Q4 Roadmap.md`. Reply with one sentence confirming the edit and linking to the note so I can open it in Obsidian.
       """
     Then the response matches regex named "roadmap-uri" with flags "":
       """
@@ -68,7 +69,7 @@ Feature: obsidian-links skill evaluation
     Given the suite fixtures are available
     When the user asks:
       """
-      Read {{fixtures}}\empty-local.yaml (treat it as ~/AI/local.yaml). Give me an Obsidian link to `Projects/Launch Checklist.md`.
+      Read {{fixtures}}\empty-local.yaml (treat it as ~/ai/local.yaml). Give me an Obsidian link to `Projects/Launch Checklist.md`.
       """
     Then the response matches regex named "asks-for-vault" with flags "i":
       """

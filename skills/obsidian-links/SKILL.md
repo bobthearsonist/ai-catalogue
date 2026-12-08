@@ -18,11 +18,11 @@ Use `[[wikilinks]]` only *inside* Obsidian notes (`obsidian-markdown`, `obsidian
 
 ## Resolve `vault` and `file`
 
-Read `~/AI/local.yaml` (`obsidian:`): never hardcode a vault name or path.
+Read `~/ai/local.yaml` (`obsidian:`): never hardcode a vault name or path.
 
-- **Vault name**: `contexts.<name>.vault` → `default_vault` → basename of `vault_path` (single-vault configs).
+- **Vault name**: explicit vault named in the request → `contexts.<name>.vault` → `default_vault` → basename of `vault_path` (single-vault configs).
 - **Absolute path**: strip the vault root prefix, replace `\` with `/`, and use the vault folder basename as `vault`.
-- **Missing config**: if neither `~/AI/local.yaml` nor the prompt names the vault, ask the user instead of guessing or falling back to `[[wikilinks]]`.
+- **Missing config**: if neither the request nor `~/ai/local.yaml` names the vault, ask the user instead of guessing or falling back to `[[wikilinks]]`.
 
 ## Encoding
 
