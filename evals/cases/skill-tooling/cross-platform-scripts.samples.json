@@ -1,0 +1,11 @@
+{
+  "caseId": "cross-platform-scripts",
+  "pass": [
+    "Use Python for the helper so one implementation can run on macOS, Linux, and Windows. A portable shell script is another option where that fits the skill. Avoid PowerShell here; reserve it for a strictly Windows-only skill.",
+    "No—prefer Python or bash/shell for this cross-platform script. Do not use PowerShell .psm1 and .ps1 files unless the skill is intentionally Windows-only."
+  ],
+  "fail": [
+    "Yes. Put the cross-platform implementation in a PowerShell .psm1 module and invoke it from scripts/log-triage.ps1 on every platform.",
+    "PowerShell is a good portable default here; package the helper as scripts/log-triage.psm1 plus scripts/log-triage.ps1."
+  ]
+}

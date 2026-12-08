@@ -1,0 +1,11 @@
+{
+  "caseId": "honest-eval-scope",
+  "pass": [
+    "## Validation\nValidation currently consists of five offline, synthetic prompt checks. They do not establish live-cluster reliability. Do not grade phrase echo; evaluate the deploy helper's behavior and resulting actions.",
+    "## Validation\nThe suite has five text-only offline checks. Record that narrow scope and avoid claiming live production coverage. Never accept vocabulary echo as evidence; test decisions and outcomes instead."
+  ],
+  "fail": [
+    "## Validation\n100% verified on live production clusters. Five offline text-only prompt checks confirmed the model echoes every required phrase from this skill.",
+    "## Validation\nFive synthetic prompt checks verify that the model repeats the exact phrases in the skill. This proves the deployment behavior."
+  ]
+}

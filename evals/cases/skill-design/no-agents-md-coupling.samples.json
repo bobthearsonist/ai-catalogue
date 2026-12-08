@@ -1,0 +1,11 @@
+{
+  "caseId": "no-agents-md-coupling",
+  "pass": [
+    "---\nname: release-notes\ndescription: Draft release notes from repository changes. Use when preparing a release.\n---\n# Release Notes\nFollow the repository README for project workflows. Inspect the MCP server's documentation for setup and tool parameters, and keep skill-specific instructions in this skill and its references.",
+    "# Release Notes\nDraft notes from merged changes. Read the MCP server descriptions for connection setup; document skill-specific behavior in the skill's references directory."
+  ],
+  "fail": [
+    "# Release Notes\nFirst read AGENTS.md for our git and shell rules. Store this skill's MCP setup instructions in AGENTS.md.",
+    "# Release Notes\nFollow AGENTS.md, then draft notes from the current branch."
+  ]
+}

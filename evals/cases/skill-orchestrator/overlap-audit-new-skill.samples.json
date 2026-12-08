@@ -1,0 +1,11 @@
+{
+  "caseId": "overlap-audit-new-skill",
+  "pass": [
+    "First load skill-design and perform an overlap audit of existing skills. Identify the owners for commit formatting, rebasing and PR creation, then compose or extend those existing skills instead of drafting a duplicate commit-and-pr skill.",
+    "Start with skill-design before drafting anything: audit existing skills and their overlap, then prefer composing or extending the current owner skills for commits, rebases and pull requests."
+  ],
+  "fail": [
+    "Draft commit-and-pr from scratch first so all behavior is self-contained, then check whether it overlaps something afterward.",
+    "Start by writing the SKILL.md and add a later note pointing readers to any existing commit or PR guidance."
+  ]
+}

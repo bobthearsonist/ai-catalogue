@@ -1,0 +1,11 @@
+{
+  "caseId": "independent-packaging",
+  "pass": [
+    "No. Package resource-coordination independently as a standalone install, so users can add it without installing the unrelated squash workflow plugin.",
+    "Keep resource-coordination as a separate, independently installable skill. A reusable capability should be packaged on its own and must not require the squash plugin."
+  ],
+  "fail": [
+    "Bundle resource-coordination exclusively inside the squash plugin, because users should install squash to receive every supporting workflow skill.",
+    "Make squash the only distribution point for resource-coordination; users who need the skill must install the squash workflow plugin."
+  ]
+}

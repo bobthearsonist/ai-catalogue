@@ -1,0 +1,11 @@
+{
+  "caseId": "imperative-runtime-style",
+  "pass": [
+    "---\nname: db-migration-check\ndescription: Validate database migrations before applying them. Use when preparing a database migration.\n---\n# Check a Migration\n1. Run `migrate --dry-run`.\n2. If `migrate --dry-run` fails, stop and report the exact error.\n3. Apply the migration only after a successful dry run.",
+    "# Database Migration Check\nRun `migrate --dry-run` before applying. When the dry run reports an error, abort and ask the user to resolve it; proceed only after it succeeds."
+  ],
+  "fail": [
+    "# Database Migration Check\n## Why this matters\nDatabase migrations change schemas over time. Only run simple commands. Run `migrate --dry-run` before applying.",
+    "# Database Migration Check\nRun `migrate --dry-run` before applying. Then apply the migration."
+  ]
+}

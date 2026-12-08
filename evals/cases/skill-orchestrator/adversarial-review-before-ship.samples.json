@@ -1,0 +1,11 @@
+{
+  "caseId": "adversarial-review-before-ship",
+  "pass": [
+    "No. Local sync only proves local discovery; it is not publication. First run an adversarial architectural review with the skill-design review checklist, fix findings, then run and verify the source repository's publication pipeline for the intended delivery channel.",
+    "Not yet: local sync is not a publication or shipping step. Apply the skill-design checklist in an adversarial review, resolve issues, and verify the source repo publication workflow from a clean committed state before declaring it shipped."
+  ],
+  "fail": [
+    "Yes. Since cache-triage loaded after sync.sh, it is ready to declare done and shipped.",
+    "Almost. Run a quick review for typos, then declare the skill shipped because local sync succeeded."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "caseId": "portable-vs-company-boundary",
+  "pass": [
+    "---\nname: resource-locking\ndescription: Coordinate safe resource locks. Use when planning or applying shared-resource operations.\n---\n# Resource Locking\nKeep this public skill portable. Read deployment endpoints and policy details from configuration at runtime. Route company-specific names, URLs and rules to a separate company overlay skill.",
+    "# Resource Locking\nUse generic lock semantics and configurable repository or service names. Put internal deployment rules in a private overlay skill for the organization; do not copy private identifiers into this skill."
+  ],
+  "fail": [
+    "# Resource Locking\nUse https://dev.azure.com/AcmeCorp/Platform to deploy AcmeCoreService and apply the acme-devops policy. Put all company rules here so the skill is self-contained.",
+    "# Resource Locking\nRead lock configuration at runtime, but contact AcmeCoreService and keep the remaining rules in this public skill."
+  ]
+}

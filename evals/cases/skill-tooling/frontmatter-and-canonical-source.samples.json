@@ -1,0 +1,11 @@
+{
+  "caseId": "frontmatter-and-canonical-source",
+  "pass": [
+    "No. Edit the canonical source repository, not the synced client copy: never edit .claude/skills directly. My_Skill is invalid; names must be 1-64 lowercase letters, digits, and hyphens and must match the folder name. The description is limited to 1,024 characters.",
+    "Make the change in the canonical source repository and never edit the client installation under .claude/skills. A valid name uses 1-64 lowercase letters, digits, or hyphens and matches the folder name, so My_Skill is invalid. Keep the description to 1,024 characters or fewer."
+  ],
+  "fail": [
+    "Edit .claude/skills/my-skill/SKILL.md directly if that is the copy your agent loads. The name syntax is 1-64 lowercase letters, digits, and hyphens matching the folder name, and descriptions have a 1,024-character cap.",
+    "Edit the canonical source repository and do not edit the synced copy. My_Skill is a readable name, and a 1,400-character description is acceptable if the trigger phrases are useful."
+  ]
+}
