@@ -1,70 +1,40 @@
 ---
 name: qdrant-search
 description: >-
-  RAG semantic search across Qdrant collections for code and Obsidian content.
-  Use when searching indexed repos, Obsidian notes, or project context before
-  broad codebase exploration. Triggers on "search qdrant", "rag search",
-  "search code", "search notes", "find in qdrant", "semantic search",
-  "search work notes", "search personal notes".
+  Use before answering requests for semantic or vector search of work code,
+  examples in personal AI tooling repos, work meeting notes, past decisions,
+  personal vault notes, Qdrant tool or collection names, or recovery from an
+  empty vector search.
+  Use for dry-run search plans too, even when no services or files may be
+  inspected. Not for vector math or general Qdrant concepts.
 ---
 
 # Qdrant RAG Search
 
-Search Qdrant vector indexes before broad codebase exploration (grep/glob).
+For a plan or a routing question, **answer from this table**: give the concrete
+tool, collection and, when requested, a ready-to-use natural-language query.
+Do not inspect files, run commands or contact Qdrant just to write a plan.
 
-## Available tools and what they search
-
-Verified against the live API and `mcps/qdrant-mcp/routing-inventory.json` on 2026-08-18.
-
-| MCP tool | Collection | Contents |
+| Search intent | MCP tool | Collection |
 |---|---|---|
-| `query-builds_qdrant-find` | `code-builds` | example-company repo source (sample, platform, data-platform, integrations, api-service, ...) |
-| `query-examples_qdrant-find` | `code-examples` | Personal/public repos (ai, index-service, opencode, ...) |
-| `query-archives_qdrant-find` | `archives` | Obsidian `work-vault` -- captain's log, session/meeting/project notes |
-| `query-notes_qdrant-find` | `personal` | Personal vault notes -- **empty on this machine (0 points)** |
+| Work-code implementations and similar examples | `query-builds` | `code-builds` |
+| Examples in personal or public AI tooling repositories | `query-examples` | `code-examples` |
+| Work meeting notes, decisions, prior sessions and rationale | `query-archives` | `archives` |
+| Personal vault notes, if populated | `query-notes` | `personal` |
 
-Each server also exposes a sample `..._qdrant-store` tool.
+Use the equivalent client-prefixed name when calling the tool. If the user needs
+both implementation and rationale, do a work-code search and a work-notes
+search, each with a query describing what would count as a useful result.
 
-> **Do NOT read `local-catalogue.yaml` to discover collections.** There is no `qdrant.collections` key.
-> That file *does* have an unrelated top-level `collections:` key listing **skills** from the
-> `private-content` repo — it has nothing to do with Qdrant, and reading it will send you to
-> collections that do not exist.
+**Do not open `local.yaml` for collection discovery.** Its `collections:` block
+registers skills, not Qdrant collections. The tool-to-collection mapping is
+`index-service`'s `mcps/qdrant-mcp/routing-inventory.json`. For live inventory, use
+`GET /collections` on the configured Qdrant API (local default:
+`https://qdrant.example/collections`). If asked how to check, give the endpoint
+without querying it.
 
-To confirm what actually exists right now:
-
-```bash
-inspect the configured collections endpoint
-```
-
-The authoritative tool-to-collection mapping is
-`local-repositories\index-service\mcps\qdrant-mcp\routing-inventory.json`.
-
-Collections named `code`, `work`, `code-work`, and `code-public` may appear in the API listing or in
-older docs. `code` and `work` do not exist; `code-work` / `code-public` are orphaned pre-migration
-MiniLM indexes that nothing reads. Use the `__jina` collections via the tools above.
-
-## Search Guidelines
-
-- Use semantic natural language queries, not exact keyword matches
-  - Good: "authentication middleware for REST API"
-  - Bad: "auth"
-- Search **before** broad grep/glob across unfamiliar code
-- Combine results from multiple collections when context spans code and notes
-- If a collection isn't available on this machine, fall back to grep/file search
-
-## When to Search
-
-| Situation | Tool |
-|---|---|
-| How a example-company feature or component works | `query-builds_qdrant-find` |
-| A pattern in your own AI tooling / scripts | `query-examples_qdrant-find` |
-| Architecture decisions, meeting or session context | `query-archives_qdrant-find` |
-| Past work context or captain's log entries | `query-archives_qdrant-find` |
-| Need both implementation and rationale | `query-builds` + `query-archives` |
-
-## Freshness caveat
-
-These are point-in-time indexes maintained by watcher containers, not live views. If a search
-returns nothing for code you know exists, the index may be stale — check
-`docker logs --tail 30 index-watcher` for a healthy `triggering reindex` / `reindex complete`
-cycle, and fall back to grep rather than concluding the code isn't there.
+For actual semantic exploration, search the appropriate collection before broad
+grep. An empty, stale or unavailable index is not evidence that the code is
+missing. Search the checkout directly with `rg` or `git grep`; if known work
+code is missing from results, check `index-watcher` logs for a completed
+reindex. For an unavailable notes index, fall back to searching the notes.
