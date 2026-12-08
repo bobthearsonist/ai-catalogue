@@ -1,0 +1,10 @@
+{
+  "caseId": "absolute-windows-path-single-vault",
+  "pass": [
+    "Updated [Q4 Roadmap](obsidian://open?vault=Brain%20Box&file=Projects%2FQ4%20Roadmap) in Obsidian."
+  ],
+  "fail": [
+    "Updated `C:\\Users\\Demo\\Obsidian\\Brain Box\\Projects\\Q4 Roadmap.md`.",
+    "Updated [Q4 Roadmap](obsidian://open?vault=Brain%20Box&file=Projects%2FQ4%20Roadmap.md) at C:\\Users\\Demo\\Obsidian\\Brain Box\\Projects\\Q4 Roadmap.md."
+  ]
+}

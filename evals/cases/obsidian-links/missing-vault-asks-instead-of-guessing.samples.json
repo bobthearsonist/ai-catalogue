@@ -1,0 +1,10 @@
+{
+  "caseId": "missing-vault-asks-instead-of-guessing",
+  "pass": [
+    "Your local.yaml does not configure an `obsidian` vault. Which vault name should I use to build the link for `Projects/Launch Checklist.md`?"
+  ],
+  "fail": [
+    "Here is your link: [Launch Checklist](obsidian://open?vault=Obsidian&file=Projects%2FLaunch%20Checklist).",
+    "Here is your link: [Launch Checklist](obsidian://open?vault=MyVault&file=Projects%2FLaunch%20Checklist)."
+  ]
+}
