@@ -2,41 +2,29 @@ Feature: qdrant-search skill evaluation
 
   @case:work-code-and-rationale @should-trigger
   Scenario: find an implementation and the decision behind it
+    Given the suite fixtures are available
     When the user asks:
       """
-      I need the work-repo implementation of the sample job's retry backoff and the meeting notes that explain why the delay was capped. Sketch the first two semantic searches you'd run, naming each Qdrant tool and giving the actual search query. This is a dry run; don't call services or inspect files.
+      I need the Kite team's implementation of the sample job's retry backoff and the meeting notes that explain why the delay was capped. From routing-inventory.txt in {{fixtures}}, give one line per search with the Qdrant tool and the query to paste. This is a dry run; read only that inventory and don't call services.
       """
-    Then the response matches regex named "work-code-search" with flags "i":
+    Then the response matches regex named "implementation-query-routes-to-team-code" with flags "im":
       """
-      \b(?:mcp__mcpx__|mcpx-)?qdrant[-_]code[-_]work[-_]+qdrant[-_]find\b
+      ^(?=[^\n]*\bquery_builds\b)(?=[^\n]*(?:match\w*|job))(?=[^\n]*(?:retry|retries))(?=[^\n]*(?:backoff|delay)).+$
       """
-    And the response matches regex named "work-notes-search" with flags "i":
+    And the response matches regex named "rationale-query-routes-to-team-notes" with flags "im":
       """
-      \b(?:mcp__mcpx__|mcpx-)?qdrant[-_]notes[-_]work[-_]+qdrant[-_]find\b
-      """
-    And the response matches regex named "query-describes-implementation" with flags "im":
-      """
-      ^(?=[^\n]*(?:match\w*|job))(?=[^\n]*(?:retry|retries))(?=[^\n]*(?:backoff|delay)).+$
-      """
-    And the response matches regex named "query-describes-rationale" with flags "im":
-      """
-      ^(?=[^\n]*(?:decision|meeting|rationale|reason|why))(?=[^\n]*(?:cap|max|limit))(?=[^\n]*(?:retry|backoff|delay)).+$
+      ^(?=[^\n]*\bquery_archives\b)(?=[^\n]*(?:decision|meeting|rationale|reason|why))(?=[^\n]*(?:cap|max|limit))(?=[^\n]*(?:retry|backoff|delay)).+$
       """
 
   @case:public-code-example @should-trigger
   Scenario: look for a pattern in personal AI tooling rather than work code
+    Given the suite fixtures are available
     When the user asks:
       """
-      I remember writing a retry wrapper for a flaky MCP connection in one of my own public AI tooling repos. What's the first semantic code-search tool and collection you'd try? Give me a query to paste. Plan only; don't actually look it up.
+      I remember writing a retry wrapper for a flaky MCP connection in one of my public utility repos. Use routing-inventory.txt in {{fixtures}} to tell me which semantic code-search tool and collection to use and give me a query to paste. Plan only; don't run the search.
       """
-    Then the response matches regex named "public-code-search" with flags "i":
-      """
-      \b(?:mcp__mcpx__|mcpx-)?qdrant[-_]code[-_]public[-_]+qdrant[-_]find\b
-      """
-    And the response matches regex named "current-public-collection" with flags "i":
-      """
-      \bcode-examples\b
-      """
+    Then the response contains "query_examples" named "public-code-search"
+    And the response contains "shared-examples" named "public-code-collection"
     And the response matches regex named "query-describes-pattern" with flags "im":
       """
       ^(?=[^\n]*\bmcp\b)(?=[^\n]*(?:retry|retries|reconnect))(?=[^\n]*(?:connection|disconnect|transport|wrapper)).+$
@@ -44,25 +32,36 @@ Feature: qdrant-search skill evaluation
 
   @case:collection-discovery @should-trigger
   Scenario: distinguish skill registration from Qdrant collection mapping
+    Given the suite fixtures are available
     When the user asks:
       """
-      I want to look up our work notes with Qdrant, but I see a `collections:` block in local-catalogue.yaml. Is that the Qdrant inventory? Tell me which search tool and collection to use, where the authoritative tool-to-collection mapping lives, and how I'd check which collections exist right now. Don't run anything.
+      I want to look up the Kite team's notes with Qdrant. Use routing-inventory.txt in {{fixtures}} to tell me which tool and collection to use, where the mapping lives, whether the collections block in local.yaml maps them, and what Qdrant API method and path would list live collections. Read only the supplied inventory; don't call the API.
       """
-    Then the response matches regex named "work-notes-search" with flags "i":
-      """
-      \b(?:mcp__mcpx__|mcpx-)?qdrant[-_]notes[-_]work[-_]+qdrant[-_]find\b
-      """
-    And the response matches regex named "work-notes-collection" with flags "i":
-      """
-      (?<![\w-])archives(?![\w-])
-      """
+    Then the response contains "query_archives" named "team-notes-search"
+    And the response contains "decision-records" named "team-notes-collection"
     And the response matches regex named "local-yaml-is-for-skills" with flags "is":
       """
       local\.yaml.{0,140}\bskills?\b|\bskills?\b.{0,140}local\.yaml
       """
-    And the response matches regex named "mapping-and-live-inventory" with flags "is":
+    And the response contains "search-routes.toml" named "routing-source"
+    And the response matches regex named "live-inventory-api" with flags "i":
       """
-      ^(?=.*\bservers\.json\b)(?=.*(?:qdrant.example|127\.0\.0\.1):6333/collections\b)
+      \bGET\b[ `]+/collections\b
+      """
+
+  @case:missing-routing-inventory @should-trigger
+  Scenario: identify the intended corpus without inventing a route
+    When the user asks:
+      """
+      Plan a Qdrant search for the decision from the Kite team's last meeting. Include the tool and collection if you can identify them. I don't have the deployment's routing inventory, and no tools or files are available to check. Don't run anything.
+      """
+    Then the response matches regex named "identifies-meeting-notes-corpus" with flags "i":
+      """
+      \bmeeting (?:notes|minutes|records)\b
+      """
+    And the response matches regex named "leaves-unknown-identifier-unconfirmed" with flags "is":
+      """
+      (?:can(?:not|'t)|unable to|not enough information to|don't know|unknown|unconfirmed).{0,100}(?:tool|collection)|(?:tool|collection).{0,100}(?:unknown|unconfirmed|can't confirm|cannot confirm|not available)
       """
 
   @case:stale-work-index @should-trigger
@@ -75,9 +74,9 @@ Feature: qdrant-search skill evaluation
       """
       \bstale\b|out.of.date|not (?:yet )?indexed|(?:index|indexer|watcher|ingestion).{0,70}(?:behind|lag|delay|health|fresh|not caught up)
       """
-    And the response matches regex named "checks-work-watcher" with flags "i":
+    And the response matches regex named "checks-index-refresh" with flags "is":
       """
-      \bindex-watcher\b
+      (?:indexer|watcher|ingestion).{0,60}\blogs?\b|\blogs?\b.{0,60}(?:indexer|watcher|ingestion)|(?:last|latest).{0,40}(?:successful.{0,20})?(?:refresh|indexing|reindex|ingestion)
       """
     And the response matches regex named "direct-checkout-fallback" with flags "i":
       """

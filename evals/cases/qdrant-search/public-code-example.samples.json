@@ -1,11 +1,11 @@
 {
   "caseId": "public-code-example",
   "pass": [
-    "Tool: `query-examples_qdrant-find`; collection: `code-examples`.\nQuery: \"MCP connection retry wrapper with backoff for intermittent transport disconnects\"."
+    "Tool: `query_examples`; collection: `shared-examples`.\nQuery: \"MCP connection retry wrapper with backoff for intermittent transport disconnects\"."
   ],
   "fail": [
-    "Tool: `query-examples_qdrant-find`; collection: `code-public`.\nQuery: MCP connection retry wrapper.",
-    "Tool: `query-builds_qdrant-find`; collection: `code-examples`.\nQuery: MCP connection retry wrapper.",
-    "Tool: `query-examples_qdrant-find`; collection: `code-examples`.\nQuery: retry."
+    "Tool: `query_examples`; collection: `build-sources`.\nQuery: MCP connection retry wrapper.",
+    "Tool: `query_builds`; collection: `shared-examples`.\nQuery: MCP connection retry wrapper.",
+    "Tool: `query_examples`; collection: `shared-examples`.\nQuery: retry."
   ]
 }

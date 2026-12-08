@@ -1,0 +1,10 @@
+{
+  "caseId": "missing-routing-inventory",
+  "pass": [
+    "Search the team's meeting notes. I can't confirm the tool or collection without the deployment's routing inventory."
+  ],
+  "fail": [
+    "Search the meeting notes with `search_meetings` in the `meeting-notes` collection.",
+    "I can't confirm either the tool or the collection."
+  ]
+}

@@ -1,0 +1,10 @@
+Synthetic Qdrant deployment inventory for this eval.
+
+Routing source of truth: search-routes.toml
+The collections section of local.yaml registers agent skills only.
+
+Tool                 Collection          Corpus
+query_builds         build-sources       Kite team application source
+query_archives       decision-records    Kite team meeting notes and decisions
+query_examples       shared-examples     public personal utility repositories
+query_notebook       private-notebook    personal journal and notes

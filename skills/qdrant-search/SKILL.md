@@ -1,40 +1,31 @@
 ---
 name: qdrant-search
 description: >-
-  Use before answering requests for semantic or vector search of work code,
-  examples in personal AI tooling repos, work meeting notes, past decisions,
-  personal vault notes, Qdrant tool or collection names, or recovery from an
-  empty vector search.
-  Use for dry-run search plans too, even when no services or files may be
-  inspected. Not for vector math or general Qdrant concepts.
+  Use before answering requests to find similar code, search meeting notes or
+  past decisions, choose a Qdrant tool or collection, or recover from an empty
+  vector search. Use for dry-run search plans too, even when no services or
+  files may be inspected. Not for vector math or general Qdrant concepts.
 ---
 
 # Qdrant RAG Search
 
-For a plan or a routing question, **answer from this table**: give the concrete
-tool, collection and, when requested, a ready-to-use natural-language query.
-Do not inspect files, run commands or contact Qdrant just to write a plan.
+**Route by corpus and scope.** Use the available MCP tool descriptions or the
+deployment's Qdrant routing inventory to match the source and scope the user
+asked for. Use the published tool and collection names as-is. For implementation
+and rationale, search code and notes separately, with a natural-language query
+for each.
 
-| Search intent | MCP tool | Collection |
-|---|---|---|
-| Work-code implementations and similar examples | `query-builds` | `code-builds` |
-| Examples in personal or public AI tooling repositories | `query-examples` | `code-examples` |
-| Work meeting notes, decisions, prior sessions and rationale | `query-archives` | `archives` |
-| Personal vault notes, if populated | `query-notes` | `personal` |
+For a dry run, use the inventory supplied by the user or already in context.
+Read a supplied inventory file only if permitted. Do not probe services or
+unrelated files to write a plan. If the mapping is unavailable, name the corpus
+you would search and say which identifier you cannot confirm; don't guess.
 
-Use the equivalent client-prefixed name when calling the tool. If the user needs
-both implementation and rationale, do a work-code search and a work-notes
-search, each with a query describing what would count as a useful result.
+Skill registration is not Qdrant routing. Use the deployment's routing config
+to map tools to collections and `GET /collections` on its Qdrant API to check
+which collections exist. Neither a collections list nor a skill registry tells
+you which tool serves a corpus.
 
-**Do not open `local.yaml` for collection discovery.** Its `collections:` block
-registers skills, not Qdrant collections. The tool-to-collection mapping is
-`index-service`'s `mcps/qdrant-mcp/routing-inventory.json`. For live inventory, use
-`GET /collections` on the configured Qdrant API (local default:
-`https://qdrant.example/collections`). If asked how to check, give the endpoint
-without querying it.
-
-For actual semantic exploration, search the appropriate collection before broad
-grep. An empty, stale or unavailable index is not evidence that the code is
-missing. Search the checkout directly with `rg` or `git grep`; if known work
-code is missing from results, check `index-watcher` logs for a completed
-reindex. For an unavailable notes index, fall back to searching the notes.
+For actual semantic exploration, search the relevant collection before broad
+grep. A miss is not proof the source is absent: search the checkout or notes
+directly and check the relevant indexer's logs or last successful refresh if
+you suspect stale results.
