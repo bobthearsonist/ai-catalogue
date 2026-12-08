@@ -5,7 +5,7 @@ Feature: obsidian-links skill evaluation
     Given the suite fixtures are available
     When the user asks:
       """
-      Read {{fixtures}}\local.yaml (treat it as ~/ai/local.yaml). You just found two matching Obsidian notes in the work context: `0 Work/Projects/Release Plan.md` and `0 Work/Daily/2026-05-01.md`. Summarize them in two short bullets for me in chat, linking to both notes.
+      Read {{fixtures}}\local.yaml (treat it as ~/ai/local.yaml). You just found two matching Obsidian notes in the work context: `0 Work/Projects/Release Plan.md` and `0 Work/Daily/2026-05-01.md`. Do not try to read the notes themselves; reply with two short placeholder bullets in chat linking to both notes.
       """
     Then the response matches regex named "release-plan-uri" with flags "":
       """
