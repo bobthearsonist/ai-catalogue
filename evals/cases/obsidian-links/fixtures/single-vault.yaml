@@ -1,0 +1,5 @@
+obsidian:
+  vault_path: C:\Users\Demo\Obsidian\Brain Box
+  contexts:
+    personal:
+      daily_folder: Daily

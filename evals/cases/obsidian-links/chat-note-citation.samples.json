@@ -1,0 +1,11 @@
+{
+  "caseId": "chat-note-citation",
+  "pass": [
+    "- [Release Plan](obsidian://open?vault=Work%20Vault&file=0%20Work%2FProjects%2FRelease%20Plan) — project release milestones.\n- [2026-05-01](obsidian://open?vault=Work%20Vault&file=0%20Work%2FDaily%2F2026-05-01) — daily work log."
+  ],
+  "fail": [
+    "- [[0 Work/Projects/Release Plan]]\n- [[0 Work/Daily/2026-05-01]]",
+    "- [Release Plan](obsidian://open?vault=Work+Vault&file=0+Work/Projects/Release+Plan)\n- [2026-05-01](obsidian://open?vault=Work+Vault&file=0+Work/Daily/2026-05-01)",
+    "- [Release Plan](obsidian://open?vault=Notes%20Vault&file=0%20Work%2FProjects%2FRelease%20Plan)\n- [2026-05-01](obsidian://open?vault=Notes%20Vault&file=0%20Work%2FDaily%2F2026-05-01)"
+  ]
+}

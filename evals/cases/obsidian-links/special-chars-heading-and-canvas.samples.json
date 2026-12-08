@@ -1,0 +1,10 @@
+{
+  "caseId": "special-chars-heading-and-canvas",
+  "pass": [
+    "- [Auth (v2) — Token Refresh](obsidian://open?vault=Dev%20%26%20Ops&file=Architecture%2FAuth%20%28v2%29%23Token%20Refresh)\n- [C++ FAQ](obsidian://open?vault=Dev%20%26%20Ops&file=Guides%2FC%2B%2B%20FAQ)\n- [Service Topology.canvas](obsidian://open?vault=Dev%20%26%20Ops&file=Maps%2FService%20Topology.canvas)"
+  ],
+  "fail": [
+    "- [Auth (v2)](obsidian://open?vault=Dev%20%26%20Ops&file=Architecture%2FAuth%20(v2)#Token%20Refresh)\n- [C++ FAQ](obsidian://open?vault=Dev%20%26%20Ops&file=Guides%2FC++%20FAQ)\n- [Service Topology](obsidian://open?vault=Dev%20%26%20Ops&file=Maps%2FService%20Topology)",
+    "- [Auth (v2)](obsidian://open?vault=Dev & Ops&file=Architecture/Auth (v2)#Token Refresh)\n- [C++ FAQ](obsidian://open?vault=Dev & Ops&file=Guides/C++ FAQ)\n- [Service Topology.canvas](obsidian://open?vault=Dev & Ops&file=Maps/Service Topology.canvas)"
+  ]
+}

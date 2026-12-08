@@ -1,0 +1,11 @@
+obsidian:
+  vault_path: C:\Users\Demo\Obsidian
+  default_vault: Notes Vault
+  contexts:
+    personal:
+      daily_folder: 0 Daily
+    work:
+      vault: Work Vault
+      daily_folder: 0 Work/Daily
+      ai_session_folders:
+        - 0 Work/AI Sessions
