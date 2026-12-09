@@ -1,0 +1,7 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../skills"],
+  "outputDir": ".work/git-commit-style-runs",
+  "resultsDir": ".work/git-commit-style-results",
+  "suites": { "git-commit-style": {} }
+}

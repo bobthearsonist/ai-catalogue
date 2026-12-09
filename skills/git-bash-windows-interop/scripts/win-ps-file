@@ -1,0 +1,22 @@
+#!/bin/bash
+# win-ps-file: Run multi-line PowerShell script via temp file
+# Usage: win-ps-file 'multi-line script content'
+
+set -e
+
+if [ -z "$1" ]; then
+  echo "Usage: win-ps-file 'PowerShell-Script'" >&2
+  echo "Example: win-ps-file '\$x = 1; \$y = 2; Write-Host (\$x + \$y)'" >&2
+  exit 1
+fi
+
+# Create temp file with .ps1 extension
+tmpfile=$(mktemp --suffix=.ps1)
+trap "rm -f '$tmpfile'" EXIT
+
+# Write script content
+echo "$1" > "$tmpfile"
+
+# Convert to Windows path and execute
+winpath=$(cygpath -w "$tmpfile")
+powershell -ExecutionPolicy Bypass -File "$winpath"
