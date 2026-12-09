@@ -1,0 +1,7 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../skills"],
+  "outputDir": ".work/complexity-scoring-runs",
+  "resultsDir": ".work/complexity-scoring-results",
+  "suites": { "complexity-scoring": {} }
+}

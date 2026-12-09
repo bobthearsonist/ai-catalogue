@@ -1,0 +1,7 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../skills"],
+  "outputDir": ".work/code-anti-patterns-runs",
+  "resultsDir": ".work/code-anti-patterns-results",
+  "suites": { "code-anti-patterns": {} }
+}

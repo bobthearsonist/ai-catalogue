@@ -1,0 +1,273 @@
+# Pattern Detection Rules
+# Language-agnostic signatures and heuristics for detecting GoF patterns
+# Use: Glob for candidate files -> Grep for signatures -> Read for validation
+
+# File naming conventions (Glob phase — apply language-appropriate extensions)
+file_patterns:
+  singleton: ["*Singleton*", "*Instance*"]
+  factory_method: ["*Factory*", "*Creator*"]
+  abstract_factory: ["*AbstractFactory*", "*FactoryProvider*"]
+  builder: ["*Builder*"]
+  prototype: ["*Prototype*", "*Clonable*"]
+  adapter: ["*Adapter*", "*Wrapper*"]
+  bridge: ["*Bridge*", "*Abstraction*"]
+  composite: ["*Composite*", "*Tree*", "*Node*"]
+  decorator: ["*Decorator*", "*Middleware*", "*Wrapper*"]
+  facade: ["*Facade*", "*Service*", "*Manager*", "*API*"]
+  flyweight: ["*Flyweight*", "*Pool*", "*Cache*"]
+  proxy: ["*Proxy*", "*Lazy*"]
+  chain_of_responsibility: ["*Chain*", "*Handler*", "*Middleware*", "*Pipeline*"]
+  command: ["*Command*", "*Action*", "*Task*"]
+  interpreter: ["*Interpreter*", "*Expression*", "*Parser*"]
+  iterator: ["*Iterator*", "*Cursor*", "*Enumerator*"]
+  mediator: ["*Mediator*", "*EventBus*", "*Coordinator*", "*Hub*"]
+  memento: ["*Memento*", "*Snapshot*", "*History*", "*Checkpoint*"]
+  observer: ["*Observer*", "*Listener*", "*Subscriber*", "*Watcher*", "*EventEmitter*"]
+  state: ["*State*", "*StateMachine*"]
+  strategy: ["*Strategy*", "*Policy*", "*Algorithm*"]
+  template_method: ["*Template*", "*Abstract*Base*"]
+  visitor: ["*Visitor*"]
+
+# Grep-phase detection signatures (language-agnostic patterns)
+# Each entry has primary signals (strong indicators) and secondary signals (supporting evidence)
+signatures:
+  singleton:
+    primary:
+      - "private.*constructor"          # Private/hidden constructor
+      - "getInstance"                   # Classic accessor
+      - "static.*instance"             # Static instance field
+      - "_instance"                    # Convention: underscore-prefixed instance
+      - "shared.*instance"             # Swift/Obj-C convention
+      - "__new__.*cls._instance"       # Python singleton via __new__
+      - "sync\\.Once"                  # Go sync.Once pattern
+      - "OnceLock|once_cell"           # Rust once-init
+      - "Lazy<"                        # C# Lazy<T>
+    secondary:
+      - "synchronized|lock|mutex"      # Thread safety
+      - "volatile"                     # Java volatile for DCL
+      - "sealed|final.*class"          # Prevent subclassing
+
+  factory_method:
+    primary:
+      - "create[A-Z]\\w+"             # createProduct, createWidget
+      - "make[A-Z]\\w+"               # makeParser, makeConnection
+      - "new[A-Z]\\w+\\("             # newReader(), newClient()
+      - "build[A-Z]\\w+"             # buildQuery, buildRequest
+      - "@classmethod"                # Python factory classmethod
+      - "fn new\\("                   # Rust associated function
+    secondary:
+      - "returns.*interface|trait|protocol"  # Returns abstraction
+      - "abstract.*create|make"             # Abstract factory method
+      - "override.*create|make"             # Subclass overriding
+
+  abstract_factory:
+    primary:
+      - "create.*Product|Widget|Element"    # Multiple creation methods
+      - "Factory.*interface|trait|protocol"  # Factory interface
+    secondary:
+      - "family|theme|platform|dialect"     # Product family indicators
+      - "create[A-Z]\\w+.*create[A-Z]\\w+" # Multiple create methods in one type
+
+  builder:
+    primary:
+      - "\\.build\\(\\)"              # Terminal build() call
+      - "return.*self|this"           # Fluent chain (method returns self)
+      - "Builder\\b"                  # Builder type name
+      - "with_[a-z]|With[A-Z]"       # Functional options (Go/Rust)
+    secondary:
+      - "set[A-Z]\\w+.*return.*self"  # Setter returning self
+      - "step|phase|stage"            # Multi-step construction
+      - "optional|default"            # Many optional parameters
+
+  prototype:
+    primary:
+      - "\\.clone\\(\\)"             # Clone method call
+      - "\\.copy\\(\\)"             # Copy method
+      - "\\.dup\\(\\)"              # Ruby dup
+      - "deepcopy|deep_copy"        # Deep copy
+      - "derive.*Clone"             # Rust derive Clone
+      - "MemberwiseClone"           # C# shallow clone
+      - "structuredClone"           # JS structured clone
+    secondary:
+      - "copy.*constructor"          # Copy constructor
+      - "registry|prototype.*map"    # Prototype registry
+
+  adapter:
+    primary:
+      - "implements.*Target|Port"     # Implements target interface
+      - "adaptee|wrapped|legacy"     # Holds reference to adaptee
+    secondary:
+      - "convert|translate|transform" # Interface conversion
+      - "compatibility|compat"        # Compatibility layer
+
+  bridge:
+    primary:
+      - "impl:|implementor|renderer|driver|platform"  # Implementation reference
+      - "abstraction.*impl"           # Abstraction holding implementation
+    secondary:
+      - "set.*impl|set.*renderer"     # Runtime impl switching
+      - "two.*hierarch|orthogonal"    # Design intent
+
+  composite:
+    primary:
+      - "children|child_nodes"        # Child collection
+      - "\\.add\\(.*component|node"   # Add child
+      - "\\.remove\\(.*component|node" # Remove child
+    secondary:
+      - "leaf|composite"              # Type names
+      - "recursive|traverse|walk"     # Recursive traversal
+      - "Vec<Box<dyn"                 # Rust recursive trait objects
+
+  decorator:
+    primary:
+      - "wrapped|inner|delegate|component" # Wrapped component
+      - "implements.*same.*interface"      # Same interface as component
+    secondary:
+      - "middleware|interceptor"           # Framework decorators
+      - "before|after|around"             # AOP-style wrapping
+      - "@\\w+.*def |@\\w+.*class "       # Python decorators
+
+  facade:
+    primary:
+      - "subsystem|internal|complex"  # References to subsystem
+    secondary:
+      - "simple|simplified|easy"      # Simplification intent
+      - "pub use|__all__|export.*from" # Re-exports (Rust/Python/TS)
+      - "Service|Manager|API|Gateway" # Common facade naming
+
+  flyweight:
+    primary:
+      - "pool|cache|intern"           # Object pool/cache
+      - "intrinsic|shared.*state"     # Shared state
+      - "extrinsic|context.*state"    # External state passed in
+    secondary:
+      - "factory.*get|getOrCreate"    # Factory with caching
+      - "__slots__"                   # Python memory optimization
+
+  proxy:
+    primary:
+      - "lazy.*init|virtual.*proxy"   # Lazy initialization
+      - "access.*control|permission"  # Protection proxy
+      - "cache.*result|memoize"       # Caching proxy
+    secondary:
+      - "Proxy|proxy"                 # Type name
+      - "__getattr__|Deref|Proxy\\b"  # Language-level proxy mechanisms
+      - "delegate|forward"            # Delegation
+
+  chain_of_responsibility:
+    primary:
+      - "next|successor"              # Link to next handler
+      - "setNext|set_next"            # Chain setup
+      - "handle|process"              # Handler method
+    secondary:
+      - "middleware|pipeline|filter"   # Framework CoR
+      - "app\\.use\\("               # Express middleware
+      - "before_action|before_filter"  # Rails filters
+
+  command:
+    primary:
+      - "execute\\(\\)|run\\(\\)|invoke\\(\\)" # Command execution
+      - "undo\\(\\)"                  # Undo support
+    secondary:
+      - "command.*history|command.*stack" # Command history
+      - "receiver"                    # Command receiver
+      - "queue.*command|enqueue"      # Command queuing
+
+  interpreter:
+    primary:
+      - "interpret\\(|evaluate\\("    # Interpret/evaluate method
+      - "expression|terminal|nonterminal" # Expression types
+    secondary:
+      - "grammar|parse|ast"           # Language/grammar terms
+      - "context.*variables|symbol.*table" # Evaluation context
+
+  iterator:
+    primary:
+      - "next\\(\\)|hasNext\\(\\)"    # Iterator protocol
+      - "__iter__|__next__"           # Python iterator protocol
+      - "Iterator.*trait|impl.*Iterator" # Rust Iterator
+      - "Symbol\\.iterator"           # JS iterator symbol
+      - "IEnumerable|IEnumerator"     # C# iterator
+    secondary:
+      - "yield|generator"             # Generator-based iterators
+      - "cursor|position|current"     # Traversal state
+
+  mediator:
+    primary:
+      - "mediator|coordinator|hub"    # Mediator type name
+      - "notify.*sender.*event"       # Event routing
+    secondary:
+      - "colleague|participant"       # Mediator participants
+      - "EventBus|event.*bus"         # Event bus implementations
+      - "IRequest|INotification"      # MediatR interfaces
+
+  memento:
+    primary:
+      - "memento|snapshot|checkpoint" # Memento type name
+      - "createMemento|saveState|createSnapshot" # State capture
+      - "restoreMemento|restore|rollback" # State restoration
+    secondary:
+      - "caretaker|history"           # History management
+      - "originator"                  # State owner
+
+  observer:
+    primary:
+      - "subscribe|attach|addListener|addEventListener|on\\(" # Registration
+      - "unsubscribe|detach|removeListener|removeEventListener|off\\(" # Deregistration
+      - "notify|emit|publish|dispatch|fire" # Notification
+    secondary:
+      - "observer|listener|subscriber|watcher" # Type names
+      - "event|signal"                # Event-based naming
+      - "PropertyChanged|event.*delegate" # C# events
+
+  state:
+    primary:
+      - "setState|set_state|transition" # State transitions
+      - "state.*interface|State.*trait"  # State interface
+      - "handle.*context|enter.*state"   # State handler
+    secondary:
+      - "StateMachine|state_machine"     # State machine
+      - "currentState|current_state"     # Current state field
+      - "Typestate|typestate"            # Rust typestate pattern
+
+  strategy:
+    primary:
+      - "setStrategy|set_strategy"       # Strategy selection
+      - "strategy.*interface|Strategy.*trait" # Strategy interface
+    secondary:
+      - "algorithm|policy"               # Naming conventions
+      - "Comparator|comparator|sort_by"  # Common strategy examples
+      - "Func<|Action<|func.*type"       # Function type strategies
+
+  template_method:
+    primary:
+      - "abstract.*step|abstract.*do"    # Abstract step methods
+      - "hook\\(\\)|on_before|on_after"  # Hook methods
+    secondary:
+      - "final.*template|sealed.*template" # Sealed skeleton method
+      - "override.*step"                   # Subclass overriding steps
+      - "default.*fn.*impl"               # Rust default trait methods
+
+  visitor:
+    primary:
+      - "accept.*visitor"                # Element accept method
+      - "visit[A-Z]\\w+"               # Visitor methods per element type
+    secondary:
+      - "Visitor\\b|visitor"            # Type name
+      - "double.*dispatch"              # Double dispatch intent
+      - "ast.*visit|walk.*tree"         # AST traversal
+
+# Confidence scoring thresholds
+confidence:
+  high:    { min: 0.9, criteria: "All primary + secondary signals, structure matches canonical form" }
+  good:    { min: 0.7, criteria: "All primary + some secondary, minor deviations" }
+  medium:  { min: 0.5, criteria: "Primary signals present, missing secondary validation" }
+  low:     { min: 0.3, criteria: "Naming matches, weak structural evidence" }
+  noise:   { min: 0.0, criteria: "Insufficient evidence, likely false positive" }
+
+# Classification types
+classification:
+  native: "Pattern via language/framework built-in features (Python @decorator, Go channels, C# event)"
+  custom: "Manual implementation using language primitives"
+  library: "Third-party library providing pattern (RxJS, MediatR, Redux)"
+  idiomatic: "Language convention replaces formal pattern (Go functional options, Python modules as Singletons)"

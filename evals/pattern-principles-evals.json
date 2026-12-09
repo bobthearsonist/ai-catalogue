@@ -1,0 +1,7 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../skills"],
+  "outputDir": ".work/pattern-principles-runs",
+  "resultsDir": ".work/pattern-principles-results",
+  "suites": { "pattern-principles": {} }
+}
