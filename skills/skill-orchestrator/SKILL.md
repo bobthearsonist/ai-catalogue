@@ -1,100 +1,124 @@
 ---
 name: skill-orchestrator
 description: >-
-  Create, improve, and register new AI skills end-to-end. Orchestrates skill
-  design principles, folder/tooling setup, the Anthropic skill-creator workflow,
-  local discovery, and source-repository publication routing. Use when creating
-  a skill from scratch, turning a conversation into a skill, improving an
-  existing skill, or evaluating skill quality. Triggers on "create skill", "new
-  skill", "make a skill", "turn this into a skill", "improve skill", "skill
-  eval", and "write a skill".
+  Use whenever planning, creating, refactoring, reviewing, shipping, or
+  publishing an agent skill—or answering workflow questions about skill
+  changes: running an overlap audit before creating a new skill, wrapping an
+  existing skill in evals and baselines before editing, checking whether a
+  locally synced skill is ready to ship, or choosing commit types, branches,
+  and PRs for skill fixes across repos. Orchestrates skill-design,
+  skill-tooling, evals, and delivery gates.
 ---
 
 # Skill Orchestrator
 
-End-to-end workflow for creating and improving skills. This skill orchestrates four concerns:
+Orchestrate the narrower skills below; do not duplicate their guidance.
 
-1. **What** the skill should contain and how to scope it → load `skill-design`
-2. **Where** the skill lives and which delivery channels apply → load `skill-tooling`
-3. **How** to write, test, and iterate on the skill → load the Anthropic `skill-creator` (from `external-skills.yaml`)
-4. **How** the source repository publishes it → load the repository-specific publishing workflow
+## Phase 1: Audit the design and establish the baseline
 
-## Workflow
+Load `skill-design` before drafting or restructuring a skill.
 
-### Phase 1: Design — load `skill-design`
+1. Audit existing skills for overlap and ownership.
+2. Compose or extend existing owners before creating a new skill.
+3. Resolve the skill's scope, name, triggers, and content boundaries.
+4. Locate the current source repository's eval suite config or harness
+   instructions and establish the baseline before any skill edits:
+   - Wrap expected or current behavior in eval cases if the suite is missing.
+   - Capture and preserve a baseline (no-skill baseline for a new skill;
+     current-behavior baseline before refactoring, splitting, or promoting an
+     existing skill).
+   - Commit new or updated eval cases as the first commit in the pull request,
+     before drafting or editing `SKILL.md`.
 
-Before writing any files, apply `skill-design`: what the skill holds and what
-lives elsewhere, whether to split or compose it, its name, and what its
-description triggers on.
+Never use a planned later eval suite as justification to draft or edit a skill
+first.
 
-If the user hasn't thought through these, walk them through it. If they have clear answers, move on.
+## Phase 2: Author and iterate
 
-### Phase 2: Create — load Anthropic `skill-creator`
+Load `skill-creator` through the active harness for drafting, description
+tuning, and test prompts.
 
-Use the Anthropic skill-creator's process for actually writing the SKILL.md:
+Keep the draft within `skill-design`'s boundaries. For existing skills, limit
+edits to the requested behavior.
 
-- Capture intent (what, when, expected output)
-- Interview for edge cases and details
-- Write the SKILL.md draft
-- Create test prompts and evaluate
-- Iterate based on feedback
+After edits:
 
-The Anthropic skill-creator has detailed guidance on writing patterns, progressive disclosure, test cases, benchmarking, and description optimization. Defer to it for the mechanics of skill authoring.
+1. Run the same eval suite against the changed skill.
+2. Thin zero-lift or negative-lift lines while preserving the score.
+3. Re-run the suite and confirm measurable lift without regressions.
+4. Do not claim improvement outside the tested model, client, and environment.
 
-Keep the draft within `skill-design`'s principles; it decides what the skill
-may contain.
+## Phase 3: Place, register, and validate
 
-### Phase 3: Place and register — load `skill-tooling`
+Load `skill-tooling`.
 
-After the skill is written:
+1. Identify the canonical source repository and required files.
+2. Place the skill at `skills/<name>/SKILL.md`; add references or scripts only
+   when `skill-design` requires them.
+3. Classify local discovery and every requested delivery channel.
+4. Load `ai-repo-management` when shared registration or local sync is needed.
+5. Run `skill-tooling` validation for frontmatter, registration, discovery,
+   and required repository artifacts.
 
-1. **Choose the canonical source repo**: personal, work, internal, or external
-2. **Create the folder**: `skills/<name>/SKILL.md` (plus references/scripts if needed)
-3. **Classify delivery**: local discovery, repository publication,
-   organization bundle, standalone package, or a combination
-4. **Register and sync when needed**: load `ai-repo-management`
-5. **Validate**: confirm the canonical source and requested local discovery
+## Phase 4: Review and deliver
 
-### Phase 4: Publish through the source repository
+Separate read-only readiness checks from release execution:
 
-Registration is not the end of the workflow.
+1. Load `skill-design` and complete its review checklist (adversarial and
+   architectural review) for any new or changed skill.
+2. Load `skill-tooling` to verify delivery readiness for each requested
+   channel against the source repository's delivery or publication workflow.
+3. Stop and report readiness before mutating shared or remote state. Only run
+   pushes, pull request creation, uploads, or publication pipelines after
+   explicit user authorization for that action.
+4. After authorized publication, verify required artifacts from a clean
+   committed state.
 
-1. Read the source repository's instructions and build configuration.
-2. Load its publishing skill when one exists.
-3. Build and validate every artifact required by the requested delivery channel.
-4. Commit source and generated artifacts according to repository policy.
-5. Verify publication from a clean committed state before declaring completion.
+Local sync establishes discovery only; it is not publication. Do not declare a
+skill shipped when the source repository's delivery pipeline is unverified.
 
-Do not create organization bundles or standalone packages unless that channel is
-requested or required by the repository.
+## Commit and open pull requests
 
-## Quick Path
+Commit working milestones incrementally. Preserve a comparison baseline before
+refactors, script migrations, or other behavior-changing edits.
 
-If the user already knows what they want and the scope is clear:
+- Use `feat(skill)`, `fix(skill)`, or `refactor(skill)` for skill changes.
+- Never use `docs(...)` for agent-consumed skill files.
+- Commit eval additions or updates first, before skill edits.
+- Direct-push to the default branch only when the user is the sole author and
+  explicitly authorizes pushing.
+- For a skill owned by another repository or team, open a separate pull request
+  per owned repository or skill.
+- Verify that each repository or skill owner is configured as a required
+  reviewer (via branch protection, CODEOWNERS, or required-reviewer rules),
+  tag them on the pull request, and report links — explicitly noting when
+  owner approval cannot be enforced automatically.
 
-1. Confirm name and repo placement
-2. Write the SKILL.md
-3. Register and sync if local discovery is needed
-4. Run the source repository's publication workflow
-5. Run test prompts when they add value
+## Use the Quick Path carefully
 
-Don't over-process simple skills — if someone says "make a skill for X" and the scope is obvious, just do it.
+For a clear, simple request, minimize ceremony but preserve every gate:
 
-## Improving an Existing Skill
+1. Confirm the scope, overlap audit, name, and source repository.
+2. Establish the eval harness, capture the baseline, and commit evals first.
+3. Author and iterate on the skill, then re-run evals to confirm lift.
+4. Place, register, validate with `skill-tooling`, complete the `skill-design`
+   review checklist, and check delivery readiness — running publication only
+   with explicit user authorization.
 
-1. Load `skill-design` — check if the scope is still right, or if the skill has grown beyond what it should contain
-2. Load the Anthropic `skill-creator` — use its iteration loop (run test cases, get feedback, improve)
-3. If the skill needs splitting, use the design principles to determine the right split
-4. Route the final change through the source repository's publishing workflow
+## Clean up before completion
+
+Remove backups, temporary artifacts, generated scratch files, and stale
+worktrees created during the task. Preserve unrelated or user-owned work.
 
 ## Dependencies
 
-This skill requires these companion skills to be available:
+Resolve companion skills through the active harness; leave toolkit-specific
+paths to `ai-repo-management`.
 
-| Skill | Purpose | Source |
-|-------|---------|--------|
-| `skill-design` | Scoping, naming, content philosophy | `private-skills/skills/skill-design/` |
-| `skill-tooling` | Structure, validation, delivery classification | `private-skills/skills/skill-tooling/` |
-| `skill-creator` (Anthropic) | Writing, testing, iterating, description optimization | `external-skills.yaml` (git-fetched) |
-| `ai-repo-management` | Shared registration and local client discovery, when needed | `~/AI/skills/ai-repo-management/` |
-| Repository publishing skill | Source-specific build and publication | Defined by the source repository |
+| Skill | Purpose |
+|---|---|
+| `skill-design` | Scope, overlap audit, and review checklist |
+| `skill-tooling` | Structure, validation, and delivery routing |
+| `skill-creator` | Drafting, eval iteration, and trigger tuning |
+| `ai-repo-management` | Shared registration and local discovery |
+| Source publishing workflow | Repository-specific delivery and publication |
