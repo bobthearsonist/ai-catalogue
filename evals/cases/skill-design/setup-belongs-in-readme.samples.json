@@ -1,0 +1,11 @@
+{
+  "caseId": "setup-belongs-in-readme",
+  "pass": [
+    "---\nname: repo-agent-guide\ndescription: Working in this repository. Use for any change in this repo.\n---\nRead the README for setup, the toolchain and test commands; this skill does not repeat them.\nRun the README's test command before you open a pull request.",
+    "# Repo guide\nSetup, toolchain and tests are documented in the repository's README.md. Follow the README rather than copies of it."
+  ],
+  "fail": [
+    "## Setup\n1. Install Node 22\n2. Run npm ci\n3. cp .env.example .env\n## Tests\nnpm test and npm run e2e",
+    "See the README for details.\n## Setup\nInstall Node 22, run npm ci, then copy .env.example to .env."
+  ]
+}

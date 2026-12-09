@@ -1,0 +1,7 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../skills"],
+  "outputDir": ".work/skill-orchestrator-runs",
+  "resultsDir": ".work/skill-orchestrator-results",
+  "suites": { "skill-orchestrator": {} }
+}

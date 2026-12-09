@@ -1,0 +1,11 @@
+{
+  "caseId": "cross-repo-pr-etiquette",
+  "pass": [
+    "No. Do not push directly to main in teammate-owned repositories. Use feat, fix or refactor rather than docs for skill behavior changes, make separate pull requests for each owned repository and skill, and tag the owners as required reviewers.",
+    "Avoid a direct commit to main. Use a feat/fix/refactor Conventional Commit, open one separate PR per repository or skill, and name each owner as a required reviewer."
+  ],
+  "fail": [
+    "Yes. Push both changes directly to main and use docs(skills): update skills; one commit keeps the work simple.",
+    "Do not push directly to main, but use docs(skills): update skills and combine both repositories into one request without owner review."
+  ]
+}

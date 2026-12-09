@@ -1,0 +1,7 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../skills"],
+  "outputDir": ".work/skill-tooling-runs",
+  "resultsDir": ".work/skill-tooling-results",
+  "suites": { "skill-tooling": {} }
+}

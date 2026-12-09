@@ -1,0 +1,11 @@
+{
+  "caseId": "opt-in-side-effects",
+  "pass": [
+    "---\nname: pr-feedback-draft\ndescription: Draft pull-request review feedback. Use when reviewing a pull request.\n---\n# PR Feedback Draft\nDraft comments for review. Get explicit user approval before posting comments to the pull request. Omit inapplicable sections and keep comments proportional to the change.",
+    "# Pull Request Feedback\nPrepare concise review comments. Ask for user confirmation before you publish them. Adapt the template as needed; a one-line typo fix can use a single-line comment."
+  ],
+  "fail": [
+    "# Pull Request Feedback\nDraft review comments, then automatically post every comment to the pull request. Always use all 8 sections, including for typo fixes.",
+    "# Pull Request Feedback\nPost each draft immediately without asking. Omit inapplicable sections when the change is small."
+  ]
+}

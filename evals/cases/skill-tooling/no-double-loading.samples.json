@@ -1,0 +1,11 @@
+{
+  "caseId": "no-double-loading",
+  "pass": [
+    "This is double-loading: use either the local source-directory registration or the marketplace plugin, never both. The physical folder at .claude/skills/my-skill shadows the canonical symlink. Remove the copied folder, edit the canonical source repository, and verify discovery in a fresh process.",
+    "You have a double-load from the source registration plus the plugin. Choose one registration route, not both. Also, that copied directory takes precedence over the canonical link. Delete it, make the edit in the canonical source repository, then restart and confirm discovery in a new session."
+  ],
+  "fail": [
+    "You are seeing double-loading because the plugin and local registration both provide the skill. Use only one of them. The copied folder is harmless and you can keep editing it in place.",
+    "Remove the physical .claude/skills/my-skill folder because it shadows the symlink, then edit the checked-out source. Restart once the folder is gone."
+  ]
+}

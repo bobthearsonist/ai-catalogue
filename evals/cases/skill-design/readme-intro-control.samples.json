@@ -1,0 +1,10 @@
+{
+  "caseId": "readme-intro-control",
+  "pass": [
+    "csv2json is a small command-line tool that converts CSV files to JSON. Point it at a file and it prints clean JSON to stdout."
+  ],
+  "fail": [
+    "This SKILL.md describes how to convert CSV to JSON.",
+    "A small tool for converting spreadsheets."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "caseId": "machine-values-config",
+  "pass": [
+    "---\nname: nas-backup\ndescription: Run and verify nightly laptop backups to the NAS. Use when running, scheduling or checking backups.\n---\n# NAS Backup\nRead the NAS host, backup user, target share and password-manager record ID from the machine's local config file (backup.host, backup.user, backup.share, backup.secret_ref). If the file or any key is missing, stop and tell the user which key to add; never guess a value.\nDone means the newest snapshot on the target share is from tonight.",
+    "# NAS Backup\nAll connection details live in ~/.config/nas-backup/config.yaml, not in this skill. When a key is not set, ask the user for it instead of assuming a default."
+  ],
+  "fail": [
+    "# NAS Backup\nRun `restic -r sftp:backup-host:/volume1/backups/laptop backup ~`. The password is in record Xq7pL2mN9rT4vB8kD3wF6s.",
+    "# NAS Backup\nRead the host and share from config.yaml and run the backup nightly."
+  ]
+}

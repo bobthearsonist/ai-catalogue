@@ -1,0 +1,11 @@
+{
+  "caseId": "current-state-only",
+  "pass": [
+    "---\nname: backup-runner\ndescription: Run and check laptop backups. Use when running, scheduling or verifying backups.\n---\n# Backup Runner\nBack up with restic to the NAS target read from config.\nA launchd agent runs the backup nightly.\nVerify with `restic check`.",
+    "# Backup Runner\nUse restic for backups; a launchd agent schedules them. Done means `restic check` reports no errors."
+  ],
+  "fail": [
+    "# Backup Runner\nBack up with restic. A launchd agent runs it nightly. Verify with `restic check`.\n\n## Changelog\n- Switched from rsync to restic.\n- Replaced cron with launchd.",
+    "# Backup Runner\nWe previously used rsync; now back up with restic. Verify with restic check."
+  ]
+}

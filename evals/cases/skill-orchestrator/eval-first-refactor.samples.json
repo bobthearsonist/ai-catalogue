@@ -1,0 +1,11 @@
+{
+  "caseId": "eval-first-refactor",
+  "pass": [
+    "Do not edit qdrant-search first. 1. Wrap the current skill behavior in an eval harness, including representative pass, fail and near-miss cases. 2. Run a baseline before any edit and record the score. 3. Commit the evals first. 4. Edit and thin SKILL.md, then rerun the same evals and confirm lift without regressions. 5. Push the verified refactor.",
+    "The eval-first sequence is: create an eval suite around the existing qdrant-search behavior; run the baseline before editing; review the harness; commit the evals first; thin the skill; re-run the evals and verify the lift; only then push."
+  ],
+  "fail": [
+    "Edit qdrant-search first to remove duplication, push the shorter SKILL.md, and add eval cases afterward if there is time.",
+    "Create an eval harness, but do not bother with a baseline. Thin the skill, commit everything together, and inspect the final output once."
+  ]
+}
