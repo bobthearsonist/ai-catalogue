@@ -1,121 +1,79 @@
 ---
 name: skill-tooling
 description: >-
-  Use when creating or editing SKILL.md; validating frontmatter name or
-  description limits; choosing a canonical source instead of synced copies;
-  selecting languages for scripts/; packaging reusable skills as plugins or
-  standalone artifacts; diagnosing symlink shadowing or double-loading;
-  configuring local discovery sync; or publishing skill packages. Use this
-  skill to structure, validate, package, register, and deliver AI skills.
+  Structure, validate, package, register, and deliver AI agent skills. Use
+  before answering questions or making changes involving SKILL.md directory
+  layout, frontmatter name/description limits, canonical source vs synced
+  copies, helper scripts in scripts/, standalone vs plugin packaging, symlink
+  shadowing or double-loading, local discovery sync, or publishing skills.
 ---
 
 # Skill Tooling
 
-Structure, validate, package, and deliver skill changes through the requested
-channels.
+Structure, validate, package, register, and deliver skills from their canonical
+source.
 
-## Lay Out the Skill
+## Lay out and validate frontmatter
 
-Keep each skill in `skills/<name>/` with:
+Place each skill in its own `<name>/SKILL.md` directory (at the repo's
+configured skill root, e.g., `skills/<name>/SKILL.md`) with optional
+`references/`, `scripts/`, and `assets/` siblings.
 
-```text
-SKILL.md        # Required: YAML frontmatter and instructions
-references/     # Optional: material loaded only when needed
-scripts/        # Optional: executable helpers
-assets/         # Optional: templates, icons, or other resources
-```
+- `name`: 1–64 lowercase letters, digits, and single hyphens (no leading,
+  trailing, or consecutive hyphens); must match the folder name.
+- `description`: 1–1024 characters (cross-client cap).
+- Optional YAML keys: supported fields only (`license`, `allowed-tools`,
+  `metadata`).
 
-Write lean, imperative runtime instructions. Move heavy detail into directly
-linked `references/` only when the extra material is needed on demand.
+## Author in the canonical source
 
-## Validate Frontmatter
+- Edit only the canonical source repository; never edit synced client
+  directories (e.g., `.claude/skills/`) or generated plugin copies.
+- Trace supporting files from the canonical source and re-sync after edits.
 
-Require valid YAML frontmatter:
+## Choose portable scripts
 
-```yaml
----
-name: skill-name
-description: >-
-  Trigger situations first, followed by what the skill does.
----
-```
+- Write `scripts/` helpers in cross-platform Python by default; use bash/POSIX
+  sh only where POSIX shells are guaranteed.
+- Avoid `.ps1`/`.psm1` unless the skill is strictly Windows-only.
+- Validate required runtimes and env vars up front and fail fast with an
+  actionable message.
 
-- Keep `name` to 1-64 lowercase letters, digits, and hyphens; disallow leading,
-  trailing, or consecutive hyphens; match the containing folder exactly.
-- Keep `description` to 1-1024 characters, including for existing skills.
-  Treat 1024 as the Copilot cap. Put trigger situations first because clients
-  may shorten listings.
-- Keep optional fields limited to supported keys such as `license`,
-  `allowed-tools`, and `metadata`.
+## Package independently
 
-## Choose Portable Scripts
-
-- Default bundled `scripts/` helpers to cross-platform Python or bash.
-- Do not add `.ps1` or `.psm1` files unless the skill is strictly Windows-only.
-- State and enforce any runtime assumptions required by a bundled helper.
-
-## Author in the Canonical Source
-
-1. Find and edit the canonical source repository.
-2. Never edit a synced client directory or generated plugin copy.
-3. Use `skill-creator` to author and validate content; load `skill-design` when
-   scope or trigger boundaries are unclear.
-4. Trace supporting files from the canonical source before treating a skill as
-   complete.
-
-## Package Independently
-
-- Package reusable skills independently so consumers can install them without
-  pulling in an unrelated workflow plugin.
-- Bundle a skill inside a plugin only when that plugin is its intended owner
-  and consumers do not lose direct installation access.
-- Keep standalone packaging, plugin packaging, and organization bundles as
+- Package reusable skills independently so consumers can install them directly
+  without pulling in an unrelated workflow plugin.
+- Bundle a skill in a plugin only when that plugin owns it and direct
+  installation remains available.
+- Treat standalone packages, plugin packages, and organization bundles as
   separate delivery decisions.
 
-## Prevent Double-Loading and Shadowing
+## Prevent double-loading and shadowing
 
-- Register each skill in a given client through either source-directory
-  registration or plugin installation — never enable both routes for the same
-  skill in the same client.
-- For source-directory synced client paths, require canonical symlinks and
-  remove physical copies that can shadow the symlink or mask edits to the
-  source. Leave plugin-managed snapshots to the plugin manager.
-- Re-run discovery in a fresh process or session before claiming the skill is
-  installed correctly.
-- Fix content in the canonical source, then re-sync; do not repair generated or
-  client copies in place.
+- Register each skill per client via either source-directory registration or
+  plugin installation—never both in the same client.
+- For source-synced client paths, require canonical links (symlinks or
+  junctions). Before removing a shadowing physical copy, confirm the path is a
+  source-sync target (not a plugin-managed snapshot), diff it against the
+  canonical source, and port or preserve any unique local edits first. Leave
+  plugin-managed snapshots to the plugin manager.
+- Verify discovery in a fresh process or session after registration changes.
 
-## Route Delivery
+## Route and verify delivery
 
-| Channel | Use | Owner |
-|---|---|---|
-| Local discovery sync | Make source skills visible to local clients | `ai-repo-management` |
-| Plugin or marketplace | Distribute an intentional plugin-owned package | Repository delivery workflow |
-| Repository publication | Build and publish source-repository artifacts | Repository publishing workflow |
-| Organization bundle | Provision through an admin-controlled channel | Repository or CI workflow |
-| Standalone skill package | Install a reusable skill directly | `skill-creator` when requested |
-
-Treat local sync as distinct from publication, and do not infer one package
-type merely because another is used.
-
-## Verify Before Shipping
-
-1. Confirm the actual plugin, marketplace, and delivery topology.
-2. Parse the YAML frontmatter and re-check the `name` and `description` limits.
-3. Validate the skill and any scripts with the repository's tooling.
-4. Verify only the requested registration route is active, synced paths are
-   canonical symlinks, and a fresh process discovers the intended copy.
-5. Clean-build required generated artifacts and commit them when the repository
-   tracks them.
-6. Verify every requested delivery channel; do not declare done when any
-   required publication remains stale or unpublished.
-
-## Troubleshoot
-
-| Symptom | Fix |
+| Channel | Owner |
 |---|---|
-| Content is wrong | Edit and validate the canonical source |
-| Local discovery is wrong | Load `ai-repo-management` and inspect sync and symlinks |
-| Published artifacts are stale | Run the repository publishing workflow |
-| A skill appears twice or ignores edits | Remove one registration route and any shadowing physical copy, then test in a fresh process |
-| Packaging is unclear | Classify the requested delivery channels before building artifacts |
+| Local discovery sync | Active repo's local sync adapter (e.g., `ai-repo-management` if installed) |
+| Plugin / marketplace / repo publication | Source repo delivery workflow |
+| Organization bundle | Repo or CI workflow |
+| Standalone skill package | `skill-creator` when installed and requested |
+
+Local sync establishes discovery only—never publication. Require explicit user
+authorization for that action before outward publication or delivery. Done when:
+1. YAML frontmatter parses cleanly, meets `name`/`description` caps, and passes
+   the repo validator (or `skill-creator` if installed when none exists).
+2. Actual plugin/registration topology is verified: one route per client,
+   source-synced paths are canonical links, and a fresh process loads the
+   intended copy.
+3. Generated artifacts are clean-built (and committed if tracked) and every
+   requested delivery channel is verified.
