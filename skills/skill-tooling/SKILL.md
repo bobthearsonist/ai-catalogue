@@ -1,96 +1,121 @@
 ---
 name: skill-tooling
 description: >-
-  Structure and validate AI skills and route their delivery. Use when creating
-  or editing SKILL.md, arranging skill resources, validating metadata,
-  registering or syncing skills, packaging them, or choosing between local
-  discovery and repository publication.
+  Use when creating or editing SKILL.md; validating frontmatter name or
+  description limits; choosing a canonical source instead of synced copies;
+  selecting languages for scripts/; packaging reusable skills as plugins or
+  standalone artifacts; diagnosing symlink shadowing or double-loading;
+  configuring local discovery sync; or publishing skill packages. Use this
+  skill to structure, validate, package, register, and deliver AI skills.
 ---
 
 # Skill Tooling
 
-Structure, validate, and route skill changes to the correct delivery mechanism.
+Structure, validate, package, and deliver skill changes through the requested
+channels.
 
-## Skill File Layout
+## Lay Out the Skill
 
-Every skill is a folder containing at minimum a `SKILL.md`:
+Keep each skill in `skills/<name>/` with:
 
+```text
+SKILL.md        # Required: YAML frontmatter and instructions
+references/     # Optional: material loaded only when needed
+scripts/        # Optional: executable helpers
+assets/         # Optional: templates, icons, or other resources
 ```
-skills/<name>/
-├── SKILL.md              # Required — YAML frontmatter + instructions
-└── references/           # Optional — heavy docs loaded on demand
-└── scripts/              # Optional — executable tools
-└── assets/               # Optional — templates, icons, etc.
-```
 
-### SKILL.md Frontmatter
+Write lean, imperative runtime instructions. Move heavy detail into directly
+linked `references/` only when the extra material is needed on demand.
 
-Required fields:
+## Validate Frontmatter
+
+Require valid YAML frontmatter:
 
 ```yaml
 ---
 name: skill-name
 description: >-
-  When to trigger and what it does. This is the primary matching mechanism.
-  Be slightly pushy — lean toward activating when relevant.
+  Trigger situations first, followed by what the skill does.
 ---
 ```
 
-Limits from the [Agent Skills specification](https://agentskills.io/specification).
-Clients may reject or truncate a skill that breaks them:
+- Keep `name` to 1-64 lowercase letters, digits, and hyphens; disallow leading,
+  trailing, or consecutive hyphens; match the containing folder exactly.
+- Keep `description` to 1-1024 characters, including for existing skills.
+  Treat 1024 as the Copilot cap. Put trigger situations first because clients
+  may shorten listings.
+- Keep optional fields limited to supported keys such as `license`,
+  `allowed-tools`, and `metadata`.
 
-- `name`: 1-64 characters of lowercase letters, digits and hyphens, with no
-  leading, trailing or consecutive hyphens, and identical to the skill's folder
-  name.
-- `description`: 1-1024 characters. Put the trigger conditions first, because
-  client skill listings may shorten it further.
+## Choose Portable Scripts
 
-Optional fields: `license`, `allowed-tools`, and `metadata`.
+- Default bundled `scripts/` helpers to cross-platform Python or bash.
+- Do not add `.ps1` or `.psm1` files unless the skill is strictly Windows-only.
+- State and enforce any runtime assumptions required by a bundled helper.
 
-### SKILL.md Body
+## Author in the Canonical Source
 
-The body is markdown instructions that get loaded when the skill triggers. Keep it focused — if it grows past ~500 lines, split heavy reference material into `references/` files and point to them.
+1. Find and edit the canonical source repository.
+2. Never edit a synced client directory or generated plugin copy.
+3. Use `skill-creator` to author and validate content; load `skill-design` when
+   scope or trigger boundaries are unclear.
+4. Trace supporting files from the canonical source before treating a skill as
+   complete.
 
-## Route Every Change
+## Package Independently
 
-1. **Find the canonical source repository.** Never edit a synced client copy or
-   a generated plugin copy.
-2. **Author and validate the skill.** Use `skill-creator` for content and
-   validation; use `skill-design` when scope or trigger boundaries are unclear.
-3. **Classify delivery.** Determine which channels the request actually needs.
-4. **Load the owner.** Use `ai-repo-management` for shared registration and
-   local client discovery. Use repository instructions and a
-   repository-specific publishing skill for release artifacts.
-5. **Verify the requested channels.** Do not declare success because one channel
-   completed while another required channel remains unpublished.
+- Package reusable skills independently so consumers can install them without
+  pulling in an unrelated workflow plugin.
+- Bundle a skill inside a plugin only when that plugin is its intended owner
+  and consumers do not lose direct installation access.
+- Keep standalone packaging, plugin packaging, and organization bundles as
+  separate delivery decisions.
 
-## Delivery Channels
+## Prevent Double-Loading and Shadowing
 
-| Channel | Purpose | Owner |
+- Register each skill in a given client through either source-directory
+  registration or plugin installation — never enable both routes for the same
+  skill in the same client.
+- For source-directory synced client paths, require canonical symlinks and
+  remove physical copies that can shadow the symlink or mask edits to the
+  source. Leave plugin-managed snapshots to the plugin manager.
+- Re-run discovery in a fresh process or session before claiming the skill is
+  installed correctly.
+- Fix content in the canonical source, then re-sync; do not repair generated or
+  client copies in place.
+
+## Route Delivery
+
+| Channel | Use | Owner |
 |---|---|---|
 | Local discovery sync | Make source skills visible to local clients | `ai-repo-management` |
-| Source-repository publication | Build and publish repo-specific artifacts | Repository publishing workflow |
-| Organization bundle | Provision skills through an admin-controlled channel | Repository or CI workflow |
-| Standalone skill package | Produce a portable artifact for direct sharing | `skill-creator`, only when requested |
+| Plugin or marketplace | Distribute an intentional plugin-owned package | Repository delivery workflow |
+| Repository publication | Build and publish source-repository artifacts | Repository publishing workflow |
+| Organization bundle | Provision through an admin-controlled channel | Repository or CI workflow |
+| Standalone skill package | Install a reusable skill directly | `skill-creator` when requested |
 
-Local sync is not publication. A marketplace plugin is not an organization
-bundle. A standalone package is not automatically required by either one.
+Treat local sync as distinct from publication, and do not infer one package
+type merely because another is used.
 
-## Validation
+## Verify Before Shipping
 
-- Validate `SKILL.md` with the `skill-creator` tooling.
-- Check `name` and `description` against the frontmatter limits, including on
-  an existing skill you edit; do not rely on a validator to catch them.
-- Confirm the canonical source and any requested supporting files are present.
-- Follow repository instructions for generated artifacts and clean-build checks.
-- For newly registered skills, load `ai-repo-management` and confirm client
-  discovery separately.
+1. Confirm the actual plugin, marketplace, and delivery topology.
+2. Parse the YAML frontmatter and re-check the `name` and `description` limits.
+3. Validate the skill and any scripts with the repository's tooling.
+4. Verify only the requested registration route is active, synced paths are
+   canonical symlinks, and a fresh process discovers the intended copy.
+5. Clean-build required generated artifacts and commit them when the repository
+   tracks them.
+6. Verify every requested delivery channel; do not declare done when any
+   required publication remains stale or unpublished.
 
-## Troubleshooting
+## Troubleshoot
 
-| Problem | Fix |
-|---------|-----|
-| Skill content is wrong | Fix and validate the canonical source |
-| Skill is not visible locally | Load `ai-repo-management` and inspect registration/sync |
-| Published artifact is stale | Load the source repository's publishing workflow |
-| Unsure whether to package | Package only when the requested delivery channel needs it |
+| Symptom | Fix |
+|---|---|
+| Content is wrong | Edit and validate the canonical source |
+| Local discovery is wrong | Load `ai-repo-management` and inspect sync and symlinks |
+| Published artifacts are stale | Run the repository publishing workflow |
+| A skill appears twice or ignores edits | Remove one registration route and any shadowing physical copy, then test in a fresh process |
+| Packaging is unclear | Classify the requested delivery channels before building artifacts |
