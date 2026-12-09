@@ -8,6 +8,9 @@ skills, agents, and co-located synthetic evals.
 | Component | Type | Description |
 | --- | --- | --- |
 | `qdrant-search` | Skill | Portable routing guidance for semantic Qdrant searches, with synthetic offline evals. |
+| `skill-design` | Skill | Portable principles for scoping, composing, and reviewing agent skills. |
+| `skill-orchestrator` | Skill | Delivery and review orchestration for multi-skill changes. |
+| `skill-tooling` | Skill | Portable skill structure, validation, and publication guidance. |
 
 ## Standalone Use
 
