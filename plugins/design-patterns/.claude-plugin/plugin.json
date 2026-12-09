@@ -1,0 +1,18 @@
+{
+  "name": "design-patterns",
+  "version": "1.0.0",
+  "description": "Language-agnostic design pattern detection, suggestion, evaluation, anti-pattern diagnosis, complexity scoring, and software design principles.",
+  "author": {
+    "name": "bobthearsonist",
+    "url": "https://github.com/bobthearsonist"
+  },
+  "repository": "https://github.com/bobthearsonist/ai-catalogue",
+  "keywords": [
+    "design-patterns",
+    "refactoring",
+    "architecture",
+    "code-quality",
+    "anti-patterns",
+    "complexity"
+  ]
+}

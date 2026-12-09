@@ -1,6 +1,6 @@
 {
   "casesDir": "cases",
-  "skillsRoots": ["../skills"],
+  "skillsRoots": ["../plugins/design-patterns/skills"],
   "outputDir": ".work/code-anti-patterns-runs",
   "resultsDir": ".work/code-anti-patterns-results",
   "suites": { "code-anti-patterns": {} }

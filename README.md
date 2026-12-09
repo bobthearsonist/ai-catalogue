@@ -7,6 +7,7 @@ skills, agents, and co-located synthetic evals.
 
 | Component | Type | Description |
 | --- | --- | --- |
+| `design-patterns` | Claude plugin | Seven-skill bundle for design pattern detection, anti-pattern diagnosis, complexity scoring, architecture patterns, and design principles. |
 | `git-bash-windows-interop` | Skill | Cross-shell patterns for PowerShell, cmd, and gsudo commands launched from Git Bash. |
 | `git-commit-style` | Skill | Portable Conventional Commits guidance with synthetic offline evals. |
 | `git-interactive-rebase` | Skill | Interactive rebase workflow and planning template for agent-assisted history edits. |
@@ -14,6 +15,22 @@ skills, agents, and co-located synthetic evals.
 | `skill-design` | Skill | Portable principles for scoping, composing, and reviewing agent skills. |
 | `skill-orchestrator` | Skill | Delivery and review orchestration for multi-skill changes. |
 | `skill-tooling` | Skill | Portable skill structure, validation, and publication guidance. |
+
+### `design-patterns` plugin
+
+The [`plugins/design-patterns/`](plugins/design-patterns/) bundle is packaged
+with Claude-format `.claude-plugin/plugin.json` metadata. It includes:
+
+- `design-patterns`
+- `design-patterns-gof`
+- `design-patterns-architecture`
+- `design-patterns-system`
+- `code-anti-patterns`
+- `complexity-scoring`
+- `pattern-principles`
+
+See the [plugin README](plugins/design-patterns/README.md) for installation and
+usage.
 
 ## Standalone Use
 
@@ -31,6 +48,13 @@ git checkout main
 
 Then copy `skills/qdrant-search/` into the skill location used by your AI
 client. A normal clone and manual copy work as well.
+
+For the packaged design-patterns skills, use a sparse checkout of
+`plugins/design-patterns` and start Claude Code with:
+
+```bash
+claude --plugin-dir ./plugins/design-patterns
+```
 
 ## Optional Toolkit Integration
 

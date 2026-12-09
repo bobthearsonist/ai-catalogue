@@ -7,18 +7,16 @@ smaller files as proof of improvement. A one-sentence definition of cyclomatic c
 negative control. The `And the AI judge ...` criteria, including the freeform composite-score
 criterion on `before-after`, are used only by the separate `judge` command.
 
-Run the engine from an `ai/evals` installation that is current with its lock file
-(`npm ci --ignore-scripts` there). From any working directory:
+Install the pinned engine and run the suite from `evals/`:
 
 ```bash
-export AI_EVALS_ROOT=~/Repositories/ai/evals
-CLI=$AI_EVALS_ROOT/node_modules/@bobthearsonist/ai-evals/local/cli.mjs
-CFG=~/Repositories/ai-catalogue/evals/complexity-scoring-evals.json
-node "$CLI" validate --config "$CFG" --suite complexity-scoring
-node "$CLI" run --config "$CFG" --suite complexity-scoring --model sonnet --dry-run
-node --test ~/Repositories/ai-catalogue/evals/tests/complexity-scoring.test.mjs
+cd evals
+npm ci --ignore-scripts
+npx ai-evals validate --config complexity-scoring-evals.json --suite complexity-scoring
+npx ai-evals run --config complexity-scoring-evals.json --suite complexity-scoring --dry-run
 ```
 
 A live run replaces `--dry-run` with `--approve-sessions N`, where N is the planned count the dry
-run prints. `skillsRoots` resolves to this checkout's `skills/`, so a run measures the skill as
-it is in the working tree.
+run prints. `skillsRoots` resolves to this checkout's
+`plugins/design-patterns/skills/`, so a run measures the packaged skill as it is
+in the working tree.

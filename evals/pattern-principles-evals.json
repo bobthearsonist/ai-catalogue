@@ -1,6 +1,6 @@
 {
   "casesDir": "cases",
-  "skillsRoots": ["../skills"],
+  "skillsRoots": ["../plugins/design-patterns/skills"],
   "outputDir": ".work/pattern-principles-runs",
   "resultsDir": ".work/pattern-principles-results",
   "suites": { "pattern-principles": {} }

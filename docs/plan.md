@@ -16,6 +16,11 @@ collections, either from a working checkout or a detached worktree moved to a
 published ref such as `origin/main`. Keep catalogue entries out of the
 toolkit's default `external-skills.yaml`.
 
+`plugins/design-patterns/` starts the catalogue's Claude-format plugin
+packaging: its seven related skills ship together behind
+`plugins/design-patterns/.claude-plugin/plugin.json`, while the eval suites
+remain co-located under `evals/`.
+
 ## History Migration Policy
 
 Move public content from a clean source commit with `git filter-repo`.
@@ -37,5 +42,6 @@ The pilot intentionally defers:
 
 - a shared git-agent installation mechanism in `ai`;
 - SHA or tag lockfile pinning in `sync.sh`;
-- `.claude-plugin` packaging for `ai-catalogue`; and
+- broader `.claude-plugin` packaging and marketplace distribution for other
+  catalogue components; and
 - migration of existing toolkit-internal skills from `ai`.
