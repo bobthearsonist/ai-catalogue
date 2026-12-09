@@ -7,6 +7,9 @@ skills, agents, and co-located synthetic evals.
 
 | Component | Type | Description |
 | --- | --- | --- |
+| `git-bash-windows-interop` | Skill | Cross-shell patterns for PowerShell, cmd, and gsudo commands launched from Git Bash. |
+| `git-commit-style` | Skill | Portable Conventional Commits guidance with synthetic offline evals. |
+| `git-interactive-rebase` | Skill | Interactive rebase workflow and planning template for agent-assisted history edits. |
 | `qdrant-search` | Skill | Portable routing guidance for semantic Qdrant searches, with synthetic offline evals. |
 | `skill-design` | Skill | Portable principles for scoping, composing, and reviewing agent skills. |
 | `skill-orchestrator` | Skill | Delivery and review orchestration for multi-skill changes. |

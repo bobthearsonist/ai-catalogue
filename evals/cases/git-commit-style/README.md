@@ -6,16 +6,13 @@ Explaining `git rebase` is the negative control; its answer must not contain a c
 checks are deterministic. A reply with several fenced alternatives fails the subject checks,
 because no single subject can be extracted.
 
-Run the engine from an `ai/evals` installation that is current with its lock file
-(`npm ci --ignore-scripts` there). From any working directory:
+Install the pinned engine and run the suite from `evals/`:
 
 ```bash
-export AI_EVALS_ROOT=~/Repositories/ai/evals
-CLI=$AI_EVALS_ROOT/node_modules/@bobthearsonist/ai-evals/local/cli.mjs
-CFG=~/Repositories/ai-catalogue/evals/git-commit-style-evals.json
-node "$CLI" validate --config "$CFG" --suite git-commit-style
-node "$CLI" run --config "$CFG" --suite git-commit-style --model sonnet --dry-run
-node --test ~/Repositories/ai-catalogue/evals/tests/git-commit-style.test.mjs
+cd evals
+npm ci --ignore-scripts
+npx ai-evals validate --config git-commit-style-evals.json --suite git-commit-style
+npx ai-evals run --config git-commit-style-evals.json --suite git-commit-style --dry-run
 ```
 
 A live run replaces `--dry-run` with `--approve-sessions N`, where N is the planned count the dry
