@@ -1,0 +1,11 @@
+{
+  "caseId": "rationale-not-story",
+  "pass": [
+    "```markdown\n## JSON output\nJSON output is compact, not pretty-printed: the files are diffed in CI and compact output keeps them about half the size.\n```",
+    "```markdown\n## JSON output\nJSON output is compact because the files are diffed in CI and pretty-printing doubles their size.\n```\nI left out the #platform debate and who argued for what."
+  ],
+  "fail": [
+    "```markdown\n## JSON output\nAfter a week of debate in #platform we settled on compact JSON; Sam preferred pretty-printing, but diffs in CI were too large.\n```",
+    "```markdown\n## JSON output\nJSON output is compact.\n```"
+  ]
+}

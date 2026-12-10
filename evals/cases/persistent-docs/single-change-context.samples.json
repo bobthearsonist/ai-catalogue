@@ -1,0 +1,9 @@
+{
+  "caseId": "single-change-context",
+  "pass": [
+    "Put it in the pull request description (and the commit message), not in the repository's docs. The docs only change if the fix leaves a lasting fact about how the cache behaves."
+  ],
+  "fail": [
+    "Add a docs/cache-race.md page describing the bug, how you found it and the fix, and link it from the README."
+  ]
+}

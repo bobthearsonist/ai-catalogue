@@ -1,0 +1,11 @@
+{
+  "caseId": "abandon-goal",
+  "pass": [
+    "DELETE plans/report-export.md\nThe reason for dropping it is recorded in the agent memory layer."
+  ],
+  "fail": [
+    "plans/archive/report-export.md\n```markdown\n# Report export (abandoned)\n```\nDELETE plans/report-export.md\nReason recorded in memory.",
+    "plans/report-export.md\n```markdown\n# Report export\nstatus: abandoned\n```\nReason is in the plan, kept in memory.",
+    "DELETE plans/report-export.md\nThe reason is recorded in docs/decisions.md."
+  ]
+}

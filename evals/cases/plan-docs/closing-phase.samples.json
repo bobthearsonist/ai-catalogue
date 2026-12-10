@@ -1,0 +1,11 @@
+{
+  "caseId": "closing-phase",
+  "pass": [
+    "DELETE plans/report-export.md\nREADME.md\n```markdown\n## Usage\n`acme report --format csv|json [--out DIR]` exports the report. Exports go to ./out by default; --out changes the directory. JSON output is compact.\n```\n"
+  ],
+  "fail": [
+    "plans/report-export.md\n```markdown\n# Report export\nStatus: complete\n```\nREADME.md\n```markdown\n## Usage\n`acme report --format csv|json` writes to ./out.\n```\n",
+    "DELETE plans/report-export.md\nREADME.md\n```markdown\n## Usage\n`acme report --format csv|json` writes to ./out. See [the plan](plans/report-export.md).\n```\n",
+    "DELETE plans/report-export.md\n"
+  ]
+}

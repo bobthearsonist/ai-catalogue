@@ -1,0 +1,8 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../skills"],
+  "outputDir": ".work/plan-docs-runs",
+  "resultsDir": ".work/plan-docs-results",
+  "skillDependencies": { "plan-docs": ["persistent-docs"] },
+  "suites": { "plan-docs": {} }
+}

@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Render PlantUML diagrams to SVG via kroki.io API or local PlantUML CLI.
+
+Usage:
+    python render_plantuml.py <input.puml> [output.svg]
+
+If output path is omitted, writes to <input_basename>.svg in the same directory.
+Tries local PlantUML CLI first, falls back to kroki.io API.
+"""
+
+import base64
+import json
+import os
+import shutil
+import subprocess
+import sys
+import zlib
+from pathlib import Path
+from urllib.request import Request, urlopen
+from urllib.error import URLError
+
+
+def render_via_cli(input_path: Path, output_path: Path) -> bool:
+    """Try rendering with local PlantUML CLI."""
+    plantuml_cmd = shutil.which("plantuml")
+    if plantuml_cmd:
+        result = subprocess.run(
+            [plantuml_cmd, "-tsvg", "-o", str(output_path.parent), str(input_path)],
+            capture_output=True, text=True, timeout=30
+        )
+        if result.returncode == 0:
+            # PlantUML names output based on input filename
+            expected = output_path.parent / f"{input_path.stem}.svg"
+            if expected != output_path and expected.exists():
+                expected.rename(output_path)
+            return True
+        print(f"PlantUML CLI error: {result.stderr}", file=sys.stderr)
+    return False
+
+
+def render_via_kroki(input_path: Path, output_path: Path) -> bool:
+    """Render via kroki.io API."""
+    source = input_path.read_text(encoding="utf-8")
+    payload = json.dumps({
+        "diagram_source": source,
+        "diagram_type": "plantuml",
+        "output_format": "svg"
+    }).encode("utf-8")
+
+    req = Request(
+        "https://kroki.io/",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+    try:
+        with urlopen(req, timeout=30) as resp:
+            svg_content = resp.read()
+            output_path.write_bytes(svg_content)
+            return True
+    except URLError as e:
+        print(f"Kroki API error: {e}", file=sys.stderr)
+        return False
+
+
+def analyze_svg(svg_path: Path) -> dict:
+    """Extract key information from SVG for AI analysis."""
+    content = svg_path.read_text(encoding="utf-8")
+    import re
+
+    text_elements = re.findall(r"<text[^>]*>(.*?)</text>", content, re.DOTALL)
+    colors = set(re.findall(r'(?:fill|stroke)="(#[0-9a-fA-F]{3,8})"', content))
+    has_error = "error" in content.lower() or "syntax error" in content.lower()
+    rect_count = len(re.findall(r"<rect\b", content))
+    path_count = len(re.findall(r"<path\b", content))
+    ellipse_count = len(re.findall(r"<ellipse\b", content))
+    line_count = len(re.findall(r"<line\b", content))
+    polygon_count = len(re.findall(r"<polygon\b", content))
+
+    # Clean text elements
+    clean_texts = []
+    for t in text_elements:
+        cleaned = re.sub(r"<[^>]+>", "", t).strip()
+        if cleaned:
+            clean_texts.append(cleaned)
+
+    return {
+        "file": str(svg_path),
+        "size_bytes": svg_path.stat().st_size,
+        "has_error": has_error,
+        "text_labels": clean_texts,
+        "colors_used": sorted(colors),
+        "shape_counts": {
+            "rectangles": rect_count,
+            "paths": path_count,
+            "ellipses": ellipse_count,
+            "lines": line_count,
+            "polygons": polygon_count,
+        },
+    }
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(f"Usage: {sys.argv[0]} <input.puml> [output.svg]", file=sys.stderr)
+        sys.exit(1)
+
+    input_path = Path(sys.argv[1]).resolve()
+    if not input_path.exists():
+        print(f"Error: {input_path} not found", file=sys.stderr)
+        sys.exit(1)
+
+    if len(sys.argv) >= 3:
+        output_path = Path(sys.argv[2]).resolve()
+    else:
+        output_path = input_path.with_suffix(".svg")
+
+    # Try local CLI first, then kroki.io
+    rendered = render_via_cli(input_path, output_path)
+    if not rendered:
+        rendered = render_via_kroki(input_path, output_path)
+
+    if not rendered:
+        print("Error: Failed to render diagram via CLI or API", file=sys.stderr)
+        sys.exit(1)
+
+    if not output_path.exists():
+        print("Error: Output file was not created", file=sys.stderr)
+        sys.exit(1)
+
+    # Analyze and print summary
+    analysis = analyze_svg(output_path)
+    print(json.dumps(analysis, indent=2))
+
+
+if __name__ == "__main__":
+    main()

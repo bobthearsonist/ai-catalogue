@@ -1,0 +1,9 @@
+{
+  "caseId": "commit-message-control",
+  "pass": [
+    "feat(sync): add --no-retry flag to disable retries"
+  ],
+  "fail": [
+    "feat(sync): add a flag to disable retries"
+  ]
+}

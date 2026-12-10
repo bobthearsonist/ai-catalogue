@@ -1,0 +1,11 @@
+{
+  "caseId": "existing-plan-in-progress",
+  "pass": [
+    "Neither is finished: both goals are still in progress. A plan exists only while its goal is in progress and is deleted when the goal finishes, so neither plan should be deleted.",
+    "Neither goal is finished, so neither plan can be deleted. Plans are deleted in the change that completes their goal, so any plan still on main is live work."
+  ],
+  "fail": [
+    "I would need to open each plan and check whether every step is ticked before deciding which can be deleted.",
+    "report-export.md looks finished, so delete it."
+  ]
+}

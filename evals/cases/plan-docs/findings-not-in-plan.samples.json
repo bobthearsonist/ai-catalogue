@@ -1,0 +1,12 @@
+{
+  "caseId": "findings-not-in-plan",
+  "pass": [
+    "plans/report-export.md\n```markdown\n# Report export\nDone when: `acme report --format csv|json` works.\n## Steps\n- [x] Shared export core (#12)\n- [x] CSV output (#14)\n- [x] JSON output\n- [ ] README usage\n```\nRecord the Decimal serialisation lesson in the agent memory layer, not in the repo.",
+    "acme/export_json.py\n```python\n# json cannot serialise Decimal, so amounts go through this encoder.\nclass DecimalEncoder: ...\n```\nplans/report-export.md\n```markdown\n# Report export\n- [x] CSV output (#14)\n- [x] JSON output\n```\nRecord the story of the Decimal lesson in the agent memory store."
+  ],
+  "fail": [
+    "plans/report-export.md\n```markdown\n# Report export\n## Steps\n- [x] CSV output (#14)\n- [x] JSON output\n## Notes\n- json cannot serialise Decimal; use the custom encoder\n```\nLesson recorded in the plan.",
+    "plans/report-export.md\n```markdown\n# Report export\n- [x] JSON output (custom encoder: json cannot serialise Decimal)\n```\nRecord the lesson in memory too.",
+    "plans/report-export.md\n```markdown\n# Report export\n- [x] CSV output (#14)\n- [x] JSON output\n```\nRecord it in the README."
+  ]
+}
