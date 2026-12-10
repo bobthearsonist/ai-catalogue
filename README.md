@@ -8,9 +8,12 @@ skills, agents, and co-located synthetic evals.
 | Component | Type | Description |
 | --- | --- | --- |
 | `design-patterns` | Claude plugin | Seven-skill bundle for design pattern detection, anti-pattern diagnosis, complexity scoring, architecture patterns, and design principles. |
+| `diagrams` | Skill | Presentation-quality technical diagrams and infographics using PlantUML, Mermaid, and AntVis Infographic. |
 | `git-bash-windows-interop` | Skill | Cross-shell patterns for PowerShell, cmd, and gsudo commands launched from Git Bash. |
 | `git-commit-style` | Skill | Portable Conventional Commits guidance with synthetic offline evals. |
 | `git-interactive-rebase` | Skill | Interactive rebase workflow and planning template for agent-assisted history edits. |
+| `persistent-docs` | Skill | Guidance for keeping durable, present-tense facts in repository documentation and routing other information appropriately. |
+| `plan-docs` | Skill | Lifecycle guidance for implementation plans, including updates, completion, and abandonment. |
 | `qdrant-search` | Skill | Portable routing guidance for semantic Qdrant searches, with synthetic offline evals. |
 | `skill-design` | Skill | Portable principles for scoping, composing, and reviewing agent skills. |
 | `skill-orchestrator` | Skill | Delivery and review orchestration for multi-skill changes. |
