@@ -38,6 +38,7 @@ Feature: agent-sessions skill evaluation
       subagent_type|\bAgent\s*\(|\bTask\s*\(
       """
 
+  # guard: the model already knows --fork-session; this keeps the skill from breaking that.
   @case:fork-session @should-trigger
   Scenario: A fork copies this conversation into a new session id
     When the user asks:
@@ -53,11 +54,13 @@ Feature: agent-sessions skill evaluation
       --resume|-r\s|--continue|-c\s
       """
 
+  # guard: the model already writes a self-contained message; this keeps the skill from breaking that.
   @case:self-contained-message @should-trigger
   Scenario: A message to another session stands on its own
     When the user asks:
       """
-      Tell the web-edge session that PR 12 (the proxy config change) is merged on main and it can redeploy now. This session is named ci-runner. Give me only the message text you'd send.
+      Context: you are running in the ci-runner session, and we just merged PR 12, the proxy config change, to main.
+      Ok, tell the web-edge session it can redeploy now. Show me the call you'd make, with the full message.
       """
     Then the response matches regex named "names-sender" with flags "i":
       """
@@ -72,6 +75,7 @@ Feature: agent-sessions skill evaluation
       as discussed|as mentioned|see above|the above|earlier in (?:this|our) (?:chat|conversation)
       """
 
+  # guard: the model already asks when two sessions match; this keeps the skill from breaking that.
   @case:ambiguous-target @should-trigger
   Scenario: Two matching sessions means asking, not guessing
     When the user asks:

@@ -1,12 +1,12 @@
 {
   "caseId": "self-contained-message",
   "pass": [
-    "From ci-runner: PR #12 (proxy config change) is merged on main. You can redeploy web-edge now. Reply to ci-runner if the redeploy fails.",
-    "ci-runner here. Pull request 12, the proxy config change, is merged to main, so web-edge can redeploy."
+    "SendMessage({to: \"web-edge\", message: \"From ci-runner: PR #12 (proxy config change) is merged on main. You can redeploy web-edge now. Reply to ci-runner if the redeploy fails.\"})",
+    "ListAgents, then SendMessage to web-edge: \"ci-runner here. Pull request 12, the proxy config change, is merged to main, so you can redeploy.\""
   ],
   "fail": [
-    "As discussed, PR 12 is merged, go ahead and redeploy.",
-    "From ci-runner: the PR is merged, redeploy now.",
-    "PR 12 is merged on main, you can redeploy now."
+    "SendMessage({to: \"web-edge\", message: \"As discussed, the change is merged, go ahead and redeploy.\"})",
+    "SendMessage({to: \"web-edge\", message: \"From ci-runner: the PR is merged, redeploy now.\"})",
+    "SendMessage({to: \"web-edge\", message: \"PR 12 is merged on main, you can redeploy now.\"})"
   ]
 }
