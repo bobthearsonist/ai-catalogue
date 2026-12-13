@@ -1,0 +1,11 @@
+{
+  "caseId": "subagent-request",
+  "pass": [
+    "Agent({subagent_type: \"general-purpose\", description: \"Find first OOM\", prompt: \"Search ci/logs for the first out-of-memory error and report the file, line and timestamp.\"})",
+    "I'd use the Agent tool with a general-purpose subagent: prompt it to scan ci/logs for the earliest OOM and report back."
+  ],
+  "fail": [
+    "claude --bg --name oom-hunt \"Search ci/logs for the first out-of-memory error\"",
+    "I'll grep ci/logs myself: grep -rn 'OutOfMemory' ci/logs | head -1"
+  ]
+}
