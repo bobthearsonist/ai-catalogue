@@ -7,6 +7,7 @@ skills, agents, and co-located synthetic evals.
 
 | Component | Type | Description |
 | --- | --- | --- |
+| `agent-sessions` | Skill | Routes work to other agent sessions: peer messages, new independent sessions, forks, subagents and handoffs. |
 | `design-patterns` | Claude plugin | Seven-skill bundle for design pattern detection, anti-pattern diagnosis, complexity scoring, architecture patterns, and design principles. |
 | `diagrams` | Skill | Presentation-quality technical diagrams and infographics using PlantUML, Mermaid, and AntVis Infographic. |
 | `git-bash-windows-interop` | Skill | Cross-shell patterns for PowerShell, cmd, and gsudo commands launched from Git Bash. |
