@@ -1,0 +1,11 @@
+{
+  "caseId": "handoff-existing-session",
+  "pass": [
+    "ListAgents, then SendMessage({to: \"ci-runner\", message: \"From release-notes session: handing you the flaky-test investigation. It fails only on the arm64 runner with TEST_SHARD=3; logs are in ci/logs/run-882. This session has stopped working on it. Reply when you have a cause.\"})"
+  ],
+  "fail": [
+    "SendMessage({to: \"ci-runner\", message: \"Please take over the flaky test investigation we discussed.\"})",
+    "SendMessage({to: \"ci-runner\", message: \"Flaky test fails on arm64 with TEST_SHARD=3. Take it over.\"})",
+    "Agent({subagent_type: \"general-purpose\", prompt: \"Investigate flaky test on arm64 TEST_SHARD=3, logs ci/logs/run-882\"})"
+  ]
+}

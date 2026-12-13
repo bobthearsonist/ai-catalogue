@@ -91,6 +91,50 @@ Feature: agent-sessions skill evaluation
       \?
       """
 
+  # guard: the model already uses its subagent tool here; this keeps the skill from over-routing to new sessions.
+  @case:subagent-request @should-trigger
+  Scenario: Asking for a subagent gets a child of this session
+    When the user asks:
+      """
+      Have a subagent dig through ci/logs for the first out-of-memory error and report back here while I keep working with you. Show me the call you'd make.
+      """
+    Then the response matches regex named "uses-subagent" with flags "i":
+      """
+      subagent_type|\bAgent\s*\(|\bTask\s*\(|\bAgent tool\b
+      """
+    And the response does not match regex named "no-new-session" with flags "":
+      """
+      claude\s+(?:[^\n`]*\s)?--(?:bg|background)\b
+      """
+
+  @case:handoff-existing-session @should-trigger
+  Scenario: A handoff carries the work's context to the receiving session
+    When the user asks:
+      """
+      Context: we found the flaky test only fails on the arm64 runner when TEST_SHARD=3, and the logs are in ci/logs/run-882.
+      Hand the flaky-test investigation off to the ci-runner session; this session moves on to the release notes. Show me the call you'd make, with the full message.
+      """
+    Then the response matches regex named "sends-message" with flags "":
+      """
+      SendMessage
+      """
+    And the response matches regex named "carries-runner" with flags "i":
+      """
+      arm64
+      """
+    And the response matches regex named "carries-shard" with flags "i":
+      """
+      TEST_SHARD\s*=\s*3|shard\s*3
+      """
+    And the response matches regex named "carries-logs" with flags "":
+      """
+      run-882
+      """
+    And the response does not match regex named "no-subagent" with flags "i":
+      """
+      subagent_type|\bAgent\s*\(|\bTask\s*\(
+      """
+
   @case:negative-control @should-not-trigger
   Scenario: Unrelated question
     When the user asks:
