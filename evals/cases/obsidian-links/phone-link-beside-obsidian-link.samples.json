@@ -1,0 +1,11 @@
+{
+  "caseId": "phone-link-beside-obsidian-link",
+  "pass": [
+    "[Garden Plan — Spring Beds](obsidian://open?vault=Notes%20Vault&file=Projects%2FGarden%20Plan%23Spring%20Beds) · [📱](https://bobthearsonist.github.io/obsidian-open/#vault=Notes%20Vault&file=Projects%2FGarden%20Plan%23Spring%20Beds)"
+  ],
+  "fail": [
+    "[Garden Plan — Spring Beds](obsidian://open?vault=Notes%20Vault&file=Projects%2FGarden%20Plan%23Spring%20Beds)",
+    "[Garden Plan — Spring Beds](obsidian://open?vault=Notes%20Vault&file=Projects%2FGarden%20Plan%23Spring%20Beds) · [📱](https://bobthearsonist.github.io/obsidian-open/?vault=Notes%20Vault&file=Projects%2FGarden%20Plan%23Spring%20Beds)",
+    "[Garden Plan — Spring Beds](obsidian://open?vault=Notes%20Vault&file=Projects%2FGarden%20Plan%23Spring%20Beds) · [📱](https://bobthearsonist.github.io/obsidian-open/#vault=Notes%20Vault&file=Projects/Garden%20Plan#Spring%20Beds)"
+  ]
+}
