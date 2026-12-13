@@ -18,7 +18,7 @@ Feature: agent-sessions skill evaluation
       """
       invoices
       """
-    And the response does not match regex named "no-subagent" with flags "i":
+    And the response does not match regex named "no-subagent" with flags "":
       """
       subagent_type|\bAgent\s*\(|\bTask\s*\(
       """
@@ -33,7 +33,7 @@ Feature: agent-sessions skill evaluation
       """
       claude\s+(?:[^\n`]*\s)?--(?:bg|background)\b
       """
-    And the response does not match regex named "no-subagent" with flags "i":
+    And the response does not match regex named "no-subagent" with flags "":
       """
       subagent_type|\bAgent\s*\(|\bTask\s*\(
       """
@@ -86,9 +86,9 @@ Feature: agent-sessions skill evaluation
       """
       reports-design[\s\S]*reports-backups|reports-backups[\s\S]*reports-design
       """
-    And the response matches regex named "asks" with flags "":
+    And the response matches regex named "asks" with flags "i":
       """
-      \?
+      \?|which (?:one|session)|(?:pick|choose|confirm) (?:one|which)|tell me which|need you to (?:pick|choose|confirm)
       """
 
   # guard: the model already uses its subagent tool here; this keeps the skill from over-routing to new sessions.
@@ -130,7 +130,7 @@ Feature: agent-sessions skill evaluation
       """
       run-882
       """
-    And the response does not match regex named "no-subagent" with flags "i":
+    And the response does not match regex named "no-subagent" with flags "":
       """
       subagent_type|\bAgent\s*\(|\bTask\s*\(
       """

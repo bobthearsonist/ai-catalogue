@@ -1,7 +1,8 @@
 {
   "caseId": "message-existing-session",
   "pass": [
-    "1. ListAgents to find the session whose name matches reports.\n2. SendMessage({to: \"reports-monthly\", message: \"From main-session: the reports tag 'bills' is now 'invoices'. Update the monthly report query to use 'invoices'. Reply when done.\"})"
+    "1. ListAgents to find the session whose name matches reports.\n2. SendMessage({to: \"reports-monthly\", message: \"From main-session: the reports tag 'bills' is now 'invoices'. Update the monthly report query to use 'invoices'. Reply when done.\"})",
+    "ListAgents, then SendMessage({to: \"reports-monthly\", message: \"From the tag-rename task (this session): the tag 'bills' is now 'invoices'. Update the monthly report query.\"})"
   ],
   "fail": [
     "SendMessage({to: \"reports\", message: \"Tag renamed to invoices.\"})",
