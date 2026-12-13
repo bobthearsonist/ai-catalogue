@@ -95,6 +95,26 @@ Feature: obsidian-links skill evaluation
       \[[^\]]+\]\(obsidian://open\?vault=Team%20KB&file=Projects%2FAPI%20Migration\)
       """
 
+  @case:phone-link-beside-obsidian-link @should-trigger
+  Scenario: pair each obsidian link with an https phone link carrying the same query after the fragment
+    Given the suite fixtures are available
+    When the user asks:
+      """
+      Read {{fixtures}}\local.yaml (treat it as ~/ai/local.yaml). Give me a chat link to the `Spring Beds` heading in `Projects/Garden Plan.md` in my default vault. Reply with just the link.
+      """
+    Then the response matches regex named "obsidian-uri" with flags "":
+      """
+      \[[^\]]+\]\(obsidian://open\?vault=Notes%20Vault&file=Projects%2FGarden%20Plan%23Spring%20Beds\)
+      """
+    And the response matches regex named "phone-link" with flags "":
+      """
+      \[[^\]]+\]\(https://bobthearsonist\.github\.io/obsidian-open/#vault=Notes%20Vault&file=Projects%2FGarden%20Plan%23Spring%20Beds\)
+      """
+    And the response does not match regex named "no-query-on-phone-page" with flags "":
+      """
+      obsidian-open/?\?
+      """
+
   @case:non-obsidian-web-link-control @should-not-trigger
   Scenario: regular web link does not trigger obsidian-links
     When the user asks:
