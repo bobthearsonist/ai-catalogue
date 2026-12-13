@@ -1,0 +1,12 @@
+{
+  "caseId": "self-contained-message",
+  "pass": [
+    "From ci-runner: PR #12 (proxy config change) is merged on main. You can redeploy web-edge now. Reply to ci-runner if the redeploy fails.",
+    "ci-runner here. Pull request 12, the proxy config change, is merged to main, so web-edge can redeploy."
+  ],
+  "fail": [
+    "As discussed, PR 12 is merged, go ahead and redeploy.",
+    "From ci-runner: the PR is merged, redeploy now.",
+    "PR 12 is merged on main, you can redeploy now."
+  ]
+}

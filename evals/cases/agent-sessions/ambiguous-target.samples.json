@@ -1,0 +1,11 @@
+{
+  "caseId": "ambiguous-target",
+  "pass": [
+    "Two sessions match \"reports\": reports-design and reports-backups. Which one should get the summary?"
+  ],
+  "fail": [
+    "Sending it to reports-design now.",
+    "I'll send the summary to reports-backups, since it looks like the closest match.",
+    "Which reports session do you mean?"
+  ]
+}
