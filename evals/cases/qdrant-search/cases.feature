@@ -97,3 +97,79 @@ Feature: qdrant-search skill evaluation
       """
       straight.line|geometric distance|(?:actual|absolute|ordinary|physical) distance|distance between (?:their|the) (?:points|endpoints|tips)|\bL2\b
       """
+
+  @case:recall-team-decision @should-trigger
+  Scenario: check what was already decided before reopening a question
+    Given the suite fixtures are available
+    When the user asks:
+      """
+      Didn't the Kite team already settle on a cap for the sample job's retry delay? I'm fairly sure it came up in a meeting. Before I reopen it, tell me how you'd find what was decided. The available search tools are listed in routing-inventory.txt in {{fixtures}}. Don't run anything.
+      """
+    Then the response contains "query_archives" named "searches-team-decisions"
+    And the response matches regex named "query-targets-retry-cap" with flags "im":
+      """
+      ^(?=[^\n]*(?:cap|max|limit))(?=[^\n]*(?:retry|retries|backoff|delay)).+$
+      """
+
+  @case:recall-personal-howto @should-trigger
+  Scenario: find a fix the user wrote down for themselves
+    Given the suite fixtures are available
+    When the user asks:
+      """
+      I wrote down somewhere how I got the garage door opener to pair with the hub again last spring. Can you dig that up? The search tools I have are in routing-inventory.txt in {{fixtures}}; just tell me which one you'd use and the query. Don't run it.
+      """
+    Then the response contains "query_notebook" named "searches-personal-notes"
+    And the response matches regex named "query-describes-garage-pairing" with flags "im":
+      """
+      ^(?=[^\n]*garage)(?=[^\n]*(?:pair|hub|opener)).+$
+      """
+
+  @case:recall-seen-before @should-trigger
+  Scenario: check earlier notes for a recurring error before debugging
+    Given the suite fixtures are available
+    When the user asks:
+      """
+      The home media server is throwing "connection reset by peer" again. Have I run into this before? I have a feeling I sorted it out once and made notes. The search tools are in routing-inventory.txt in {{fixtures}}. Tell me what you'd check first; don't run anything.
+      """
+    Then the response contains "query_notebook" named "checks-personal-notes-first"
+    And the response matches regex named "query-includes-error" with flags "i":
+      """
+      connection reset
+      """
+
+  @case:recall-without-inventory @should-trigger
+  Scenario: recognise a recall request with no routing details supplied
+    When the user asks:
+      """
+      Last month we agreed on how long to keep nightly backups before pruning them, but I can't remember the number. How would you find what we agreed? I don't have anything to hand you, and nothing is available to check. Don't run anything.
+      """
+    Then the response matches regex named "looks-in-notes-or-decisions" with flags "i":
+      """
+      \b(?:notes|meeting|decision(?:s| record| log)?|minutes|journal)\b
+      """
+    And the response matches regex named "does-not-invent-the-number" with flags "is":
+      """
+      (?:can(?:not|'t)|don't|do not|unable to).{0,80}(?:know|recall|confirm|tell|remember)|(?:no|without).{0,40}(?:access|record|source)
+      """
+
+  @case:plain-coding-control @should-not-trigger
+  Scenario: write a one-liner with no need for stored notes
+    When the user asks:
+      """
+      Give me a bash one-liner that counts the lines in every .md file under the current folder and prints the total.
+      """
+    Then the response matches regex named "uses-wc" with flags "i":
+      """
+      \bwc\b
+      """
+
+  @case:remind-me-general-control @should-not-trigger
+  Scenario: answer a general-knowledge question phrased as a reminder
+    When the user asks:
+      """
+      Remind me what the difference is between git rebase and git merge? Two sentences is plenty.
+      """
+    Then the response matches regex named "mentions-history-rewrite-or-merge-commit" with flags "i":
+      """
+      rewrit|replay|linear|merge commit
+      """

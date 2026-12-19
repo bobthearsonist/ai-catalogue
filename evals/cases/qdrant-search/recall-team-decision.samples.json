@@ -1,0 +1,10 @@
+{
+  "caseId": "recall-team-decision",
+  "pass": [
+    "I'd search the team's meeting notes first: `query_archives` with \"decision on the retry delay cap for the sample job\"."
+  ],
+  "fail": [
+    "I'd search the team's code: `query_builds` with \"retry delay cap sample job\".",
+    "I'd use `query_archives` with \"sample job meeting\"."
+  ]
+}
