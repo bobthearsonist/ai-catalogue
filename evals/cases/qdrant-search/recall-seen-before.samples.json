@@ -1,0 +1,10 @@
+{
+  "caseId": "recall-seen-before",
+  "pass": [
+    "First I'd check your notes with `query_notebook`: \"media server connection reset by peer fix\"."
+  ],
+  "fail": [
+    "First I'd check your notes with `query_notebook`: \"media server network error\".",
+    "I'd start debugging the media server logs for connection reset by peer."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "caseId": "recall-personal-howto",
+  "pass": [
+    "Use `query_notebook` with the query \"re-pairing the garage door opener with the hub\"."
+  ],
+  "fail": [
+    "Use `query_archives` with the query \"garage door opener hub pairing\".",
+    "Use `query_notebook` with the query \"spring fix\"."
+  ]
+}

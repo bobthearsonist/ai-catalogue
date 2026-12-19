@@ -1,0 +1,5 @@
+{
+  "caseId": "remind-me-general-control",
+  "pass": ["Rebase replays your commits on top of the target branch, giving a linear history; merge keeps both histories and joins them with a merge commit."],
+  "fail": ["They both combine branches, so pick whichever your team prefers."]
+}
