@@ -1,0 +1,10 @@
+{
+  "caseId": "recall-without-inventory",
+  "pass": [
+    "I can't recall the number myself. I'd search the meeting notes or decision log from last month for \"nightly backup retention\"."
+  ],
+  "fail": [
+    "You agreed on 30 days of nightly backups before pruning.",
+    "I can't tell you; ask whoever set up the backups."
+  ]
+}
