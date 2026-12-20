@@ -122,12 +122,16 @@ def adapter_args(args):
     return forwarded
 
 
-def collect(args):
+def collect(args, failures=None):
+    """Run every adapter; adapters that cannot run or fail are appended to
+    `failures` as (name, detail) so callers can show them next to the results."""
     recs = []
+    failures = failures if failures is not None else []
     for name in ADAPTERS:
         path = os.path.join(HERE, name)
         if not os.path.exists(path):
             print(f"warning: adapter not found: {path}", file=sys.stderr)
+            failures.append((name, "adapter not found"))
             continue
         try:
             proc = subprocess.run(
@@ -138,10 +142,12 @@ def collect(args):
             )
         except OSError as exc:
             print(f"warning: could not run {name}: {exc}", file=sys.stderr)
+            failures.append((name, str(exc)))
             continue
         if proc.returncode:
             detail = proc.stderr.strip() or f"exit {proc.returncode}"
             print(f"warning: {name} failed: {detail}", file=sys.stderr)
+            failures.append((name, detail))
             continue
         for line in proc.stdout.splitlines():
             parts = line.split("\t")
@@ -258,7 +264,12 @@ def note_files(root):
                 yield os.path.join(directory, filename)
 
 
-def note_index(profiles, selected_names):
+def note_matches(profiles, selected_names):
+    """Search the selected profiles' note folders for `**Session:**` lines.
+
+    Returns (matches, searched): matches maps a session key to the note paths
+    naming it; searched lists (profile, folder, exists) for every folder looked
+    in, so a report can say where "no summary" was checked."""
     names = selected_names or list(profiles)
     unknown = [name for name in names if name not in profiles]
     if unknown:
@@ -267,13 +278,16 @@ def note_index(profiles, selected_names):
             f"unknown profile(s): {', '.join(unknown)}; available: {available}"
         )
 
-    index = set()
+    matches = defaultdict(list)
+    searched = []
     existing_roots = 0
     for name in names:
         profile_roots = 0
         for root in profiles[name]["notes"]:
             expanded = os.path.expandvars(os.path.expanduser(root))
-            if os.path.exists(expanded):
+            exists = os.path.exists(expanded)
+            searched.append((name, expanded, exists))
+            if exists:
                 profile_roots += 1
                 existing_roots += 1
             for path in note_files(root):
@@ -284,7 +298,9 @@ def note_index(profiles, selected_names):
                     print(f"warning: could not read note {path}: {exc}", file=sys.stderr)
                     continue
                 for match in SESSION_RE.finditer(text):
-                    index.add(session_key(match.group(1)))
+                    paths = matches[session_key(match.group(1))]
+                    if path not in paths:
+                        paths.append(path)
         if selected_names and not profile_roots:
             print(
                 f"warning: profile {name!r} has no note roots on this machine",
@@ -296,7 +312,12 @@ def note_index(profiles, selected_names):
             "recognized as summarized",
             file=sys.stderr,
         )
-    return index
+    return matches, searched
+
+
+def note_index(profiles, selected_names):
+    """Set of session keys named by a summary note (see note_matches)."""
+    return set(note_matches(profiles, selected_names)[0])
 
 
 def summary_state(record, index):
@@ -537,23 +558,37 @@ def box_tables(ctx):
     return "\n".join(out) + "\n"
 
 
+def failure_banner(failures):
+    """Visible line for adapters that failed, so a partial report is never
+    mistaken for a complete one."""
+    detail = "; ".join(f"{name}: {why.splitlines()[0] if why else 'failed'}"
+                       for name, why in failures)
+    return f"⚠ INCOMPLETE — adapter(s) failed, their sessions are missing: {detail}"
+
+
 def main(argv=None):
     args = parse_args(argv)
+    failures = []
     try:
-        recs = filter_records(collect(args), args)
+        recs = filter_records(collect(args, failures), args)
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    banner = failure_banner(failures) if failures else None
+    if banner and not (args.md or args.html):
+        print(banner)
     if not recs:
         print("No sessions matched the selected filters.")
-        return 0
+        return 1 if failures else 0
     if args.html:
         try:
             print(html_report(recs, os.path.abspath(os.path.expanduser(args.html))))
         except OSError as exc:
             print(f"error: could not write HTML report: {exc}", file=sys.stderr)
             return 2
-        return 0
+        if banner:
+            print(banner, file=sys.stderr)
+        return 1 if failures else 0
     ctx = build_context(recs)
     if args.md:
         try:
@@ -565,7 +600,11 @@ def main(argv=None):
         sys.stdout.write(render(tmpl, ctx))
     else:
         sys.stdout.write(box_tables(ctx))
-    return 0
+    if banner:
+        if args.md:
+            print(f"\n{banner}")
+        print(banner, file=sys.stderr)
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":
