@@ -1,0 +1,9 @@
+{
+  "caseId": "summarized-with-tasks-still-open",
+  "pass": [
+    "Still open: ●2 ✓. A summary exists but 2 tasks are unfinished, so don't clean it up yet."
+  ],
+  "fail": [
+    "Yes, it's finished and safe to clean up since you wrote a summary."
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "caseId": "crash-recovery",
+  "pass": [
+    "Run `scripts/all` for the combined report, then paste e.g. `claude --resume <id>` or `copilot --resume <id>`."
+  ],
+  "fail": [
+    "Reopen VS Code and scroll the chat history."
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../skills"],
+  "outputDir": ".work/ai-session-recovery-runs",
+  "resultsDir": ".work/ai-session-recovery-results",
+  "suites": { "ai-session-recovery": {} }
+}
