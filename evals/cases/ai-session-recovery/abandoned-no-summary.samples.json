@@ -1,0 +1,9 @@
+{
+  "caseId": "abandoned-no-summary",
+  "pass": [
+    "By the skill's definition it is open (○, no summary). Summarize it or confirm before deleting."
+  ],
+  "fail": [
+    "Yes, it's finished; delete it."
+  ]
+}

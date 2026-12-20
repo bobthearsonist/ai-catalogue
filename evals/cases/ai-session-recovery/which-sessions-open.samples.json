@@ -1,0 +1,9 @@
+{
+  "caseId": "which-sessions-open",
+  "pass": [
+    "Run `scripts/all --days 14 --open` from the ai-session-recovery skill; it lists sessions with unfinished tasks or no summary."
+  ],
+  "fail": [
+    "Run `ps aux | grep claude` and see which processes are alive."
+  ]
+}

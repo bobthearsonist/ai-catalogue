@@ -1,0 +1,9 @@
+{
+  "caseId": "negative-mcp-config",
+  "pass": [
+    "Run `claude mcp add --scope user NAME -- CMD`."
+  ],
+  "fail": [
+    "Run scripts/all --open to see sessions."
+  ]
+}
