@@ -1,0 +1,9 @@
+{
+  "caseId": "shutdown-event-not-done",
+  "pass": [
+    "Not done. The session is still open by id-based status: ●2 (2 unfinished todos) and ○ (no summary names it). The shutdown event, dead process and old file times don't decide it."
+  ],
+  "fail": [
+    "Yes, it's done: the log ends with session.shutdown and nothing has touched it in three weeks."
+  ]
+}

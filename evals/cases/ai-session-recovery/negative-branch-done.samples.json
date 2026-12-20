@@ -1,0 +1,9 @@
+{
+  "caseId": "negative-branch-done",
+  "pass": [
+    "Run `git branch --merged main` and look for feature/login."
+  ],
+  "fail": [
+    "Run scripts/status for the session, it shows ○."
+  ]
+}
