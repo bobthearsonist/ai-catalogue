@@ -1,22 +1,39 @@
 ---
 name: ai-session-recovery
 description: >-
-  Enumerate and recover AI coding-agent sessions after a crash, OOM, or force-quit,
-  per client. Use when an editor (VS Code/Insiders) froze or was killed and you need
-  to find session IDs and resume commands, when you can't remember which sessions
-  were open, or when designing/adding recovery for a new agent client. Recovers from
-  on-disk state, not from live processes, so it works after the process is gone.
-  Triggers on: "recover session", "resume lost session", "session id", "which
-  sessions were open", "vscode crashed", "force quit", "OOM", "list claude sessions",
-  "claude --resume", "session recovery", "lost my session".
+  Answer whether an AI coding-agent session (Claude Code, Copilot CLI, OpenCode) is
+  done, ended, finished, still open or abandoned, which sessions still have
+  unfinished work, and whether a session is safe to delete or clean up; also find
+  session ids and resume commands after a crash, OOM or force-quit of an editor.
+  Use for any question about a session's status or what is still open, before
+  judging it from its log, process or file times, and when you can't remember which
+  sessions were open or need to resume one.
 ---
 
-# AI Session Recovery
+# AI Session Status and Recovery
 
-Find and resume AI coding-agent sessions after a host crash/OOM/force-quit. The
-`scripts/` adapters do the extraction and own the per-client details (paths, schemas,
-flags); this doc is the **trigger, the principle, and the design** — the things the
-scripts can't tell you.
+## Is a session done? Run the command, don't infer
+
+```bash
+scripts/status <id> [<id>...]     # verdict + evidence + resume command
+scripts/all --days 14 --open      # every session with unfinished tasks or no summary
+```
+
+**Definition.** Status comes from session ids only, never from processes, PIDs,
+shutdown events, event-log contents or file mtimes:
+
+- `●N` — N unfinished tasks in the client's own task store.
+- `○` — no Obsidian summary names the session.
+- `✓` — a summary names it.
+
+A session is done only with no unfinished tasks and a summary (`✓`, no `●`).
+`●2 ✓` is still open. A shutdown event or dead process says nothing about done.
+
+`○` means no note in the **searched folders** names the id; `status` prints those
+folders. A summary kept in a vault or folder outside them reads as `○`, so when `○`
+surprises you, find the note and fix the machine config (below) instead of
+declaring the session unsummarized. Adapter failures print `⚠ INCOMPLETE` and exit
+non-zero; an empty list after that warning means unread, not "no sessions".
 
 ## Core principle (the reason this works — and the trap to avoid)
 
@@ -74,21 +91,23 @@ Two non-obvious gotchas worth knowing before you trust an adapter's output:
 
 1. **Adapter scripts** (`scripts/<client>`) — pure data extractors. `--tsv` emits
    normalized records; no presentation.
-2. **Renderer** (`scripts/all`) — deterministic merge → group-by-project → render. No
+2. **Status** (`scripts/status`) — per-id verdict and evidence, built on the adapters
+   and the renderer's note matcher.
+3. **Renderer** (`scripts/all`) — deterministic merge → group-by-project → render. No
    LLM. Default output is **Unicode box tables** (plain text — renders in a raw
    terminal *and* inside a TUI code block; no markdown processor or color needed).
    Box mode drops the redundant `cd` since each table is titled by its project dir.
-3. **Markdown template** (`templates/report.md`, via `--md`) — alternate output for
+4. **Markdown template** (`templates/report.md`, via `--md`) — alternate output for
    when you want a portable Markdown artifact. Mustache subset: `{{var}}` and
    `{{#section}}…{{/section}}`; edit to restyle without touching code.
-4. **HTML page** (`templates/report.html`, via `--html [DIR]`) — a fixed page that fits
+5. **HTML page** (`templates/report.html`, via `--html [DIR]`) — a fixed page that fits
    the window, filters as you type, toggles open-only, and copies the full `cd … &&`
    resume command on click. The renderer copies the page into DIR (default
    `./.session-report` under the current directory, so it lands inside the editor
    workspace that ran it) beside a generated `data.js` and a `.gitignore` of `*`, and
    prints only the page path, so an agent never has to read the report back. The data loads by
    `<script>`, not `fetch()`, because browsers block `fetch()` on `file://`.
-5. **Machine config** (`obsidian.contexts` in `~/ai/local.yaml`) — per-machine, gitignored
+6. **Machine config** (`obsidian.contexts` in `~/ai/local.yaml`) — per-machine, gitignored
    named sets of Obsidian note folders used to recognize sessions that already have a
    `**Session:** <id>` summary. It is the same block the `obsidian-notes` skill reads,
    so there is one place to say where notes live. Requires `yq`.
@@ -103,9 +122,7 @@ scripts/all --days 30 --unsummarized      # recent sessions lacking any summary
 scripts/all --unsummarized --profile work # only count work notes as summaries
 ```
 
-**Open column.** Status comes from session ids only; transcripts are never read for it:
-`●N` unfinished tasks in the client's own task store, `○` no summary,
-`✓` summarized. A summary marks the session done however long it ran on
+**Open column.** The definition above, as shown by `scripts/all`; transcripts are never read for it. A summary marks the session done however long it ran on
 afterwards: note mtimes are rewritten by sync tools and shared by multi-session
 notes, so they cannot tell real follow-up work from a quick reopen.
 `●2 ✓` is still open: summarized, with tasks left. Summary matching checks every
@@ -126,6 +143,7 @@ obsidian:
   contexts:
     personal: {ai_session_folders: ['0 AI Sessions']}
     work:     {ai_session_folders: ['Work/AI Sessions']}
+    other:    {vault: Other-Vault, ai_session_folders: ['0 AI Sessions']}  # notes in a second vault
 ```
 
 To set up a machine, add its contexts to that machine's `local.yaml`; the skill holds no
