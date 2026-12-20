@@ -2,7 +2,8 @@
 """GitHub Copilot CLI session-recovery adapter.
 
 Reads Copilot CLI's session index (SQLite) and prints (1) a table and (2) resume
-commands. Read-only DB open; no live process required.
+commands. Read-only DB open (falls back to immutable mode); no live process required.
+Failures to read the store exit non-zero with a message on stderr.
 
 State read (current layout):
   ~/.copilot/session-store.db   table sessions(id, cwd, repository, branch,
@@ -30,28 +31,58 @@ DEFAULT_LIMIT = 30
 OPEN_STATUSES = ("pending", "in_progress", "blocked")
 
 
-def open_tasks(sid):
-    """Count unfinished todos in a session's own session.db.
+def connect_ro(path):
+    """Open a SQLite file read-only, falling back to immutable mode.
+
+    Plain mode=ro can fail with "unable to open database file" when the store
+    needs a WAL/shm side file it cannot create; immutable=1 skips locking and
+    reads the main file as-is. Raises sqlite3.Error when both fail."""
+    last = None
+    for query in ("mode=ro", "mode=ro&immutable=1"):
+        con = None
+        try:
+            con = sqlite3.connect(f"file:{path}?{query}", uri=True)
+            con.execute("SELECT count(*) FROM sqlite_master").fetchone()
+            return con
+        except sqlite3.Error as exc:
+            last = exc
+            if con is not None:
+                con.close()
+    raise last
+
+
+def task_statuses(sid):
+    """{status: count} of a session's todos from its own session.db.
 
     None when the session has no session.db or the DB has no todos table (older
-    sessions); an existing table with no open rows is a real 0."""
+    sessions); an existing table with no rows is a real {} (zero tasks)."""
     path = os.path.join(STATE_DIR, sid, "session.db")
     if not os.path.exists(path):
         return None
     try:
-        con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        con = connect_ro(path)
         try:
             if not con.execute(
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='todos'"
             ).fetchone():
                 return None
-            return con.execute(
-                "SELECT count(*) FROM todos WHERE status IN (?, ?, ?)", OPEN_STATUSES
-            ).fetchone()[0]
+            return dict(con.execute("SELECT status, count(*) FROM todos GROUP BY status"))
         finally:
             con.close()
     except sqlite3.Error:
         return None
+
+
+def open_tasks(sid):
+    """Count unfinished todos; None when the store cannot tell."""
+    counts = task_statuses(sid)
+    return None if counts is None else sum(counts.get(s, 0) for s in OPEN_STATUSES)
+
+
+def fail(message):
+    """Adapter failures are loud: stderr plus a non-zero exit, never empty output."""
+    print(f"copilot adapter: {message}", file=sys.stderr)
+    sys.exit(1)
 
 
 def _epoch(updated):
@@ -69,15 +100,17 @@ def _epoch(updated):
 
 def emit_tsv():
     if not os.path.exists(DB):
+        # Client not installed or never used: an honest empty set, but say so.
+        print(f"copilot adapter: no session store at {DB}", file=sys.stderr)
         return
     try:
-        con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+        con = connect_ro(DB)
         rows = con.execute(
             "SELECT id, cwd, summary, updated_at FROM sessions ORDER BY updated_at DESC"
         ).fetchall()
         con.close()
-    except sqlite3.Error:
-        return
+    except sqlite3.Error as exc:
+        fail(f"could not read {DB}: {exc}")
     home = os.path.expanduser("~")
     for sid, cwd, summary, updated in rows:
         desc = " ".join((summary or "").split())
@@ -96,15 +129,14 @@ def main():
         return
     limit = None if "--all" in sys.argv else DEFAULT_LIMIT
     try:
-        con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+        con = connect_ro(DB)
         q = "SELECT id, cwd, branch, summary, updated_at FROM sessions ORDER BY updated_at DESC"
         if limit:
             q += f" LIMIT {limit}"
         rows = con.execute(q).fetchall()
         con.close()
     except sqlite3.Error as e:
-        print(f"Could not read Copilot session store: {e}")
-        return
+        fail(f"could not read {DB}: {e}")
     if not rows:
         print("No Copilot sessions found.")
         return

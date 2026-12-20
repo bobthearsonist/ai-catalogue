@@ -295,15 +295,15 @@ def collapse_chains(nodes):
     return shown
 
 
-def open_tasks(sid):
-    """Count pending/in-progress tasks for a session from Claude Code's task store.
+def task_statuses(sid):
+    """{status: count} of a session's tasks from Claude Code's task store.
 
     Task lists live in ~/.claude/tasks/session-<first 8 of id>/ (current layout) or
     ~/.claude/tasks/<full id>/ (older layout), one <n>.json per task. Claude Code
     creates the directory when the session starts, so an existing directory with
-    no open tasks is a real 0. Returns None when neither directory exists, because
+    no tasks is a real {}. Returns None when neither directory exists, because
     then the store cannot tell."""
-    known, count = False, 0
+    known, counts = False, {}
     for d in (f"{TASKS}/session-{sid[:8]}", f"{TASKS}/{sid}"):
         if not os.path.isdir(d):
             continue
@@ -314,9 +314,16 @@ def open_tasks(sid):
                     status = json.load(fh).get("status")
             except (OSError, ValueError, AttributeError):
                 continue
-            if status in ("pending", "in_progress"):
-                count += 1
-    return count if known else None
+            counts[status] = counts.get(status, 0) + 1
+    return counts if known else None
+
+
+def open_tasks(sid):
+    """Count pending/in-progress tasks; None when the store cannot tell."""
+    counts = task_statuses(sid)
+    if counts is None:
+        return None
+    return counts.get("pending", 0) + counts.get("in_progress", 0)
 
 
 # Claude Code sets superseded files aside as "<id>.orphaned-<ts>-<hash>.jsonl" when a

@@ -76,6 +76,36 @@ def load_db(path=DB):
         return None
 
 
+def task_statuses(sid):
+    """{status: count} of a session's todos, from the DB or else the JSON layout.
+
+    None when neither store has anything to say about the id."""
+    if os.path.exists(DB):
+        try:
+            con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+            try:
+                if con.execute("SELECT 1 FROM session WHERE id = ?", (sid,)).fetchone():
+                    return dict(con.execute(
+                        "SELECT status, count(*) FROM todo WHERE session_id = ? "
+                        "GROUP BY status", (sid,)))
+            finally:
+                con.close()
+        except sqlite3.Error as exc:
+            print(f"warning: could not read {DB}: {exc}", file=sys.stderr)
+    try:
+        with open(os.path.join(TODO_DIR, f"{sid}.json")) as fh:
+            todos = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(todos, list):
+        return None
+    counts = {}
+    for t in todos:
+        if isinstance(t, dict):
+            counts[t.get("status")] = counts.get(t.get("status"), 0) + 1
+    return counts
+
+
 def legacy_open_tasks(sid):
     """Count open todos from the JSON layout. None when the file is missing,
     because that layout only wrote a file once a session used todos."""
