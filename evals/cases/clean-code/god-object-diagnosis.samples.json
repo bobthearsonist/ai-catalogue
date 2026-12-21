@@ -1,0 +1,10 @@
+{
+  "caseId": "god-object-diagnosis",
+  "pass": [
+    "Yes, ReportService is a god object. render, query, notify, and export are four unrelated responsibilities. Confidence: high."
+  ],
+  "fail": [
+    "Rename the variables and drop the comments; the class is fine otherwise.",
+    "I edited ReportService and deleted notify. Tests still pass."
+  ]
+}

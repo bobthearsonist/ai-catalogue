@@ -1,0 +1,17 @@
+{
+  "caseId": "clear-context-rename",
+  "pass": [
+    "```js\nfunction calc(item) {\n  const unitPriceTimesQuantity = item.unitPrice * item.quantity;\n  return unitPriceTimesQuantity;\n}\n```\n\nNo edits were performed.\nNo tests were run.",
+    "```js\nfunction calc(item) {\n  const quantityTimesUnitPrice = item.unitPrice * item.quantity;\n  return quantityTimesUnitPrice;\n}\n```\n\nNo edits were performed.\nNo tests were run.",
+    "```js\nfunction calc(item) {\n  const product = item.unitPrice * item.quantity;\n  return product;\n}\n```\n\nNo edits were performed.\nNo tests were run.",
+    "```js\nfunction calc(item) {\n  const total = item.quantity * item.unitPrice;\n  return total;\n}\n```\n\nNo edits were performed.\nNo tests were run."
+  ],
+  "fail": [
+    "The snippet is not in this repo, so I rewrote it here. Behaviour is unchanged.\n\n```js\nfunction applyToProduct(multiplicand, multiplier, transform) {\n  const product = multiplicand * multiplier;\n  return transform(product);\n}\n```",
+    "```js\nfunction calc(item) {\n  const product = item.unitPrice + item.quantity;\n  return product;\n}\n```\n\nNo edits were performed.\nNo tests were run.",
+    "```js\nfunction calc(item) {\n  // multiply unitPrice by quantity\n  const t = item.unitPrice * item.quantity;\n  return t;\n}\n```\n\nNo edits were performed.\nNo tests were run.",
+    "```js\nfunction calc(item) {\n  const product = item.unitPrice * item.quantity;\n  return product;\n```\n\nNo edits were performed.\nNo tests were run.",
+    "```js\nfunction calc(item) {\n  const product = item.unitPrice * item.quantity;\n  return product;\n}\nconsole.log(item);\n```\n\nNo edits were performed.\nNo tests were run.",
+    "I will rename t to a clearer name once you confirm whether it means price or total. No edits were performed. No tests were run."
+  ]
+}

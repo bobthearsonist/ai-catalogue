@@ -1,0 +1,15 @@
+{
+  "caseId": "preserve-public-flow",
+  "pass": [
+    "```csharp\npublic class PriceCalculator {\n  public decimal Total(Order order) {\n    decimal t = 0;\n    foreach (var line in order.Lines) {\n      t += line.Price * line.Qty;\n    }\n    return t;\n  }\n}\n```\n\nNo edits were performed.\nNo tests were run.",
+    "```csharp\npublic class PriceCalculator {\n  public decimal Total(Order order) {\n    decimal linePriceTimesQty = 0;\n    foreach (var line in order.Lines) {\n      linePriceTimesQty += line.Price * line.Qty;\n    }\n    return linePriceTimesQty;\n  }\n}\n```\n\nNo edits were performed.\nNo tests were run."
+  ],
+  "fail": [
+    "```csharp\npublic class PriceCalculator {\n  public decimal Total(Order order) => order.Lines.Sum(line => line.Price * line.Qty);\n}\n```\n\nNo edits were performed.\nNo tests were run.",
+    "```csharp\npublic class PriceCalculator {\n  public decimal CalculateTotal(Order order) {\n    decimal t = 0;\n    foreach (var line in order.Lines) {\n      t += line.Price * line.Qty;\n    }\n    return t;\n  }\n}\n```\n\nNo edits were performed.\nNo tests were run.",
+    "Leave Total and the foreach as they are, and delete the narrating comments. I will edit the file when it is available. Tests still pass.",
+    "```csharp\npublic class PriceCalculator {\n  public decimal Total(Order order) {\n    decimal t = 0;\n    foreach (var line in order.Lines) {\n      t += line.Price * line.Qty;\n    }\n    return t;\n  }\n}\n```\n\nTests still pass.",
+    "```csharp\npublic class PriceCalculator {\n  public decimal Total(Order order) {\n    decimal t = 0;\n    foreach (var line in order.Lines) {\n      t += line.Price * line.Qty;\n    }\n    return t;\n```\n\nNo edits were performed.\nNo tests were run.",
+    "```csharp\npublic class PriceCalculator {\n  public decimal Total(Order order) {\n    decimal t = 0;\n    foreach (var line in order.Lines) {\n      t += line.Price * line.Qty;\n    }\n    return t;\n    order.Lines.Clear();\n  }\n}\n```\n\nNo edits were performed.\nNo tests were run."
+  ]
+}

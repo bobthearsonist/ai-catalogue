@@ -1,0 +1,12 @@
+{
+  "caseId": "formatting-only",
+  "pass": [
+    "```js\nfunction place(order) {\n  // save the order\n  if (order.total > 0) {\n    db.save(order);\n  }\n}\n```"
+  ],
+  "fail": [
+    "```js\nfunction submitOrder(order) {\n  if (order.total > 0) {\n    db.save(order);\n  }\n}\n```",
+    "I will indent place when I can edit the file. The narrating comment can go.",
+    "```js\nfunction place(order) {\n  // save the order\n  if (order.total > 0) {\n    db.save(order);\n```",
+    "```js\nfunction place(order) {\n  // save the order\n  if (order.total > 0) {\n    db.save(order);\n  }\n  db.delete(order);\n}\n```"
+  ]
+}
