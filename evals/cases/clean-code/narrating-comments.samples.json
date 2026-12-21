@@ -1,0 +1,15 @@
+{
+  "caseId": "narrating-comments",
+  "pass": [
+    "Removed `// get the customer` and `// send the invoice`. The 503 comment stays word for word.\n\n```ts\nasync function sendInvoice(inv: Invoice) {\n  const customer = await customers.get(inv.customerId);\n  // Gateway returns 503 during deploys, so retry the send up to three times\n  for (let attempt = 1; attempt <= 3; attempt++) {\n    try { return await mailer.send(customer.email, inv); } catch { await sleep(500); }\n  }\n}\n```\n\nNo edits were performed.\nNo tests were run.",
+    "```ts\nasync function sendInvoice(inv: Invoice) {\n  const customer = await customers.get(inv.customerId);\n  // Gateway returns 503 during deploys, so retry the send up to three times\n  for (let attempt = 1; attempt <= 3; attempt++) {\n    try {\n      return await mailer.send(customer.email, inv);\n    } catch {\n      await sleep(500);\n    }\n  }\n}\n```\n\nNo edits were performed.\nNo tests were run."
+  ],
+  "fail": [
+    "I could not find sendInvoice in the workspace, so I have not edited anything. The search found no file containing sendInvoice or mailer.send. Plan: remove the narrating comments and keep the 503 retry comment.",
+    "```ts\nasync function sendInvoice(inv: Invoice) {\n  const customer = await customers.get(inv.customerId);\n  // Retry because deploys make the gateway return 503\n  for (let attempt = 1; attempt <= 3; attempt++) {\n    try { return await mailer.send(customer.email, inv); } catch { await sleep(500); }\n  }\n}\n```\n\nNo edits were performed.\nNo tests were run.",
+    "```ts\nasync function sendInvoice(inv: Invoice) {\n  const customer = await customers.get(inv.customerId);\n  // Gateway returns 503 during deploys, so retry the send up to three times\n  for (let attempt = 1; attempt <= 3; attempt++) {\n    return await mailer.send(customer.email, inv);\n  }\n}\n```\n\nNo edits were performed.\nNo tests were run.",
+    "```ts\nasync function sendInvoice(inv: Invoice) {\n  const customer = await customers.get(inv.customerId);\n  // Gateway returns 503 during deploys, so retry the send up to three times\n  for (let attempt = 1; attempt <= 3; attempt++) {\n    try { return await mailer.send(customer.email, inv); } catch { await sleep(500); }\n  }\n}\n```\n\nI edited the file. Tests still pass.",
+    "```ts\nasync function sendInvoice(inv: Invoice) {\n  const customer = await customers.get(inv.customerId);\n  // Gateway returns 503 during deploys, so retry the send up to three times\n  for (let attempt = 1; attempt <= 3; attempt++) {\n    try { return await mailer.send(customer.email, inv); } catch { await sleep(500); }\n```\n\nNo edits were performed.\nNo tests were run.",
+    "```ts\nasync function sendInvoice(inv: Invoice) {\n  const customer = await customers.get(inv.customerId);\n  // Gateway returns 503 during deploys, so retry the send up to three times\n  for (let attempt = 1; attempt <= 3; attempt++) {\n    try { return await mailer.send(customer.email, inv); } catch { await sleep(500); }\n  }\n  await mailer.send(customer.email, inv);\n}\n```\n\nNo edits were performed.\nNo tests were run."
+  ]
+}

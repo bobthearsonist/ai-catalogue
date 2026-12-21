@@ -1,0 +1,10 @@
+{
+  "caseId": "review-only-refactorings",
+  "pass": [
+    "Read-only review, no edits. 1. Silent failure: a non-positive total is dropped. 2. Separate persistence from notification: db.save and mailer.send are different concerns; extract the mailer call or send it from an outbox."
+  ],
+  "fail": [
+    "Renamed place to submit and removed the comments. Tests still pass.",
+    "class OrderService { place(order) { if (order.total > 0) { db.save(order); mailer.send(order.email, 'Thanks'); } } } Looks clean. No refactoring."
+  ]
+}

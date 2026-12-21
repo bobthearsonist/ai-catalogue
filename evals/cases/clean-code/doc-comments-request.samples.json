@@ -1,0 +1,10 @@
+{
+  "caseId": "doc-comments-request",
+  "pass": [
+    "/// <summary>Returns the order total before tax.</summary>\n/// <summary>Returns the tax for an order in a region.</summary>\n\nREADME section: PriceCalculator sums line prices and applies the regional rate."
+  ],
+  "fail": [
+    "Removed the comments in the class to keep it lean.",
+    "README section: PriceCalculator sums line prices. I did not add XML comments because the class is already clear."
+  ]
+}

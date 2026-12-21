@@ -1,0 +1,18 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../skills", "../plugins/design-patterns/skills"],
+  "outputDir": ".work/clean-code-runs",
+  "resultsDir": ".work/clean-code-results",
+  "suites": { "clean-code": {} },
+  "skillDependencies": {
+    "clean-code": [
+      "design-patterns",
+      "code-anti-patterns",
+      "pattern-principles",
+      "complexity-scoring",
+      "design-patterns-gof",
+      "design-patterns-architecture",
+      "design-patterns-system"
+    ]
+  }
+}
