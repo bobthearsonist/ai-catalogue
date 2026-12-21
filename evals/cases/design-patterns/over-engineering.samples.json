@@ -1,0 +1,5 @@
+{
+  "caseId": "over-engineering",
+  "pass": ["This is over-engineered for two rows; simplify it to a plain query or a small value object."],
+  "fail": ["It is good design because factories, builders and visitors are best practice."]
+}

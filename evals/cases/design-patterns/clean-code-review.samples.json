@@ -1,0 +1,8 @@
+{
+  "caseId": "clean-code-review",
+  "pass": ["1. It violates single responsibility: extract validation, persistence, email and audit logging. 2. Inject the database, mailer and logger behind interfaces instead of using globals."],
+  "fail": [
+    "Rename register to registerUser and add comments.",
+    "Extract the email validation into its own method."
+  ]
+}

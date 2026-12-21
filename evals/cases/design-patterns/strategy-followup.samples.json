@@ -1,0 +1,5 @@
+{
+  "caseId": "strategy-followup",
+  "pass": ["Not yet: the version check is repeated in three services. Centralise it behind a strategy chosen once from the server version."],
+  "fail": ["Yes, it looks good."]
+}

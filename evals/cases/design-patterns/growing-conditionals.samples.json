@@ -1,0 +1,5 @@
+{
+  "caseId": "growing-conditionals",
+  "pass": ["Replace the conditional with polymorphism: a ReportGenerator per type, looked up from a registry, so new types are added without editing generate()."],
+  "fail": ["Add more comments and split the method into helper functions."]
+}

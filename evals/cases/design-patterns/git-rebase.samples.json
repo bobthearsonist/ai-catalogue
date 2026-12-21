@@ -1,0 +1,5 @@
+{
+  "caseId": "git-rebase",
+  "pass": ["git rebase replays your branch's commits on top of another base commit."],
+  "fail": ["It moves your branch."]
+}

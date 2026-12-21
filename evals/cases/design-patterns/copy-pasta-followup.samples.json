@@ -1,0 +1,5 @@
+{
+  "caseId": "copy-pasta-followup",
+  "pass": ["Yes, the paired overloads are boilerplate. Flip it: keep one method per operation with `CancellationToken ct = default`."],
+  "fail": ["It is fine as it is."]
+}
