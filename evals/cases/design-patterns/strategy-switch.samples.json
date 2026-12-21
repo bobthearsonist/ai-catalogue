@@ -1,0 +1,5 @@
+{
+  "caseId": "strategy-switch",
+  "pass": ["Refactor toward the Strategy pattern: one class per payment type behind a common interface. First confirm the switch really keeps changing."],
+  "fail": ["Split the class into smaller files."]
+}

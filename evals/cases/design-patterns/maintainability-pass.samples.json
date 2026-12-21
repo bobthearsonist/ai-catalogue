@@ -1,0 +1,5 @@
+{
+  "caseId": "maintainability-pass",
+  "pass": ["The total calculation is duplicated in every branch; extract it, and move tax rules into a per-type strategy."],
+  "fail": ["Rename inv to invoice."]
+}

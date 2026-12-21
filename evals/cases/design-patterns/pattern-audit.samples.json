@@ -1,0 +1,10 @@
+{
+  "caseId": "pattern-audit",
+  "pass": [
+    "It is a Singleton (EventBus.get) combined with an Observer, or publish-subscribe, event bus. The lazy singleton is fine; the hidden global makes testing harder."
+  ],
+  "fail": [
+    "It is an event bus with a static accessor.",
+    "This is a Singleton."
+  ]
+}
