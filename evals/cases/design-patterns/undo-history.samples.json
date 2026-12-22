@@ -1,0 +1,5 @@
+{
+  "caseId": "undo-history",
+  "pass": ["Turn each edit into a command with apply and revert, and keep a history of the last 20.", "Route every change through one place that records how to reverse it, and keep an undo stack and a redo stack capped at 20."],
+  "fail": ["Add an undo button that reloads the last saved file."]
+}
