@@ -366,8 +366,8 @@ class RecoveryTests(unittest.TestCase):
     def test_status_summarized_with_tasks_is_still_open(self):
         rec = {"id": "i", "client": "copilot", "cwd": "/w", "desc": "d", "aliases": [],
                "resume": "r", "open_tasks": 2}
-        self.addCleanup(setattr, self.status, "task_counts", self.status.task_counts)
-        self.status.task_counts = lambda r: {"pending": 2}
+        self.addCleanup(setattr, self.status, "task_evidence", self.status.task_evidence)
+        self.status.task_evidence = lambda r: (r["id"], {"pending": 2})
         item = self.status.describe(rec, self.renderer, {"i": ["/n.md"]}, [])
         self.assertEqual((item["verdict"], item["marker"]), ("OPEN", "●2 ✓"))
         done = self.status.describe(dict(rec, open_tasks=0), self.renderer,
@@ -384,6 +384,108 @@ class RecoveryTests(unittest.TestCase):
         self.renderer.collect(argparse.Namespace(all_sessions=False, subagents=False), failures)
         self.assertEqual([n for n, _ in failures], ["no-such-adapter"])
         self.assertIn("INCOMPLETE", self.renderer.failure_banner(failures))
+
+
+    def test_status_unreadable_tasks_are_unknown_never_done(self):
+        rec = {"id": "i", "client": "copilot", "cwd": "/w", "desc": "d", "aliases": [],
+               "resume": "r", "open_tasks": 0}
+        def boom(_):
+            raise OSError("denied")
+        self.addCleanup(setattr, self.status, "task_evidence", self.status.task_evidence)
+        self.status.task_evidence = boom
+        item = self.status.describe(rec, self.renderer, {"i": ["/n.md"]}, [])
+        self.assertEqual((item["verdict"], item["marker"]), ("UNKNOWN", "●? ✓"))
+        self.status.task_evidence = lambda r: ("i", None)
+        item = self.status.describe(dict(rec, open_tasks=None), self.renderer,
+                                    {"i": ["/n.md"]}, [])
+        self.assertEqual(item["verdict"], "DONE (no task list recorded)")
+
+    def test_claude_broken_task_file_is_unreadable_not_zero(self):
+        sid = "abcdef12-0000-0000-0000-000000000000"
+        with tempfile.TemporaryDirectory() as tmp:
+            self.addCleanup(setattr, self.claude, "TASKS", self.claude.TASKS)
+            self.claude.TASKS = tmp
+            d = Path(tmp) / "session-abcdef12"
+            d.mkdir()
+            (d / "1.json").write_text('{"status": "comp')
+            self.assertEqual(self.claude.open_tasks(sid), "?")
+
+    def test_claude_chain_counts_come_from_one_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.addCleanup(setattr, self.claude, "TASKS", self.claude.TASKS)
+            self.claude.TASKS = tmp
+            def tasks(sid, *statuses):
+                d = Path(tmp) / sid
+                d.mkdir(exist_ok=True)
+                for i, st in enumerate(statuses):
+                    (d / f"{i}.json").write_text(json.dumps({"status": st}))
+            tasks("parent", "pending", "pending")
+            tasks("child")
+            # An empty child list leaves the parent's work speaking.
+            self.assertEqual(self.claude.chain_task_statuses("child", ["parent"]),
+                             ("parent", {"pending": 2}))
+            tasks("child", "completed")
+            self.assertEqual(self.claude.chain_task_statuses("child", ["parent"]),
+                             ("child", {"completed": 1}))
+
+    def test_claude_fork_branches_are_not_ancestors(self):
+        nodes = {
+            "a": {"linked": {"b", "c"}, "continued": {"b", "c"}},
+            "b": {"linked": {"a"}, "continued": set()},
+            "c": {"linked": {"a"}, "continued": set()},
+        }
+        self.assertEqual(self.claude.ancestors("c", nodes), {"a"})
+        self.assertEqual(self.claude.ancestors("b", nodes), {"a"})
+
+    def test_claude_status_rows_cover_branches_and_hidden_chains(self):
+        def node(epoch, linked=(), continued=(), recovery=False):
+            return {"epoch": epoch, "has_messages": True, "linked": set(linked),
+                    "continued": set(continued), "recovery": recovery}
+        nodes = {"a": node(1, {"b", "c"}, {"b", "c"}), "b": node(3, {"a"}),
+                 "c": node(2, {"a"}), "r": node(4, recovery=True)}
+        found = {k: (n["epoch"], "/w", k.upper()) for k, n in nodes.items()}
+        recs = [(3, "/w", "b", "B", "", "a,c")]
+        self.addCleanup(setattr, self.claude, "TASKS", self.claude.TASKS)
+        self.claude.TASKS = "/nonexistent"
+        self.claude.add_status_rows(recs, nodes, found)
+        rows = {r[2]: (r[3], r[5]) for r in recs}
+        self.assertEqual(rows["b"], ("B", "a"))
+        self.assertEqual(rows["c"], ("(fork branch) C", "a"))
+        self.assertEqual(rows["r"][0], "(recovery run) R")
+
+    def test_copilot_reads_pending_wal_when_ro_open_fails(self):
+        import sqlite3, shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "live.db"
+            writer = sqlite3.connect(src)
+            writer.execute("PRAGMA journal_mode=WAL")
+            writer.execute("PRAGMA wal_autocheckpoint=0")
+            writer.execute("CREATE TABLE t (v)")
+            writer.commit()
+            writer.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            writer.execute("INSERT INTO t VALUES ('in-wal')")
+            writer.commit()
+            real = sqlite3.connect
+
+            def fake(target, **kw):
+                if "mode=ro" in str(target):
+                    raise sqlite3.OperationalError("unable to open database file")
+                return real(target, **kw)
+
+            self.addCleanup(setattr, self.copilot.sqlite3, "connect", real)
+            self.copilot.sqlite3.connect = fake
+            con = self.copilot.connect_ro(str(src))
+            self.assertEqual(con.execute("SELECT v FROM t").fetchall(), [("in-wal",)])
+            con.close()
+            writer.close()
+
+    def test_opencode_unreadable_db_fails_loudly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "opencode.db"
+            bad.write_text("not a database")
+            with self.assertRaises(SystemExit) as ctx:
+                self.opencode.load_db(str(bad))
+            self.assertEqual(ctx.exception.code, 1)
 
 
 if __name__ == "__main__":

@@ -28,6 +28,8 @@ shutdown events, event-log contents or file mtimes:
 
 A session is done only with no unfinished tasks and a summary (`✓`, no `●`).
 `●2 ✓` is still open. A shutdown event or dead process says nothing about done.
+`UNKNOWN` (`●?`) means a task store could not be read: not done, say so.
+`DONE (no task list recorded)` means summarized and the client kept no task list.
 
 `○` means no note in the **searched folders** names the id; `status` prints those
 folders. A summary kept in a vault or folder outside them reads as `○`, so when `○`

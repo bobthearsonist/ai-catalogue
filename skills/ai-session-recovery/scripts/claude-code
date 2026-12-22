@@ -43,12 +43,28 @@ def ts(ms):
     return datetime.datetime.fromtimestamp(ms / 1000).strftime("%b %d %H:%M")
 
 
+def check_store():
+    """Exit loudly when the transcript store exists but cannot be listed; glob
+    would otherwise return nothing and look like "no sessions"."""
+    try:
+        for name in os.listdir(PROJECTS):
+            path = os.path.join(PROJECTS, name)
+            if os.path.isdir(path):
+                os.listdir(path)
+    except FileNotFoundError:
+        print(f"claude adapter: no session store at {PROJECTS}", file=sys.stderr)
+    except OSError as exc:
+        print(f"claude adapter: could not read {PROJECTS}: {exc}", file=sys.stderr)
+        sys.exit(1)
+
+
 def load_live():
     rows = []
     for f in glob.glob(f"{SESSIONS}/*.json"):
         try:
             rows.append(json.load(open(f)))
-        except Exception:
+        except Exception as exc:
+            print(f"claude adapter: skipped index file {f}: {exc}", file=sys.stderr)
             continue
     rows.sort(key=lambda d: d.get("updatedAt") or d.get("startedAt") or 0, reverse=True)
     return rows
@@ -234,8 +250,9 @@ def lineage(jf):
     try:
         with open(jf, "rb") as fh:
             data = fh.read()
-    except OSError:
-        return False, set(), set()
+    except OSError as exc:
+        print(f"claude adapter: could not read {jf}: {exc}", file=sys.stderr)
+        sys.exit(1)
     linked, continued = set(), set()
     for m in _LINEAGE_RE.finditer(data):
         start = data.rfind(b"\n", 0, m.start()) + 1
@@ -302,28 +319,100 @@ def task_statuses(sid):
     ~/.claude/tasks/<full id>/ (older layout), one <n>.json per task. Claude Code
     creates the directory when the session starts, so an existing directory with
     no tasks is a real {}. Returns None when neither directory exists, because
-    then the store cannot tell."""
+    then the store cannot tell. A task file that cannot be read raises."""
     known, counts = False, {}
     for d in (f"{TASKS}/session-{sid[:8]}", f"{TASKS}/{sid}"):
         if not os.path.isdir(d):
             continue
         known = True
-        for tf in glob.glob(f"{d}/*.json"):
-            try:
-                with open(tf) as fh:
-                    status = json.load(fh).get("status")
-            except (OSError, ValueError, AttributeError):
+        for name in sorted(os.listdir(d)):
+            if not name.endswith(".json") or name.startswith("."):
                 continue
-            counts[status] = counts.get(status, 0) + 1
+            with open(os.path.join(d, name)) as fh:
+                task = json.load(fh)
+            if not isinstance(task, dict):
+                raise ValueError(f"unexpected task file {d}/{name}")
+            counts[task.get("status")] = counts.get(task.get("status"), 0) + 1
     return counts if known else None
 
 
-def open_tasks(sid):
-    """Count pending/in-progress tasks; None when the store cannot tell."""
-    counts = task_statuses(sid)
-    if counts is None:
-        return None
+def _unfinished(counts):
     return counts.get("pending", 0) + counts.get("in_progress", 0)
+
+
+def chain_task_statuses(head, others):
+    """(source_id, counts) speaking for a collapsed chain.
+
+    The shown session's own list wins once it has tasks. Until then a fork may
+    still be carrying an earlier session's work, so the one with the most
+    unfinished tasks speaks. Count and evidence both come from this source."""
+    own = task_statuses(head)
+    if own:
+        return head, own
+    best = (head, own)
+    for sid in others:
+        counts = task_statuses(sid)
+        if counts and (not best[1] or _unfinished(counts) > _unfinished(best[1])):
+            best = (sid, counts)
+        elif counts is not None and best[1] is None:
+            best = (sid, counts)
+    return best
+
+
+def open_tasks(sid, others=()):
+    """Unfinished task count; None with no store, "?" when it cannot be read."""
+    try:
+        _, counts = chain_task_statuses(sid, others)
+    except (OSError, ValueError) as exc:
+        print(f"claude adapter: could not read tasks of {sid}: {exc}", file=sys.stderr)
+        return "?"
+    return None if counts is None else _unfinished(counts)
+
+
+def ancestors(sid, nodes):
+    """Sessions that `sid` was resumed or forked from, transitively.
+
+    Siblings are excluded: their turns are separate work."""
+    found, queue = set(), [sid]
+    while queue:
+        child = queue.pop()
+        node = nodes.get(child, {})
+        parents = {p for p, n in nodes.items() if child in n.get("continued", set())}
+        parents |= node.get("linked", set()) - node.get("continued", set())
+        for p in parents:
+            if p in nodes and p != sid and p not in found:
+                found.add(p)
+                queue.append(p)
+    return found
+
+
+def add_status_rows(recs, nodes, found):
+    """Rework report rows so every session id gets its own honest answer.
+
+    A shown row stands only for its ancestors and empty stubs. Fork branches and
+    the chains a report hides (recovery runs, empty sessions) get rows of their
+    own, labelled, so a lookup by id never says "not found" for a session that
+    is on disk."""
+    by_id = {r[2]: i for i, r in enumerate(recs)}
+    for rep, (_, members) in collapse_chains(nodes).items():
+        older = ancestors(rep, nodes)
+        stubs = {m for m in members if m != rep and not nodes[m]["has_messages"]}
+        covered = older | stubs
+        branches = [m for m in members if m != rep and m not in covered]
+        rows = [(m, ancestors(m, nodes), "(fork branch)") for m in branches]
+        if rep in by_id:
+            epoch, cwd, sid, desc, _, _ = recs[by_id[rep]]
+            n = open_tasks(rep, sorted(older))
+            recs[by_id[rep]] = (epoch, cwd, sid, desc, "" if n is None else str(n),
+                                ",".join(sorted(covered)))
+        else:
+            label = "(recovery run)" if nodes[rep]["has_messages"] else "(empty session)"
+            rows.append((rep, covered, label))
+        for sid, aliases, label in rows:
+            epoch, cwd, desc = found[sid]
+            n = open_tasks(sid, sorted(a for a in aliases if nodes[a]["has_messages"]))
+            recs.append((epoch, cwd or "?", sid, f"{label} {desc}".strip(),
+                         "" if n is None else str(n), ",".join(sorted(aliases))))
 
 
 # Claude Code sets superseded files aside as "<id>.orphaned-<ts>-<hash>.jsonl" when a
@@ -400,9 +489,8 @@ def emit_tsv():
                 desc = max(borrowed)[1]
         if stubs:
             desc = f"⑂ {desc}"
-        # Max, not sum: a fork may start from a copy of its parent's task list.
-        counts = [n for n in map(open_tasks, members) if n is not None]
-        tasks = str(max(counts)) if counts else ""
+        n = open_tasks(sid, [m for m in members if m != sid])
+        tasks = "" if n is None else str(n)
         aliases = ",".join(m for m in members if m != sid)
         recs.append((epoch, cwd or "?", sid, desc, tasks, aliases))
     for sid, d in index.items():  # index entries with no transcript on disk (rare)
@@ -413,6 +501,8 @@ def emit_tsv():
         n = open_tasks(sid)
         recs.append((epoch, d.get("cwd", ""), sid, d.get("name") or "",
                      "" if n is None else str(n), ""))
+    if "--include-hidden" in sys.argv:
+        add_status_rows(recs, nodes, found)
     recs.sort(reverse=True)
     for epoch, cwd, sid, desc, tasks, aliases in recs:
         print(f"{epoch}\tclaude\t{cwd}\t{sid}\t{desc}\t"
@@ -445,6 +535,7 @@ def print_orphans(live_ids):
 
 
 def main():
+    check_store()
     if "--tsv" in sys.argv:
         emit_tsv()
         return
