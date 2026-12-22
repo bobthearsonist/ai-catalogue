@@ -1,6 +1,6 @@
 #!/bin/bash
 # Claude Code Status Line - Full Dashboard
-# Shows: Model | Ctx% | Cost | 5h%/reset | 7d%/reset | Branch | Workspace | Account | Sid | Tokens
+# Shows: Model | Ctx% | Cost | 5h%/reset | 7d%/reset | Credits (past 100%) | Branch | Workspace | Account | Sid | Tokens
 
 input=$(cat)
 
@@ -57,6 +57,7 @@ GIT_BRANCH=$(git branch --show-current 2>/dev/null || echo "")
 
 # --- Colors -----------------------------------------------------------------
 ORANGE='\033[38;5;208m'
+RED='\033[31m'
 CYAN='\033[36m'
 GREEN='\033[32m'
 YELLOW='\033[33m'
@@ -120,6 +121,61 @@ fi
 # printf is a builtin and the redirect is shell-level, so this costs no fork.
 printf '%s %s %s %s\n' "${RL5:-0}" "${RL7:-0}" "${_r5:-0}" "$_now" > "$HOME/.claude/rate-limit-state" 2>/dev/null
 
+# --- Usage-credit spend (only once a plan limit is used up) -------------------
+# Past 100% of the 5h or 7d window, work bills to usage credits. The statusline
+# JSON has no field for that on claude.ai seats, so ask the CLI through its
+# `get_usage` control request: not a prompt, so it costs no tokens, and the CLI
+# does its own auth. It takes seconds, so it runs detached and renders only read
+# the cache. The figure is the calendar month's spend, as /usage shows it.
+#   usage-credits          used  limit(0=none)  currency  fetched_at_epoch
+#   usage-credits.attempt  epoch of the last fetch, successful or not
+CREDITS_FILE="$HOME/.claude/usage-credits"
+CREDITS_TTL=300
+
+fetch_credits() {
+    local out tmp="$CREDITS_FILE.$$"
+    # stdin, not an argument: Git Bash rewrites arguments that start with a slash.
+    out=$(printf '%s\n' '{"type":"control_request","request_id":"credits","request":{"subtype":"get_usage","skip_behaviors":true}}' |
+        claude -p --safe-mode --strict-mcp-config --no-session-persistence --max-budget-usd 0.01 \
+            --input-format stream-json --output-format stream-json --verbose |
+        jq -r --arg now "$_now" 'select(.type == "control_response")
+            | .response.response.rate_limits.extra_usage
+            | select(.used_credits != null)
+            | pow(10; .decimal_places // 2) as $unit
+            | "\(.used_credits / $unit) \((.monthly_limit // 0) / $unit) \(.currency // "USD") \($now)"' |
+        tr -d '\r')
+    [ -n "$out" ] && printf '%s\n' "$out" > "$tmp" && mv -f "$tmp" "$CREDITS_FILE"
+    rmdir "$CREDITS_FILE.lock"
+}
+
+CREDITS=""
+if [ "${RL5:-0}" -ge 100 ] || [ "${RL7:-0}" -ge 100 ]; then
+    _attempt=0; [ -f "$CREDITS_FILE.attempt" ] && read -r _attempt < "$CREDITS_FILE.attempt"
+    _age=$(( _now - ${_attempt:-0} ))
+    if [ "$_age" -ge "$CREDITS_TTL" ]; then
+        # A lock that outlived two intervals belongs to a fetch that was killed.
+        [ "$_age" -ge $(( CREDITS_TTL * 2 )) ] && [ -d "$CREDITS_FILE.lock" ] && rmdir "$CREDITS_FILE.lock" 2>/dev/null
+        if mkdir "$CREDITS_FILE.lock" 2>/dev/null; then
+            printf '%s\n' "$_now" > "$CREDITS_FILE.attempt"
+            # Every stream is redirected so Claude Code doesn't wait on the child.
+            fetch_credits </dev/null >/dev/null 2>&1 &
+        fi
+    fi
+    if [ -f "$CREDITS_FILE" ]; then
+        read -r _used _limit _cur _fetched < "$CREDITS_FILE"
+        _sym="$_cur "; [ "$_cur" = "USD" ] && _sym='$'
+        printf -v CREDITS "credits:%s%.2f" "$_sym" "$_used"
+        if [ "${_limit%.*}" -gt 0 ] 2>/dev/null; then
+            printf -v _limit_fmt "%.0f" "$_limit"
+            CREDITS+="/${_sym}${_limit_fmt} ($(( (${_used%.*} * 100 + ${_limit%.*} / 2) / ${_limit%.*} ))%)"
+        fi
+        _old=$(( (_now - _fetched) / 60 ))
+        [ "$_old" -ge 15 ] && CREDITS+=" ${_old}m old"
+    else
+        CREDITS="credits:…"
+    fi
+fi
+
 # --- Assemble the line ------------------------------------------------------
 STATUS=""
 STATUS+="${ORANGE}${MODEL}${RESET}"
@@ -130,6 +186,7 @@ STATUS+="${SEP}${YELLOW}5h:${RL5}%"
 STATUS+=" 7d:${RL7}%"
 [ -n "$RL7_LEFT" ] && STATUS+=" (${RL7_LEFT}→${RL7_WALL})"
 STATUS+="${RESET}"
+[ -n "$CREDITS" ]      && STATUS+="${SEP}${RED}${CREDITS}${RESET}"
 [ -n "$GIT_BRANCH" ]   && STATUS+="${SEP}${MAGENTA}${GIT_BRANCH}${RESET}"
 [ -n "$WS" ]           && STATUS+="${SEP}${BLUE}${WS}${RESET}"
 [ -n "$ACCOUNT" ]      && STATUS+="${SEP}${GRAY}${ACCOUNT}${RESET}"
