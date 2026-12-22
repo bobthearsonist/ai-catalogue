@@ -1,6 +1,6 @@
 ---
 name: security
-description: Security best practices for AI agents handling sensitive operations. Use when working with security, secrets, passwords, credentials, tokens, API keys, permissions, or access control. Capabilities include identifying/protecting sensitive info, applying least-privilege, reviewing command security, and preventing credential exposure. Dependencies include memory-mcp for secure context handling.
+description: Security best practices for AI agents handling sensitive operations. Use when working with security, secrets, passwords, credentials, tokens, API keys, permissions, or access control, and before writing or editing a Docker Compose file, .env or .env.example file, app config, connection string, or script that needs a credential. Capabilities include identifying/protecting sensitive info, applying least-privilege, reviewing command security, and preventing credential exposure. Dependencies include memory-mcp for secure context handling.
 ---
 
 # Security Knowledge Base
@@ -53,6 +53,16 @@ secrets/
 credentials/
 config.local.*
 ```
+
+## Writing Compose, Env and Config Files
+
+A credential's value never goes in a tracked file, not even as a fallback.
+
+- Reference it: `${VAR:?set VAR in .env}` in compose files. No `${VAR:-value}` default holding a real or custom value; upstream throwaway placeholders are the only exception.
+- Keep the value in a gitignored `.env` (mode 600) beside the compose file, in Docker secrets, or in a secret manager, and commit a `.env.example` with `change-me` placeholders.
+- Embedded credentials count: connection strings, `user:pass@` URLs, healthcheck commands, `--requirepass` arguments.
+- Before adding a credential to a repo, check that the repo ignores `.env` (`git check-ignore -q .env`).
+- A global gitleaks pre-commit hook blocks commits that contain secrets. Never bypass it with `--no-verify`; fix the file, or mark a false positive with `gitleaks:allow` or `.gitleaksignore`.
 
 ## Public Repository Safety
 
