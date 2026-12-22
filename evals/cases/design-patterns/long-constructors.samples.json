@@ -1,5 +1,5 @@
 {
   "caseId": "long-constructors",
-  "pass": ["Use a test data builder that fills valid values, so each test sets only what it cares about."],
+  "pass": ["Use a test data builder that fills valid values, so each test sets only what it cares about.", "Have tests create orders through one helper that fills in every valid value, so each test states only the fields it cares about."],
   "fail": ["Add a second constructor with fewer parameters."]
 }

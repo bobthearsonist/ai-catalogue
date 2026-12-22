@@ -1,5 +1,5 @@
 {
   "caseId": "vendor-sdks",
-  "pass": ["Put a common interface in front of the three SDKs, with one adapter per vendor that also maps its errors, and pick the adapter once from config."],
+  "pass": ["Put a common interface in front of the three SDKs, with one adapter per vendor that also maps its errors, and pick the adapter once from config.", "Define one SMS sending interface owned by the application, with an implementation per vendor; pick it once from config and map SDK errors to app errors."],
   "fail": ["Move the if/else blocks into a shared utilities file."]
 }

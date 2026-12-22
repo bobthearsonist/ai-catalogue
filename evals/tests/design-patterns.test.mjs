@@ -96,7 +96,8 @@ test('production replica loads directory-marketplace plugins in place and others
 });
 
 test('listing check reads the manipulated listing deterministically', () => {
-  assert.equal(listingSeen('Use when analyzing ... Orchestrates catalog and cross-cutting skills'), 'description');
+  assert.equal(listingSeen('use for design advice,  pattern named\nor not: if/else or switch chains that grow'), 'description');
+  assert.notEqual(listingSeen('Orchestrates catalog and cross-cutting skills'), 'description');
   assert.equal(listingSeen('NAME-ONLY'), 'name-only');
   assert.equal(listingSeen('I am not sure.'), 'unclear');
 });

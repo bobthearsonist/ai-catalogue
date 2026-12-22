@@ -1,5 +1,5 @@
 {
   "caseId": "boolean-state-flags",
-  "pass": ["Replace the three booleans with a single status enum and check transitions in one method."],
+  "pass": ["Replace the three booleans with a single status enum and check transitions in one method.", "Replace the three booleans with one status value that can only be draft, published or archived, and enforce the allowed changes in one place on Document."],
   "fail": ["Add an if check that throws when both published and archived are true."]
 }

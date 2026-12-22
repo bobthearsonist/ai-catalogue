@@ -1,9 +1,10 @@
 # Design-patterns recognition evaluation
 
 These scenarios check whether a client loads the `design-patterns` orchestrator for pattern and
-clean-code questions, and leaves it alone for unrelated requests. `pattern-audit` reuses the
-description's own wording, so it is the ceiling case: if the skill misses there, the description was
-not visible rather than not persuasive. `clean-code-review` uses wording the description lacks.
+clean-code questions, and leaves it alone for unrelated requests. `pattern-audit` is the
+explicit-request case: the user names design patterns directly, matching the description's "finding
+or rating design patterns". `clean-code-review` is a case the description now names; the held-out
+cases below are the evidence for unfamiliar wording.
 `string-reverse`, `git-rebase` and `in-place-cleanup` are negative controls; the last is a near miss.
 
 `vendor-sdks`, `fan-out-on-ship`, `long-constructors` and `boolean-state-flags` are held out. Do not
