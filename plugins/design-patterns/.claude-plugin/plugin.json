@@ -1,6 +1,6 @@
 {
   "name": "design-patterns",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Language-agnostic design pattern detection, suggestion, evaluation, anti-pattern diagnosis, complexity scoring, and software design principles.",
   "author": {
     "name": "bobthearsonist",
