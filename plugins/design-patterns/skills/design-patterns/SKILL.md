@@ -3,9 +3,9 @@ name: design-patterns
 description: >-
   Use for design advice, pattern named or not: if/else or switch chains growing
   per new type; copy-pasted variants; sprawling constructors or awkward object
-  setup, tests included; over-engineered factories or wrappers; judging
-  abstractions or encapsulation; structuring or refactoring so changes stay
-  local; antipatterns; clean code, maintainability or readability reviews;
+  setup; over-engineered factories or wrappers; judging if an abstraction or
+  encapsulation is good; structuring or refactoring so changes stay local;
+  antipatterns; clean code, maintainability or readability reviews;
   finding or rating patterns. Recommends simpler structure. Read-only: never
   edits code; in-place cleanup belongs to clean-code.
 allowed-tools: Read, Grep, Glob
