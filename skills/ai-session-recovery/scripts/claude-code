@@ -420,6 +420,15 @@ def add_status_rows(recs, nodes, found, include_hidden):
                          "" if n is None else str(n), ",".join(sorted(aliases))))
 
 
+def without_running_session(recs):
+    """Drop the session this report runs in: it is open now, so there is nothing
+    to resume. Its forks keep their rows, because their work is separate.
+
+    Claude Code exports the running session's id to child processes."""
+    own = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    return [r for r in recs if r[2] != own]
+
+
 # Claude Code sets superseded files aside as "<id>.orphaned-<ts>-<hash>.jsonl" when a
 # resume reuses the id. Only an exact "<uuid>.jsonl" name is a resumable session.
 _SESSION_FILE_RE = re.compile(
@@ -506,7 +515,10 @@ def emit_tsv():
         n = open_tasks(sid)
         recs.append((epoch, d.get("cwd", ""), sid, d.get("name") or "",
                      "" if n is None else str(n), ""))
-    add_status_rows(recs, nodes, found, "--include-hidden" in sys.argv)
+    include_hidden = "--include-hidden" in sys.argv
+    add_status_rows(recs, nodes, found, include_hidden)
+    if not include_hidden:
+        recs = without_running_session(recs)
     recs.sort(reverse=True)
     for epoch, cwd, sid, desc, tasks, aliases in recs:
         print(f"{epoch}\tclaude\t{cwd}\t{sid}\t{desc}\t"
