@@ -42,3 +42,13 @@ skills can also be named directly, for example `code-anti-patterns`,
 
 The plugin is read-only: it reports findings and recommendations for explicit
 approval before code changes are made.
+
+## Guidance while writing code
+
+Skills load only when a request looks like their description, which ordinary
+coding requests do not. The plugin's hook covers that gap: the first time an
+agent reads, writes or edits a source file, it adds
+[`hooks/design-guidance.md`](hooks/design-guidance.md) to that agent's context.
+This happens once per session and once per subagent, and again after compaction
+or `/clear`. Edit that file to change the guidance. The hook needs `node` on
+`PATH`; without it, the skills still work.

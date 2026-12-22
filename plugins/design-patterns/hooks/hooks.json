@@ -1,0 +1,21 @@
+{
+  "description": "Puts short design guidance in context when an agent first touches a source file.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Read|Write|Edit",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/design-guidance.mjs\"", "timeout": 10 }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact|clear",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/design-guidance.mjs\"", "timeout": 10 }
+        ]
+      }
+    ]
+  }
+}
