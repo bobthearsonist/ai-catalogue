@@ -322,10 +322,13 @@ def task_statuses(sid):
     then the store cannot tell. A task file that cannot be read raises."""
     known, counts = False, {}
     for d in (f"{TASKS}/session-{sid[:8]}", f"{TASKS}/{sid}"):
-        if not os.path.isdir(d):
+        # Only a missing directory means "no store"; a permission error raises.
+        try:
+            names = os.listdir(d)
+        except (FileNotFoundError, NotADirectoryError):
             continue
         known = True
-        for name in sorted(os.listdir(d)):
+        for name in sorted(names):
             if not name.endswith(".json") or name.startswith("."):
                 continue
             with open(os.path.join(d, name)) as fh:
@@ -386,15 +389,17 @@ def ancestors(sid, nodes):
     return found
 
 
-def add_status_rows(recs, nodes, found):
+def add_status_rows(recs, nodes, found, include_hidden):
     """Rework report rows so every session id gets its own honest answer.
 
-    A shown row stands only for its ancestors and empty stubs. Fork branches and
-    the chains a report hides (recovery runs, empty sessions) get rows of their
-    own, labelled, so a lookup by id never says "not found" for a session that
-    is on disk."""
+    A shown row stands only for its ancestors and empty stubs; fork branches get
+    rows of their own, so their unfinished work stays visible. `include_hidden`
+    also adds the chains a report hides (recovery runs, empty sessions), so a
+    lookup by id never says "not found" for a session that is on disk."""
     by_id = {r[2]: i for i, r in enumerate(recs)}
     for rep, (_, members) in collapse_chains(nodes).items():
+        if rep not in by_id and not include_hidden:
+            continue
         older = ancestors(rep, nodes)
         stubs = {m for m in members if m != rep and not nodes[m]["has_messages"]}
         covered = older | stubs
@@ -402,7 +407,7 @@ def add_status_rows(recs, nodes, found):
         rows = [(m, ancestors(m, nodes), "(fork branch)") for m in branches]
         if rep in by_id:
             epoch, cwd, sid, desc, _, _ = recs[by_id[rep]]
-            n = open_tasks(rep, sorted(older))
+            n = open_tasks(rep, sorted(covered))
             recs[by_id[rep]] = (epoch, cwd, sid, desc, "" if n is None else str(n),
                                 ",".join(sorted(covered)))
         else:
@@ -410,7 +415,7 @@ def add_status_rows(recs, nodes, found):
             rows.append((rep, covered, label))
         for sid, aliases, label in rows:
             epoch, cwd, desc = found[sid]
-            n = open_tasks(sid, sorted(a for a in aliases if nodes[a]["has_messages"]))
+            n = open_tasks(sid, sorted(aliases))
             recs.append((epoch, cwd or "?", sid, f"{label} {desc}".strip(),
                          "" if n is None else str(n), ",".join(sorted(aliases))))
 
@@ -501,8 +506,7 @@ def emit_tsv():
         n = open_tasks(sid)
         recs.append((epoch, d.get("cwd", ""), sid, d.get("name") or "",
                      "" if n is None else str(n), ""))
-    if "--include-hidden" in sys.argv:
-        add_status_rows(recs, nodes, found)
+    add_status_rows(recs, nodes, found, "--include-hidden" in sys.argv)
     recs.sort(reverse=True)
     for epoch, cwd, sid, desc, tasks, aliases in recs:
         print(f"{epoch}\tclaude\t{cwd}\t{sid}\t{desc}\t"

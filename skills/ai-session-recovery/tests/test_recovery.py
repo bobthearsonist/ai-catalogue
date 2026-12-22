@@ -370,6 +370,7 @@ class RecoveryTests(unittest.TestCase):
         self.status.task_evidence = lambda r: (r["id"], {"pending": 2})
         item = self.status.describe(rec, self.renderer, {"i": ["/n.md"]}, [])
         self.assertEqual((item["verdict"], item["marker"]), ("OPEN", "●2 ✓"))
+        self.status.task_evidence = lambda r: (r["id"], {"completed": 2})
         done = self.status.describe(dict(rec, open_tasks=0), self.renderer,
                                     {"i": ["/n.md"]}, [])
         self.assertEqual((done["verdict"], done["marker"]), ("DONE", "✓"))
@@ -447,7 +448,7 @@ class RecoveryTests(unittest.TestCase):
         recs = [(3, "/w", "b", "B", "", "a,c")]
         self.addCleanup(setattr, self.claude, "TASKS", self.claude.TASKS)
         self.claude.TASKS = "/nonexistent"
-        self.claude.add_status_rows(recs, nodes, found)
+        self.claude.add_status_rows(recs, nodes, found, True)
         rows = {r[2]: (r[3], r[5]) for r in recs}
         self.assertEqual(rows["b"], ("B", "a"))
         self.assertEqual(rows["c"], ("(fork branch) C", "a"))
@@ -486,6 +487,43 @@ class RecoveryTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as ctx:
                 self.opencode.load_db(str(bad))
             self.assertEqual(ctx.exception.code, 1)
+
+
+    def test_report_shows_fork_branch_work_without_hidden_chains(self):
+        def node(epoch, linked=(), continued=(), recovery=False):
+            return {"epoch": epoch, "has_messages": True, "linked": set(linked),
+                    "continued": set(continued), "recovery": recovery}
+        nodes = {"a": node(1, {"b", "c"}, {"b", "c"}), "b": node(3, {"a"}),
+                 "c": node(2, {"a"}), "r": node(4, recovery=True)}
+        found = {k: (n["epoch"], "/w", k.upper()) for k, n in nodes.items()}
+        recs = [(3, "/w", "b", "B", "", "a,c")]
+        with tempfile.TemporaryDirectory() as tmp:
+            self.addCleanup(setattr, self.claude, "TASKS", self.claude.TASKS)
+            self.claude.TASKS = tmp
+            for sid, status in (("b", "completed"), ("c", "pending")):
+                (Path(tmp) / sid).mkdir()
+                (Path(tmp) / sid / "1.json").write_text(json.dumps({"status": status}))
+            self.claude.add_status_rows(recs, nodes, found, False)
+        self.assertEqual({r[2]: r[4] for r in recs}, {"b": "0", "c": "1"})
+
+    def test_status_verdict_follows_the_evidence_it_prints(self):
+        rec = {"id": "i", "client": "claude", "cwd": "/w", "desc": "d", "aliases": [],
+               "resume": "r", "open_tasks": None}
+        self.addCleanup(setattr, self.status, "task_evidence", self.status.task_evidence)
+        self.status.task_evidence = lambda r: ("stub", {"pending": 2})
+        item = self.status.describe(rec, self.renderer, {"i": ["/n.md"]}, [])
+        self.assertEqual((item["verdict"], item["open_tasks"]), ("OPEN", 2))
+
+    def test_unlistable_task_directory_is_unreadable(self):
+        sid = "abcdef12-0000-0000-0000-000000000000"
+        with tempfile.TemporaryDirectory() as tmp:
+            self.addCleanup(setattr, self.claude, "TASKS", self.claude.TASKS)
+            self.claude.TASKS = tmp
+            os.chmod(tmp, 0)
+            try:
+                self.assertEqual(self.claude.open_tasks(sid), "?")
+            finally:
+                os.chmod(tmp, 0o700)
 
 
 if __name__ == "__main__":
