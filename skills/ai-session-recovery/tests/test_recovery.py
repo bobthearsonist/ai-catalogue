@@ -5,6 +5,7 @@ import json
 import os
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -453,6 +454,16 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(rows["b"], ("B", "a"))
         self.assertEqual(rows["c"], ("(fork branch) C", "a"))
         self.assertEqual(rows["r"][0], "(recovery run) R")
+
+    def test_report_leaves_out_only_the_running_session(self):
+        recs = [(2, "/w", "own", "Own", "1", "old"),
+                (1, "/w", "fork", "(fork branch) Fork", "1", "old")]
+        with unittest.mock.patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": "own"}):
+            self.assertEqual([r[2] for r in self.claude.without_running_session(recs)],
+                             ["fork"])
+        with unittest.mock.patch.dict(os.environ):
+            os.environ.pop("CLAUDE_CODE_SESSION_ID", None)
+            self.assertEqual(self.claude.without_running_session(recs), recs)
 
     def test_copilot_reads_pending_wal_when_ro_open_fails(self):
         import sqlite3, shutil
