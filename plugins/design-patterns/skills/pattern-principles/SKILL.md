@@ -32,7 +32,6 @@ Three laws that prevent design patterns from becoming design problems. Patterns 
 
 - Discussing patterns academically (teaching, comparing trade-offs)
 - Code already has the pattern and you're extending it
-- Greenfield code where you're choosing initial architecture
 
 ## Pre-Pattern Gate
 
