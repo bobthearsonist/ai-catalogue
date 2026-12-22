@@ -1,0 +1,5 @@
+{
+  "caseId": "long-constructors",
+  "pass": ["Use a test data builder that fills valid values, so each test sets only what it cares about."],
+  "fail": ["Add a second constructor with fewer parameters."]
+}

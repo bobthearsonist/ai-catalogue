@@ -4,7 +4,14 @@ These scenarios check whether a client loads the `design-patterns` orchestrator 
 clean-code questions, and leaves it alone for unrelated requests. `pattern-audit` reuses the
 description's own wording, so it is the ceiling case: if the skill misses there, the description was
 not visible rather than not persuasive. `clean-code-review` uses wording the description lacks.
-`string-reverse` and `git-rebase` are negative controls.
+`string-reverse`, `git-rebase` and `in-place-cleanup` are negative controls; the last is a near miss.
+
+`vendor-sdks`, `fan-out-on-ship`, `long-constructors` and `boolean-state-flags` are held out. Do not
+use them when writing or tuning the description: they measure whether a rewrite recognizes design
+questions it was not fitted to.
+
+The regular expressions are a floor that an answer without the skill can also meet. The AI-judge
+tables assess answer quality against each scenario's code and situation, not the skill's output format.
 
 The same `cases.feature` drives two harnesses. They answer different questions.
 
