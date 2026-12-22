@@ -24,20 +24,20 @@ tags: [design-patterns, refactoring, architecture, language-agnostic]
 
 ### Quick Advice (default)
 
-**Trigger**: User asks for advice about code they pasted or described
+**Trigger**: Any request that does not explicitly ask for a report, scan, audit or score, including advice about code the user pasted, described or pointed to
 **Output**: Direct answer at the requested length and format; no JSON or Markdown report
 
-- Recommend a concrete structure or simplification for the code shown.
+- Recommend a concrete structure or simplification for the code in question.
 - Prefer a language-native idiom when one fits.
 - Before proposing an abstraction, say briefly what to verify (e.g. how many variants exist, how often they change). Add no layer without demonstrated pain.
-- Read or search the repository only when the user asks about their codebase, and only as far as the answer needs.
+- Read or search the repository only when the user points to code there or asks about their codebase, and only as far as the answer needs.
 - Load a sibling skill only when it adds something specific to the answer.
 
-Skip the Methodology phases and Output Formats below; they serve Modes 1-3, used for explicit analyses, audits and reports.
+Skip the Methodology phases and Output Formats below; they serve Modes 1-3, used only when the user explicitly asks for a report, scan, audit or score.
 
 ### Mode 1: Detection
 
-**Trigger**: User requests pattern detection or analysis
+**Trigger**: User explicitly requests a pattern detection scan or report over files or a codebase
 **Output**: JSON report of patterns found with confidence scores and stack context
 
 ```
@@ -50,7 +50,7 @@ Skip the Methodology phases and Output Formats below; they serve Modes 1-3, used
 
 ### Mode 2: Suggestion
 
-**Trigger**: User requests a suggestion report or a refactoring analysis of files or a codebase
+**Trigger**: User explicitly requests a refactoring report or audit of files or a codebase
 **Output**: Markdown report with prioritized suggestions and language-adapted examples
 
 ```
@@ -63,7 +63,7 @@ Skip the Methodology phases and Output Formats below; they serve Modes 1-3, used
 
 ### Mode 3: Evaluation
 
-**Trigger**: User requests a scored or audit-style pattern quality assessment
+**Trigger**: User explicitly requests a scored or audit-style pattern quality assessment
 **Output**: JSON report with scores per evaluation criterion and recommendations
 
 ```
