@@ -176,24 +176,34 @@ Each session lives in its own **subfolder** inside the active context's `ai_sess
 - **Summary file**: `{ai_session_folder}/{YYYY-MM-DD} {topic}/{YYYY-MM-DD} {topic}.md`
 - **Visual sidecar** (written by `visual-notes`, rendered by the fence): `{ai_session_folder}/{YYYY-MM-DD} {topic}/{YYYY-MM-DD} {topic}-overview.json`
 - **Daily note path** (for an existing daily visual): `{daily_folder}/{YYYYMMDD}.md`
-- **`{topic}`**: the brief description after `## AI Session Summary - ` in the summary header, lowercased, with `/` and `\` replaced by `-` and surrounding whitespace stripped. Collision → append ` (2)`, ` (3)`, etc. to the subfolder name (and propagate to the summary filename so they stay matched).
+- **`{topic}`**: the session's brief description (it becomes the `# <topic>` H1 title), lowercased, with `/` and `\` replaced by `-` and surrounding whitespace stripped. Collision → append ` (2)`, ` (3)`, etc. to the subfolder name (and propagate to the summary filename so they stay matched).
 
 ### Frontmatter + skeleton come from the vault template
 
-Don't hand-write the YAML frontmatter — `AISessionSummaryTemplate` is a **Templater** template (`<% tp.* %>` timestamps + date tags). Unlike the general obsidian-cli guidance, `obsidian vault="$VAULT" create … template=` does NOT work for it here: that flag routes through the core *Templates* plugin, which has no folder configured here and cannot expand Templater `<% %>`. So, despite the official preference for `create` over `eval`, drive Templater's API via `obsidian eval`, which creates the subfolder and writes `{slug}.md` inside it with `<% %>` expanded:
+Don't hand-write the YAML frontmatter — `AISessionSummaryTemplate.md` is a **Templater** template (`<% tp.* %>` timestamps + date tags), **provided by the visual-notes plugin**, which writes it into your Templater folder on load and overwrites it to stay current. Never hand-edit the vault copy; edit the source at `visual-notes/shared/AISessionSummaryTemplate.md`. `obsidian create … template=` does NOT work for it (that routes through the core *Templates* plugin, which can't expand Templater `<% %>`). Drive Templater's API via `obsidian eval`, resolving the templates folder from Templater's `templates_folder` setting rather than hardcoding it:
 
 ```bash
-obsidian vault="$VAULT" eval code="(async()=>{const t=app.plugins.plugins['templater-obsidian'].templater;const tpl=app.vault.getAbstractFileByPath('Templates/AISessionSummaryTemplate.md');try{await app.vault.createFolder('$SESSIONS/$slug')}catch(e){}const f=await t.create_new_note_from_template(tpl,'$SESSIONS/$slug','$slug',false);return f?f.path:'create failed';})()"
+obsidian vault="$VAULT" eval code="(async()=>{const tp=app.plugins.plugins['templater-obsidian'];const folder=(tp?.settings?.templates_folder||'Templates').replace(/\/+$/,'');const tpl=app.vault.getAbstractFileByPath(folder+'/AISessionSummaryTemplate.md');if(!tpl)return 'template missing: install/enable the visual-notes plugin';try{await app.vault.createFolder('$SESSIONS/$slug')}catch(e){}const f=await tp.templater.create_new_note_from_template(tpl,'$SESSIONS/$slug','$slug',false);return f?f.path:'create failed';})()"
 ```
 
-`Templates/…` is the Templater templates folder (`templates_folder` in `.obsidian/plugins/templater-obsidian/data.json`). The template hardcodes `context: personal` — if the chosen context differs, patch that line after create. The visual-notes codeblock is the inline mount — the `visual-notes` skill writes the sibling `{YYYY-MM-DD} {topic}-overview.json` (the only name the fence renders) and the plugin renders the graph in place.
+Each created note carries a `_template: visual-notes@<version>` frontmatter stamp recording the template version that produced it (the plugin bakes its own version in at deploy time — never hand-maintain it). The template defaults `context: personal` — if the chosen context differs, patch that line after create. The visual-notes codeblock is the inline mount — the `visual-notes` skill writes the sibling `{YYYY-MM-DD} {topic}-overview.json` (the only name the fence renders) and the plugin renders the graph in place.
 
 ### Summary format (required)
 
+The template (plugin-provided) lays down the frontmatter, the H1 title, the metadata lines, the `> [!summary]` callout, and the `## Session Visual` fence. Fill the summary prose and the sections; **don't restructure** — one session, one file.
+
 ````markdown
-## AI Session Summary - Brief topic description #ai-tooling #note-taking #build-tools #bug-123456
+# Brief topic description #ai-tooling #note-taking #build-tools #bug-123456
 **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 5
 **Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
+
+> [!summary] Session Summary
+> One-line prose summary of what the session accomplished.
+
+## Session Visual
+
+```visual-notes
+```
 
 ### Tools Used
 - Azure DevOps MCP - list_pull_request_threads - listed PR threads for review
@@ -233,7 +243,7 @@ If a sample section is marked optional, omit it entirely when empty.
 
 ### Session metadata lines
 
-Every summary includes a metrics line and an execution metadata line directly below the heading. Only include values that are exact — never estimate.
+Every summary includes a metrics line and an execution metadata line directly below the H1 title (above the `> [!summary]` callout). Only include values that are exact — never estimate.
 
 ```
 **Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 5
@@ -279,7 +289,7 @@ Use this source priority for harness/model values:
 - `Session Visual` — already present as the ` ```visual-notes ` codeblock fence the template inserts; the plugin renders the sibling `{YYYY-MM-DD} {topic}-overview.json` inline.
 
 **General rules:**
-- Put broad session tags on the summary heading line.
+- Put broad session tags on the H1 title line.
 - Put narrower tags on the specific outcome or next-step line they apply to.
 - Every outcome and next-step item must include at least one relevant tag on the same line.
 - Outcome-specific commands go inline under that outcome. General-purpose reference commands go in Notes.
@@ -332,7 +342,7 @@ Before selecting tags, always list the vault's existing tags (see *Count tags fr
   - effort/project umbrella tag (e.g., `#laptop-setup`, `#server-migration`) — multi-session initiatives. Track them as a distinct bucket so multi-day work can be rolled up via `TASK FROM #tag` across daily notes. Same placement rule applies: heading + every applicable task line.
 
 **Examples:**
-- Heading: `## AI Session Summary - Obsidian skill formatting #ai-tooling #note-taking #build-tools`
+- H1 title: `# Obsidian skill formatting #ai-tooling #note-taking #build-tools`
 - Outcome: `- [x] Replaced fragile append with multiline-safe patterns #ai-tooling #note-taking #build-tools #environment-setup ✅ 2026-04-08`
 - Next step: `- [ ] Verify Dataview task queries return tagged outcomes cleanly #ai-tooling #note-taking #build-tools #process-improvement`
 
@@ -348,14 +358,14 @@ Before selecting tags, always list the vault's existing tags (see *Count tags fr
 4. **Initialize the session visual** — invoke the `visual-notes` skill for the session note. It authors + pins the sibling `{slug}-overview.json` that the note's ` ```visual-notes ` fence renders inline (choose the agent or plugin engine per that skill — no default). See `visual-notes` for the mechanism.
 5. **Discover tags** — list the vault's existing tags (see *Count tags from the metadata cache* above) and review them before selecting.
 6. **Derive tags** — analyze session topics, MCP tools used, outcomes, and any ticket/issue references. Select the minimum set of tags that make each item findable via Dataview queries.
-7. **Build** the summary using the required format above. Include Tools Used, Outcomes (as `[x]` tasks), and any applicable optional sections. The first line is `## AI Session Summary - <topic> ...` — `<topic>` becomes the session filename slug.
+7. **Build** the summary using the required format above. Include Tools Used, Outcomes (as `[x]` tasks), and any applicable optional sections. The H1 title is `# <topic> ...` (topic-only, tags appended) — `<topic>` becomes the session filename slug.
 8. **Finalize the session visual** — re-invoke `visual-notes` with the built outcomes/tools/connections; it updates `{slug}-overview.json` with final state (completed/active/blocked).
 9. **Create** the session file from the template, then fill in the body. The template provides frontmatter, the visual-notes codeblock, and the section skeleton — don't hand-write those.
    ```bash
    topic="brief lowercase slug derived from the heading"   # e.g. "fixed nuget restore"
    date="$(date +%Y-%m-%d)"
    slug="$date $topic"
-   obsidian vault="$VAULT" eval code="(async()=>{const t=app.plugins.plugins['templater-obsidian'].templater;const tpl=app.vault.getAbstractFileByPath('Templates/AISessionSummaryTemplate.md');try{await app.vault.createFolder('$SESSIONS/$slug')}catch(e){}const f=await t.create_new_note_from_template(tpl,'$SESSIONS/$slug','$slug',false);return f?f.path:'create failed';})()"
+   obsidian vault="$VAULT" eval code="(async()=>{const tp=app.plugins.plugins['templater-obsidian'];const folder=(tp?.settings?.templates_folder||'Templates').replace(/\/+$/,'');const tpl=app.vault.getAbstractFileByPath(folder+'/AISessionSummaryTemplate.md');if(!tpl)return 'template missing: install/enable the visual-notes plugin';try{await app.vault.createFolder('$SESSIONS/$slug')}catch(e){}const f=await tp.templater.create_new_note_from_template(tpl,'$SESSIONS/$slug','$slug',false);return f?f.path:'create failed';})()"
    ```
    Then use `obsidian append` (to add to the end) or `obsidian eval` + `app.vault.modify` (to patch existing lines — there is no `obsidian replace`) to do the following. Load a long body from a temp file (see *Load long note bodies from a temp file* above).
    - Fix the `context:` field if it's not `personal` (template hardcodes that).
