@@ -119,6 +119,8 @@ def adapter_args(args):
         forwarded.append("--all")
     if args.subagents:
         forwarded.append("--subagents")
+    if getattr(args, "include_hidden", False):
+        forwarded.append("--include-hidden")
     return forwarded
 
 
@@ -149,6 +151,8 @@ def collect(args, failures=None):
             print(f"warning: {name} failed: {detail}", file=sys.stderr)
             failures.append((name, detail))
             continue
+        if proc.stderr.strip():  # partial problems of an adapter that succeeded
+            print(proc.stderr.rstrip(), file=sys.stderr)
         for line in proc.stdout.splitlines():
             parts = line.split("\t")
             if not 6 <= len(parts) <= 8:
@@ -168,6 +172,7 @@ def collect(args, failures=None):
                     "desc": desc,
                     "resume": resume,
                     "open_tasks": int(tasks) if tasks.isdigit() else None,
+                    "tasks_unreadable": tasks == "?",
                     "aliases": [a for a in aliases.split(",") if a],
                 }
             )
@@ -330,7 +335,11 @@ def summary_state(record, index):
 
 
 def is_open(record):
-    return bool(record.get("open_tasks")) or record.get("summary") == "none"
+    return (
+        bool(record.get("open_tasks"))
+        or bool(record.get("tasks_unreadable"))
+        or record.get("summary") == "none"
+    )
 
 
 def filter_records(recs, args, now=None):
@@ -393,6 +402,8 @@ def open_marker(record):
     parts = []
     if record.get("open_tasks"):
         parts.append(f"●{record['open_tasks']}")
+    elif record.get("tasks_unreadable"):
+        parts.append("●?")
     mark = {"none": "○", "ok": "✓"}.get(record.get("summary"))
     if mark:
         parts.append(mark)
@@ -575,7 +586,7 @@ def main(argv=None):
         print(f"error: {exc}", file=sys.stderr)
         return 2
     banner = failure_banner(failures) if failures else None
-    if banner and not (args.md or args.html):
+    if banner and not (recs and (args.md or args.html)):
         print(banner)
     if not recs:
         print("No sessions matched the selected filters.")

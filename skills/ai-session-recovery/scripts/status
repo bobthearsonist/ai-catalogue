@@ -10,7 +10,11 @@ resume command. Status comes from session ids only: never processes, PIDs,
 shutdown events or file mtimes. An id may be abbreviated to a unique prefix of
 at least 8 characters.
 
-Exit codes: 0 every id was found; 1 an id was not found or an adapter failed;
+Verdict UNKNOWN means a task store exists but could not be read. A DONE with no
+task list recorded says so.
+
+Exit codes: 0 every id was answered; 1 an id was not found, its tasks could not
+be read, or an adapter failed;
 2 machine config for summaries is missing or invalid.
 """
 import argparse
@@ -38,41 +42,60 @@ def load_module(name):
 
 
 def find_records(recs, wanted):
-    """Records whose id or collapsed-fork alias equals `wanted` or, for a
-    prefix of MIN_PREFIX+ characters, starts with it."""
+    """The record for `wanted`: its own row first, else the row that stands for it
+    as an earlier session, else (8+ characters) rows matching it as a prefix."""
     w = wanted.lower()
     keys = lambda r: [k.lower() for k in [r["id"], *r["aliases"]]]
-    exact = [r for r in recs if w in keys(r)]
+    own = [r for r in recs if r["id"].lower() == w]
+    exact = own or [r for r in recs if w in keys(r)]
     if exact or len(w) < MIN_PREFIX:
         return exact
-    return [r for r in recs if any(k.startswith(w) for k in keys(r))]
+    own = [r for r in recs if r["id"].lower().startswith(w)]
+    return own or [r for r in recs if any(k.startswith(w) for k in keys(r))]
 
 
-def task_counts(rec):
-    """{status: count} from the record's client store; None when it can't tell."""
+def task_evidence(rec):
+    """(source_id, {status: count} or None) from the record's client store.
+
+    Raises when the store cannot be read."""
     name = CLIENT_MODULE.get(rec["client"])
     if not name:
-        return None
-    try:
-        return load_module(name).task_statuses(rec["id"])
-    except Exception as exc:  # an unreadable store must not hide the verdict
-        print(f"warning: could not read {rec['client']} tasks: {exc}", file=sys.stderr)
-        return None
+        return rec["id"], None
+    module = load_module(name)
+    if name == "claude-code":
+        return module.chain_task_statuses(rec["id"], sorted(rec["aliases"]))
+    return rec["id"], module.task_statuses(rec["id"])
 
 
-def describe(rec, allmod, matches, searched):
+def describe(rec, allmod, matches, searched, requested=None):
     notes = []
     for key in [rec["id"], *rec["aliases"]]:
         for path in matches.get(allmod.session_key(key), []):
             if path not in notes:
                 notes.append(path)
     rec = dict(rec, summary="ok" if notes else "none")
+    source, counts, error = rec["id"], None, None
+    try:
+        source, counts = task_evidence(rec)
+    except Exception as exc:  # any read failure means "unknown", never "done"
+        error = f"{type(exc).__name__}: {exc}"
+    if error or rec.get("tasks_unreadable"):
+        rec["tasks_unreadable"], rec["open_tasks"] = True, None
+        error = error or "the adapter could not read the task store"
+        verdict = "UNKNOWN"
+    elif allmod.is_open(rec):
+        verdict = "OPEN"
+    elif counts is None:
+        verdict = "DONE (no task list recorded)"
+    else:
+        verdict = "DONE"
     return {
-        "id": rec["id"], "client": rec["client"], "cwd": rec["cwd"],
-        "description": rec["desc"],
-        "verdict": "OPEN" if allmod.is_open(rec) else "DONE",
+        "id": rec["id"], "requested": requested or rec["id"],
+        "client": rec["client"], "cwd": rec["cwd"],
+        "description": rec["desc"], "verdict": verdict,
         "marker": allmod.open_marker(rec),
-        "open_tasks": rec["open_tasks"], "task_counts": task_counts(rec),
+        "open_tasks": rec["open_tasks"], "task_counts": counts,
+        "task_source": source, "task_error": error,
         "summaries": notes, "aliases": rec["aliases"],
         "searched": [{"profile": n, "folder": f, "exists": e} for n, f, e in searched],
         "resume": rec["resume"],
@@ -81,16 +104,22 @@ def describe(rec, allmod, matches, searched):
 
 def render(item):
     counts = item["task_counts"]
-    if counts is None:
+    if item["task_error"]:
+        tasks = f"COULD NOT BE READ ({item['task_error']})"
+    elif counts is None:
         tasks = "unknown (the client's task store has no entry for this id)"
     elif not counts:
         tasks = "0 (the task store has an entry with no tasks)"
     else:
         tasks = ", ".join(f"{n} {s}" for s, n in sorted(counts.items(), key=str))
         tasks += f"  → {item['open_tasks']} unfinished"
+        if item["task_source"] != item["id"]:
+            tasks += f" (list of earlier session {item['task_source']})"
     lines = [
         f"{item['id']}  {item['client']}  {item['marker'] or '?'}  {item['verdict']}",
         f"  title:    {item['description'] or '—'}",
+        *([] if item["id"].lower().startswith(item["requested"].lower())
+          else [f"  asked:    {item['requested']}, which continued as {item['id']}"]),
         f"  tasks:    {tasks}",
     ]
     if item["summaries"]:
@@ -129,7 +158,10 @@ def main(argv=None):
         return 2
 
     failures = []
-    recs = allmod.collect(argparse.Namespace(all_sessions=True, subagents=True), failures)
+    recs = allmod.collect(
+        argparse.Namespace(all_sessions=True, subagents=True, include_hidden=True),
+        failures,
+    )
 
     out, rc = [], 1 if failures else 0
     for wanted in args.ids:
@@ -144,7 +176,10 @@ def main(argv=None):
                         "adapters_failed": [n for n, _ in failures]})
             rc = 1
         else:
-            out.append(describe(found[0], allmod, matches, searched))
+            item = describe(found[0], allmod, matches, searched, requested=wanted)
+            if item["verdict"] == "UNKNOWN":
+                rc = 1
+            out.append(item)
 
     if args.json:
         print(json.dumps(out, indent=2, ensure_ascii=False))
