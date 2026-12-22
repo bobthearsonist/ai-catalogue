@@ -1,10 +1,13 @@
 ---
 name: design-patterns
 description: >-
-  Use when analyzing codebase for design patterns, recommending pattern-based
-  refactoring, evaluating pattern implementation quality, or detecting code
-  smells that suggest pattern application. Orchestrates catalog and cross-cutting
-  skills — works with any programming language.
+  Use for design advice, pattern named or not: if/else or switch chains that
+  grow with each new type; copy-pasted variants; factories or wrappers that feel
+  over-engineered; judging if an abstraction or encapsulation is good; how to
+  structure or refactor code so changes stay local; antipattern questions; clean
+  code, maintainability or readability reviews; finding or rating design
+  patterns. Recommends structure or simplification. Read-only: never edits code;
+  in-place cleanup belongs to clean-code.
 allowed-tools: Read, Grep, Glob
 effort: high
 tags: [design-patterns, refactoring, architecture, language-agnostic]
