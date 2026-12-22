@@ -121,59 +121,70 @@ fi
 # printf is a builtin and the redirect is shell-level, so this costs no fork.
 printf '%s %s %s %s\n' "${RL5:-0}" "${RL7:-0}" "${_r5:-0}" "$_now" > "$HOME/.claude/rate-limit-state" 2>/dev/null
 
-# --- Usage-credit spend (only once a plan limit is used up) -------------------
+# --- Usage-credit spend (only while a plan limit is used up) ------------------
 # Past 100% of the 5h or 7d window, work bills to usage credits. The statusline
 # JSON has no field for that on claude.ai seats, so ask the CLI through its
 # `get_usage` control request: not a prompt, so it costs no tokens, and the CLI
 # does its own auth. It takes seconds, so it runs detached and renders only read
 # the cache. The figure is the calendar month's spend, as /usage shows it.
-#   usage-credits          used  limit(0=none)  currency  fetched_at_epoch
-#   usage-credits.attempt  epoch of the last fetch, successful or not
-CREDITS_FILE="$HOME/.claude/usage-credits"
+# Cache line, one file per account: used  limit(0=none)  currency  fetched_at_epoch
+# where used is "-" when the account has no credit data and "?" when the fetch failed.
+CREDITS_FILE="$HOME/.claude/usage-credits-${EMAIL//[^A-Za-z0-9@._-]/_}"
 CREDITS_TTL=300
 
-fetch_credits() {
-    local out tmp="$CREDITS_FILE.$$"
-    # stdin, not an argument: Git Bash rewrites arguments that start with a slash.
-    out=$(printf '%s\n' '{"type":"control_request","request_id":"credits","request":{"subtype":"get_usage","skip_behaviors":true}}' |
-        claude -p --safe-mode --strict-mcp-config --no-session-persistence --max-budget-usd 0.01 \
-            --input-format stream-json --output-format stream-json --verbose |
-        jq -r --arg now "$_now" 'select(.type == "control_response")
-            | .response.response.rate_limits.extra_usage
-            | select(.used_credits != null)
-            | pow(10; .decimal_places // 2) as $unit
-            | "\(.used_credits / $unit) \((.monthly_limit // 0) / $unit) \(.currency // "USD") \($now)"' |
-        tr -d '\r')
-    [ -n "$out" ] && printf '%s\n' "$out" > "$tmp" && mv -f "$tmp" "$CREDITS_FILE"
-    rmdir "$CREDITS_FILE.lock"
+# macOS has no `timeout`, but ships perl; an alarm survives exec.
+run_bounded() { # $1=seconds, rest=command
+    if command -v timeout >/dev/null; then timeout "$@"; else perl -e 'alarm shift; exec @ARGV' "$@"; fi
 }
 
+fetch_credits() {
+    local out tmp="$CREDITS_FILE.tmp.$$"
+    # The bound must stay below CREDITS_TTL so that fetches can't overlap.
+    out=$(printf '%s\n' '{"type":"control_request","request_id":"credits","request":{"subtype":"get_usage","skip_behaviors":true}}' |
+        run_bounded 60 claude -p --safe-mode --strict-mcp-config --no-session-persistence --max-budget-usd 0.01 \
+            --input-format stream-json --output-format stream-json --verbose |
+        jq -r --arg now "$_now" 'select(.type == "control_response" and .response.subtype == "success")
+            | .response.response.rate_limits | select(. != null) | .extra_usage
+            | if .used_credits == null then "- 0 - \($now)" else
+                pow(10; .decimal_places // 2) as $unit
+                | "\(.used_credits / $unit) \((.monthly_limit // 0) / $unit) \(.currency // "USD") \($now)"
+              end' |
+        tr -d '\r')
+    # A failed fetch keeps the last known figure, which renders with its age.
+    if [ -z "$out" ]; then
+        [ -f "$CREDITS_FILE" ] && return
+        out="? 0 - $_now"
+    fi
+    printf '%s\n' "$out" > "$tmp" && mv -f "$tmp" "$CREDITS_FILE"
+}
+
+# Old payloads re-render on the timer, so a 100% only counts until its reset time.
 CREDITS=""
-if [ "${RL5:-0}" -ge 100 ] || [ "${RL7:-0}" -ge 100 ]; then
-    _attempt=0; [ -f "$CREDITS_FILE.attempt" ] && read -r _attempt < "$CREDITS_FILE.attempt"
-    _age=$(( _now - ${_attempt:-0} ))
-    if [ "$_age" -ge "$CREDITS_TTL" ]; then
-        # A lock that outlived two intervals belongs to a fetch that was killed.
-        [ "$_age" -ge $(( CREDITS_TTL * 2 )) ] && [ -d "$CREDITS_FILE.lock" ] && rmdir "$CREDITS_FILE.lock" 2>/dev/null
-        if mkdir "$CREDITS_FILE.lock" 2>/dev/null; then
-            printf '%s\n' "$_now" > "$CREDITS_FILE.attempt"
-            # Every stream is redirected so Claude Code doesn't wait on the child.
-            fetch_credits </dev/null >/dev/null 2>&1 &
-        fi
+if { [ "${RL5:-0}" -ge 100 ] && [ "${_r5:-0}" -gt "$_now" ]; } ||
+   { [ "${RL7:-0}" -ge 100 ] && [ "${_r7:-0}" -gt "$_now" ]; }; then
+    # mkdir is atomic, so one render across all sessions claims each time slot.
+    # Slots expire by name, so a killed fetch leaves no lock to clean up.
+    _slot="$CREDITS_FILE.slot.$(( _now / CREDITS_TTL ))"
+    if mkdir "$_slot" 2>/dev/null; then
+        for _d in "$CREDITS_FILE".slot.*; do [ "$_d" = "$_slot" ] || rmdir "$_d" 2>/dev/null; done
+        # Every stream is redirected so Claude Code doesn't wait on the child.
+        fetch_credits </dev/null >/dev/null 2>&1 &
     fi
-    if [ -f "$CREDITS_FILE" ]; then
-        read -r _used _limit _cur _fetched < "$CREDITS_FILE"
-        _sym="$_cur "; [ "$_cur" = "USD" ] && _sym='$'
-        printf -v CREDITS "credits:%s%.2f" "$_sym" "$_used"
-        if [ "${_limit%.*}" -gt 0 ] 2>/dev/null; then
-            printf -v _limit_fmt "%.0f" "$_limit"
-            CREDITS+="/${_sym}${_limit_fmt} ($(( (${_used%.*} * 100 + ${_limit%.*} / 2) / ${_limit%.*} ))%)"
-        fi
-        _old=$(( (_now - _fetched) / 60 ))
-        [ "$_old" -ge 15 ] && CREDITS+=" ${_old}m old"
-    else
-        CREDITS="credits:…"
-    fi
+    _used="…"; [ -f "$CREDITS_FILE" ] && read -r _used _limit _cur _fetched < "$CREDITS_FILE"
+    case "$_used" in
+        -)     ;;
+        "?"|…) CREDITS="credits:$_used" ;;
+        *)
+            _sym="$_cur "; [ "$_cur" = "USD" ] && _sym='$'
+            printf -v CREDITS "credits:%s%.2f" "$_sym" "$_used"
+            if [ "${_limit%.*}" -gt 0 ] 2>/dev/null; then
+                printf -v _limit_fmt "%.0f" "$_limit"
+                CREDITS+="/${_sym}${_limit_fmt} ($(( (${_used%.*} * 100 + ${_limit%.*} / 2) / ${_limit%.*} ))%)"
+            fi
+            _old=$(( (_now - _fetched) / 60 ))
+            [ "$_old" -ge 15 ] && CREDITS+=" ${_old}m old"
+            ;;
+    esac
 fi
 
 # --- Assemble the line ------------------------------------------------------
