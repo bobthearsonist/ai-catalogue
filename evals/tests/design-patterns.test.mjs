@@ -28,7 +28,8 @@ test('suite has positive cases and negative controls', () => {
   assert.deepEqual(cases.map(({ id }) => id).toSorted(), ['boolean-state-flags', 'clean-code-review',
     'copy-pasta-followup', 'fan-out-on-ship', 'git-rebase', 'growing-conditionals', 'in-place-cleanup',
     'long-constructors', 'maintainability-pass', 'over-engineering', 'pattern-audit', 'strategy-followup',
-    'strategy-switch', 'string-reverse', 'vendor-sdks']);
+    'strategy-switch', 'string-reverse', 'undo-history',
+    'vendor-sdks']);
   assert.equal(cases.filter((item) => !item.shouldTrigger).length, 3);
   for (const item of cases) assert.deepEqual(validateCase(item), [], item.id);
 });

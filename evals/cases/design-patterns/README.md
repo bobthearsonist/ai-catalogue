@@ -3,11 +3,11 @@
 These scenarios check whether a client loads the `design-patterns` orchestrator for pattern and
 clean-code questions, and leaves it alone for unrelated requests. `pattern-audit` is the
 explicit-request case: the user names design patterns directly, matching the description's "finding
-or rating design patterns". `clean-code-review` is a case the description now names; the held-out
-cases below are the evidence for unfamiliar wording.
+or rating design patterns". `clean-code-review` and `long-constructors` are cases the description
+now names, so they are not held out; the held-out cases below are the evidence for unfamiliar wording.
 `string-reverse`, `git-rebase` and `in-place-cleanup` are negative controls; the last is a near miss.
 
-`vendor-sdks`, `fan-out-on-ship`, `long-constructors` and `boolean-state-flags` are held out. Do not
+`vendor-sdks`, `fan-out-on-ship`, `boolean-state-flags` and `undo-history` are held out. Do not
 use them when writing or tuning the description: they measure whether a rewrite recognizes design
 questions it was not fitted to.
 

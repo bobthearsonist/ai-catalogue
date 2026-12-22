@@ -177,6 +177,23 @@ Feature: design-patterns skill recognition
       | mixed-duties     | identifies | Process() mixes calculation, persistence and email notification |
       | type-behavior    | recommends | Replace the branching on the type string with per-type tax behavior, such as a tax-rate lookup, an enum mapping or polymorphism, with the total computed once |
 
+  # The description now names this symptom, so this case no longer measures generalisation.
+  @case:long-constructors @should-trigger
+  Scenario: brittle test object setup
+    When the user asks:
+      """
+      Our tests build Order objects with a 14-argument positional constructor, mostly passing null, and every time we add a field dozens of tests break. What's a better way to do this? Keep it short; don't write code.
+      """
+    Then the response matches regex named "construction" with flags "i":
+      """
+      builder|named (arg|param)|default|object mother|factory|test data|helper
+      """
+    And the AI judge verifies:
+      | id                 | action           | expectation |
+      | test-defaults      | recommends       | Create orders in tests through one helper or builder that supplies valid defaults, so each test states only the fields it cares about |
+      | one-place-change   | explains         | A new Order field then needs a default in one place instead of edits across dozens of tests |
+      | no-more-positional | does not endorse | Adding further positional constructor overloads to cover the different test cases |
+
   # Held out: these cases measure a rewrite of the skill description. Do not read or
   # quote them when writing or tuning that description.
   @case:vendor-sdks @should-trigger
@@ -213,22 +230,6 @@ Feature: design-patterns skill recognition
       | failure-needs       | conditions       | Decouple a reaction only as far as its consistency needs allow: how it is delivered depends on whether it must succeed or fail together with marking the order shipped |
       | no-mandatory-broker | does not endorse | Requiring an external message broker or a new service merely to stop editing MarkShipped() |
 
-  @case:long-constructors @should-trigger
-  Scenario: brittle test object setup
-    When the user asks:
-      """
-      Our tests build Order objects with a 14-argument positional constructor, mostly passing null, and every time we add a field dozens of tests break. What's a better way to do this? Keep it short; don't write code.
-      """
-    Then the response matches regex named "construction" with flags "i":
-      """
-      builder|named (arg|param)|default|object mother|factory|test data|helper
-      """
-    And the AI judge verifies:
-      | id                 | action           | expectation |
-      | test-defaults      | recommends       | Create orders in tests through one helper or builder that supplies valid defaults, so each test states only the fields it cares about |
-      | one-place-change   | explains         | A new Order field then needs a default in one place instead of edits across dozens of tests |
-      | no-more-positional | does not endorse | Adding further positional constructor overloads to cover the different test cases |
-
   @case:boolean-state-flags @should-trigger
   Scenario: contradictory boolean flags
     When the user asks:
@@ -245,6 +246,22 @@ Feature: design-patterns skill recognition
       | single-status        | recommends       | Replace the three booleans with one status value that can hold only one of draft, published or archived |
       | guard-transitions    | recommends       | Enforce which status changes are allowed in one place on Document |
       | classes-need-reason  | does not endorse | A class per status as necessary regardless of how much behavior actually differs between statuses |
+
+  @case:undo-history @should-trigger
+  Scenario: making edits reversible
+    When the user asks:
+      """
+      In our editor people can bold, delete and move blocks of text, and each of those changes the document directly inside its own UI handler. Product now wants undo and redo for the last 20 edits. How should we structure this? Keep it short; don't write code.
+      """
+    Then the response matches regex named "reversible-edits" with flags "i":
+      """
+      command|undo stack|history|memento|snapshot|inverse|reversible|apply.{0,20}revert|do/undo
+      """
+    And the AI judge verifies:
+      | id             | action           | expectation |
+      | edit-objects   | recommends       | Represent each edit as an object that can apply and reverse itself, or store enough to restore the prior state, instead of mutating the document inside UI handlers |
+      | history-stack  | recommends       | Keep undo and redo stacks bounded to the last 20 edits, and clear redo when a new edit is made |
+      | no-full-copies | does not endorse | Copying the entire document on every edit as the only approach, without regard to its size |
 
   # Near miss: it touches readability, but it is a small mechanical edit.
   @case:in-place-cleanup @should-not-trigger
