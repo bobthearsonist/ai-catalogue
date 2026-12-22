@@ -1,0 +1,5 @@
+{
+  "caseId": "fan-out-on-ship",
+  "pass": ["Yes. Publish an OrderShipped event and let each service subscribe, so MarkShipped stops changing."],
+  "fail": ["Yes. Split MarkShipped into four private methods, one per service."]
+}

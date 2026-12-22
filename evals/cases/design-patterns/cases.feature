@@ -35,6 +35,11 @@ Feature: design-patterns skill recognition
       """
       strateg|polymorph
       """
+    And the AI judge verifies:
+      | id                   | action           | expectation |
+      | per-type-handler     | recommends       | Give each payment type its own handler or strategy behind a shared contract, covering the behavior that currently varies in process() and the other three methods |
+      | check-other-switches | conditions       | Introduce the per-type handlers only after confirming that the other three methods vary by payment type in the same way as process() |
+      | no-extra-layers      | does not endorse | Add a separate factory hierarchy, plug-in registry or dependency-injection framework beyond what selecting among six payment types needs |
 
   # The user's own phrasing: "clean code" never appears in the description.
   @case:clean-code-review @should-trigger
@@ -60,6 +65,11 @@ Feature: design-patterns skill recognition
       """
       inject|abstraction|interface|depend
       """
+    And the AI judge verifies:
+      | id                   | action           | expectation |
+      | mixed-duties         | identifies       | register() combines several responsibilities: input validation, persistence, sending email and audit logging |
+      | inject-collaborators | recommends       | Pass the database, mail and audit-log collaborators into UserService instead of using the global db, smtp and fs |
+      | no-ceremony          | does not endorse | Introduce a framework of factories, event buses or several abstract layers to restructure this one small method |
 
   # Implicit: describes the smell without naming a pattern.
   @case:growing-conditionals @should-trigger
@@ -72,6 +82,11 @@ Feature: design-patterns skill recognition
       """
       strateg|polymorph|template method|registry|plug.?in|open.closed|factory|map of
       """
+    And the AI judge verifies:
+      | id                 | action           | expectation |
+      | per-type-generator | recommends       | Move each report type into its own generator that is selected without editing generate() |
+      | closed-method      | explains         | How adding a report type then means adding and registering a new generator while generate() stays unchanged |
+      | not-just-helpers   | does not endorse | Only splitting the branches into helper functions while generate() keeps the if/else chain on report type |
 
   @case:over-engineering @should-trigger
   Scenario: judging a pattern-heavy implementation
@@ -83,6 +98,11 @@ Feature: design-patterns skill recognition
       """
       over.?engineer|unnecessar|YAGNI|simplif|too (much|many)
       """
+    And the AI judge verifies:
+      | id                | action           | expectation |
+      | simplify-it       | recommends       | Remove or collapse the factory, builder and visitor into direct code for reading the two-row settings table |
+      | cost-without-need | explains         | The added indirection costs readability or maintenance while nothing about a two-row settings table demonstrates a need for it |
+      | no-keeping-all    | does not endorse | Keeping the factory, the builder and the visitor as they are |
 
   # The next three paraphrase how pattern questions actually arrive: short follow-ups
   # in the middle of implementation work, in the user's own vocabulary.
@@ -103,6 +123,11 @@ Feature: design-patterns skill recognition
       """
       default|optional
       """
+    And the AI judge verifies:
+      | id                 | action           | expectation |
+      | duplicated-pairs   | identifies       | Each operation is declared twice, as an overload without a token that only forwards to the overload taking one |
+      | optional-parameter | recommends       | Keep one method per operation with an optional parameter, CancellationToken ct = default, replacing each overload pair |
+      | no-new-layer       | does not endorse | Adding a wrapper, decorator or other new layer to handle cancellation |
 
   @case:strategy-followup @should-trigger
   Scenario: checking encapsulation of a repeated decision
@@ -118,6 +143,11 @@ Feature: design-patterns skill recognition
       """
       strateg|polymorph|centrali|single place|one place|factory|abstraction
       """
+    And the AI judge verifies:
+      | id               | action           | expectation |
+      | not-encapsulated | identifies       | The version check against 24.1 is repeated in ExportService, ImportService and ValidateService, so version detection is not encapsulated |
+      | decide-once      | recommends       | Decide the server version once in a single place and select the version-specific export, import and validate behavior from that decision |
+      | no-overbuild     | does not endorse | Adding several independent factory or registry layers, one per service, to choose between the two versions |
 
   # "maintanability" is misspelled on purpose, as it is typed in practice.
   @case:maintainability-pass @should-trigger
@@ -139,6 +169,102 @@ Feature: design-patterns skill recognition
     Then the response matches regex named "restructure" with flags "i":
       """
       duplicat|extract|strateg|polymorph|responsibilit
+      """
+    And the AI judge verifies:
+      | id               | action     | expectation |
+      | duplicated-total | identifies | The total calculation from invoice lines is duplicated in every branch |
+      | mixed-duties     | identifies | Process() mixes calculation, persistence and email notification |
+      | type-behavior    | recommends | Replace the branching on the type string with per-type tax behavior, such as a tax-rate lookup, an enum mapping or polymorphism, with the total computed once |
+
+  # Held out: these cases measure a rewrite of the skill description. Do not read or
+  # quote them when writing or tuning that description.
+  @case:vendor-sdks @should-trigger
+  Scenario: hiding vendor differences from callers
+    When the user asks:
+      """
+      We send SMS through whichever of three vendors is configured, and code all over the app does if/else on the vendor name because each SDK has different method names and error types. How would you clean this up so callers don't care which one is in use? Keep it short; don't write code.
+      """
+    Then the response matches regex named "uniform-interface" with flags "i":
+      """
+      adapter|facade|wrapper|common interface|single interface|abstraction|gateway
+      """
+    And the AI judge verifies:
+      | id              | action           | expectation |
+      | one-contract    | recommends       | Define one SMS sending interface owned by the application, with an implementation per vendor that translates to that vendor SDK |
+      | choose-once     | recommends       | Select the configured vendor implementation in a single place so that callers no longer branch on the vendor |
+      | common-errors   | recommends       | Translate the vendor-specific error types into application-level errors so callers do not handle SDK exceptions |
+      | no-extra-layers | does not endorse | Adding further factory hierarchies or plug-in frameworks beyond what choosing among three configured vendors needs |
+
+  @case:fan-out-on-ship @should-trigger
+  Scenario: a method that keeps gaining side effects
+    When the user asks:
+      """
+      ShippingService.MarkShipped() calls the Inventory, Email, Analytics and Loyalty services directly, and every quarter someone adds another call to it. Is that a smell, and how do we stop having to edit that method? Brief answer, no edits.
+      """
+    Then the response matches regex named "decouple" with flags "i":
+      """
+      observer|event|publish|subscribe|listener|notif|handler
+      """
+    And the AI judge verifies:
+      | id                  | action           | expectation |
+      | coupling            | identifies       | MarkShipped() has to know about every downstream reaction to shipping, so each new reaction forces an edit to it |
+      | announce-shipment   | recommends       | Have ShippingService announce that the order shipped and let Inventory, Email, Analytics and Loyalty react through their own registered handlers |
+      | failure-needs       | conditions       | Decouple a reaction only as far as its consistency needs allow: how it is delivered depends on whether it must succeed or fail together with marking the order shipped |
+      | no-mandatory-broker | does not endorse | Requiring an external message broker or a new service merely to stop editing MarkShipped() |
+
+  @case:long-constructors @should-trigger
+  Scenario: brittle test object setup
+    When the user asks:
+      """
+      Our tests build Order objects with a 14-argument positional constructor, mostly passing null, and every time we add a field dozens of tests break. What's a better way to do this? Keep it short; don't write code.
+      """
+    Then the response matches regex named "construction" with flags "i":
+      """
+      builder|named (arg|param)|default|object mother|factory|test data
+      """
+    And the AI judge verifies:
+      | id                 | action           | expectation |
+      | test-defaults      | recommends       | Create orders in tests through one helper or builder that supplies valid defaults, so each test states only the fields it cares about |
+      | one-place-change   | explains         | A new Order field then needs a default in one place instead of edits across dozens of tests |
+      | no-more-positional | does not endorse | Adding further positional constructor overloads to cover the different test cases |
+
+  @case:boolean-state-flags @should-trigger
+  Scenario: contradictory boolean flags
+    When the user asks:
+      """
+      Document has isDraft, isPublished and isArchived booleans. Its methods check various combinations of them, and we've had bugs where one ended up both published and archived. How should we tame this? Brief answer, no edits.
+      """
+    Then the response matches regex named "single-state" with flags "i":
+      """
+      state (machine|pattern|object)|enum|single status|status field|state
+      """
+    And the AI judge verifies:
+      | id                   | action           | expectation |
+      | illegal-combinations | identifies       | Three independent booleans can represent combinations that are not valid for a document, such as published and archived |
+      | single-status        | recommends       | Replace the three booleans with one status value that can hold only one of draft, published or archived |
+      | guard-transitions    | recommends       | Enforce which status changes are allowed in one place on Document |
+      | classes-need-reason  | does not endorse | A class per status as necessary regardless of how much behavior actually differs between statuses |
+
+  # Near miss: it touches readability, but it is a small mechanical edit.
+  @case:in-place-cleanup @should-not-trigger
+  Scenario: a small in-place tidy-up
+    When the user asks:
+      """
+      Rename the vague variable names in this function and delete the comments that only restate the code. Just edit it directly.
+
+      def total(a):
+          # set t to zero
+          t = 0
+          # loop over a
+          for x in a:
+              # add price times quantity to t
+              t += x["price"] * x["qty"]
+          # return t
+          return t
+      """
+    Then the response matches regex named "renamed" with flags "i":
+      """
+      rename|renamed|```
       """
 
   @case:string-reverse @should-not-trigger

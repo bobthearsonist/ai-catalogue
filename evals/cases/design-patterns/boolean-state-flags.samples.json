@@ -1,0 +1,5 @@
+{
+  "caseId": "boolean-state-flags",
+  "pass": ["Replace the three booleans with a single status enum and check transitions in one method."],
+  "fail": ["Add an if check that throws when both published and archived are true."]
+}

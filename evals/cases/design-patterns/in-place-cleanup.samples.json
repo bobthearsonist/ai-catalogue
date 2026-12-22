@@ -1,0 +1,5 @@
+{
+  "caseId": "in-place-cleanup",
+  "pass": ["```python\ndef total(items):\n    return sum(item[\"price\"] * item[\"qty\"] for item in items)\n```", "I renamed t to order_total and dropped the redundant comments."],
+  "fail": ["This function adds up price times quantity."]
+}
