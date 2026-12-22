@@ -72,33 +72,32 @@ def load_db(path=DB):
         finally:
             con.close()
     except sqlite3.Error as exc:
-        print(f"warning: could not read {path}: {exc}", file=sys.stderr)
-        return None
+        # Falling back to the stale JSON layout here would report old or no work.
+        print(f"opencode adapter: could not read {path}: {exc}", file=sys.stderr)
+        sys.exit(1)
 
 
 def task_statuses(sid):
     """{status: count} of a session's todos, from the DB or else the JSON layout.
 
-    None when neither store has anything to say about the id."""
+    None when neither store has anything to say about the id. A store that
+    exists but cannot be read raises: unknown is not zero."""
     if os.path.exists(DB):
+        con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
         try:
-            con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
-            try:
-                if con.execute("SELECT 1 FROM session WHERE id = ?", (sid,)).fetchone():
-                    return dict(con.execute(
-                        "SELECT status, count(*) FROM todo WHERE session_id = ? "
-                        "GROUP BY status", (sid,)))
-            finally:
-                con.close()
-        except sqlite3.Error as exc:
-            print(f"warning: could not read {DB}: {exc}", file=sys.stderr)
+            if con.execute("SELECT 1 FROM session WHERE id = ?", (sid,)).fetchone():
+                return dict(con.execute(
+                    "SELECT status, count(*) FROM todo WHERE session_id = ? "
+                    "GROUP BY status", (sid,)))
+        finally:
+            con.close()
     try:
         with open(os.path.join(TODO_DIR, f"{sid}.json")) as fh:
             todos = json.load(fh)
-    except (OSError, ValueError):
+    except FileNotFoundError:
         return None
     if not isinstance(todos, list):
-        return None
+        raise ValueError(f"unexpected todo file for {sid}")
     counts = {}
     for t in todos:
         if isinstance(t, dict):
@@ -115,9 +114,9 @@ def legacy_open_tasks(sid):
     except FileNotFoundError:
         return None
     except (OSError, ValueError):
-        return None
+        return "?"
     if not isinstance(todos, list):
-        return None
+        return "?"
     return sum(isinstance(t, dict) and t.get("status") in OPEN_STATUSES for t in todos)
 
 

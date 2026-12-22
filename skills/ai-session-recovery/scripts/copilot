@@ -2,7 +2,7 @@
 """GitHub Copilot CLI session-recovery adapter.
 
 Reads Copilot CLI's session index (SQLite) and prints (1) a table and (2) resume
-commands. Read-only DB open (falls back to immutable mode); no live process required.
+commands. Read-only access (see connect_ro); no live process required.
 Failures to read the store exit non-zero with a message on stderr.
 
 State read (current layout):
@@ -22,7 +22,7 @@ Usage:
              epoch<TAB>client<TAB>cwd<TAB>id<TAB>description<TAB>resume_cmd
              <TAB>open_tasks   (see scripts/_template)
 """
-import os, sqlite3, sys, datetime
+import os, shutil, sqlite3, sys, datetime, tempfile
 
 DB = os.path.expanduser("~/.copilot/session-store.db")
 STATE_DIR = os.path.expanduser("~/.copilot/session-state")
@@ -32,50 +32,69 @@ OPEN_STATUSES = ("pending", "in_progress", "blocked")
 
 
 def connect_ro(path):
-    """Open a SQLite file read-only, falling back to immutable mode.
+    """Open a SQLite file for reading without writing next to it.
 
-    Plain mode=ro can fail with "unable to open database file" when the store
-    needs a WAL/shm side file it cannot create; immutable=1 skips locking and
-    reads the main file as-is. Raises sqlite3.Error when both fail."""
-    last = None
-    for query in ("mode=ro", "mode=ro&immutable=1"):
-        con = None
+    Plain mode=ro can fail with "unable to open database file" when SQLite cannot
+    create its side files. immutable=1 works then, but it ignores the -wal file,
+    so it is only safe when there is no pending WAL. Otherwise the database and
+    its WAL are copied aside and read from memory. Raises sqlite3.Error or
+    OSError when the store cannot be read."""
+    con = None
+    try:
+        con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        con.execute("SELECT count(*) FROM sqlite_master").fetchone()
+        return con
+    except sqlite3.Error:
+        if con is not None:
+            con.close()
+    wal = f"{path}-wal"
+    if not (os.path.exists(wal) and os.path.getsize(wal)):
+        con = sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True)
         try:
-            con = sqlite3.connect(f"file:{path}?{query}", uri=True)
             con.execute("SELECT count(*) FROM sqlite_master").fetchone()
-            return con
-        except sqlite3.Error as exc:
-            last = exc
-            if con is not None:
-                con.close()
-    raise last
+        except sqlite3.Error:
+            con.close()
+            raise
+        return con
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = os.path.join(tmp, "store.db")
+        shutil.copyfile(path, copy)
+        shutil.copyfile(wal, f"{copy}-wal")
+        source, memory = sqlite3.connect(copy), sqlite3.connect(":memory:")
+        try:
+            source.backup(memory)
+        finally:
+            source.close()
+    return memory
 
 
 def task_statuses(sid):
     """{status: count} of a session's todos from its own session.db.
 
     None when the session has no session.db or the DB has no todos table (older
-    sessions); an existing table with no rows is a real {} (zero tasks)."""
+    sessions); an existing table with no rows is a real {} (zero tasks). A store
+    that exists but cannot be read raises: unknown is not zero."""
     path = os.path.join(STATE_DIR, sid, "session.db")
     if not os.path.exists(path):
         return None
+    con = connect_ro(path)
     try:
-        con = connect_ro(path)
-        try:
-            if not con.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='todos'"
-            ).fetchone():
-                return None
-            return dict(con.execute("SELECT status, count(*) FROM todos GROUP BY status"))
-        finally:
-            con.close()
-    except sqlite3.Error:
-        return None
+        if not con.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='todos'"
+        ).fetchone():
+            return None
+        return dict(con.execute("SELECT status, count(*) FROM todos GROUP BY status"))
+    finally:
+        con.close()
 
 
 def open_tasks(sid):
-    """Count unfinished todos; None when the store cannot tell."""
-    counts = task_statuses(sid)
+    """Unfinished todo count; None with no store, "?" when it cannot be read."""
+    try:
+        counts = task_statuses(sid)
+    except (sqlite3.Error, OSError) as exc:
+        print(f"copilot adapter: could not read tasks of {sid}: {exc}", file=sys.stderr)
+        return "?"
     return None if counts is None else sum(counts.get(s, 0) for s in OPEN_STATUSES)
 
 
@@ -109,7 +128,7 @@ def emit_tsv():
             "SELECT id, cwd, summary, updated_at FROM sessions ORDER BY updated_at DESC"
         ).fetchall()
         con.close()
-    except sqlite3.Error as exc:
+    except (sqlite3.Error, OSError) as exc:
         fail(f"could not read {DB}: {exc}")
     home = os.path.expanduser("~")
     for sid, cwd, summary, updated in rows:
@@ -135,7 +154,7 @@ def main():
             q += f" LIMIT {limit}"
         rows = con.execute(q).fetchall()
         con.close()
-    except sqlite3.Error as e:
+    except (sqlite3.Error, OSError) as e:
         fail(f"could not read {DB}: {e}")
     if not rows:
         print("No Copilot sessions found.")
