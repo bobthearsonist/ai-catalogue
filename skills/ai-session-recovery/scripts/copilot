@@ -68,6 +68,15 @@ def connect_ro(path):
     return memory
 
 
+def present(path):
+    """Like os.path.exists, but a permission error raises instead of reading as absent."""
+    try:
+        os.stat(path)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return True
+
+
 def task_statuses(sid):
     """{status: count} of a session's todos from its own session.db.
 
@@ -75,7 +84,7 @@ def task_statuses(sid):
     sessions); an existing table with no rows is a real {} (zero tasks). A store
     that exists but cannot be read raises: unknown is not zero."""
     path = os.path.join(STATE_DIR, sid, "session.db")
-    if not os.path.exists(path):
+    if not present(path):
         return None
     con = connect_ro(path)
     try:
@@ -118,7 +127,11 @@ def _epoch(updated):
 
 
 def emit_tsv():
-    if not os.path.exists(DB):
+    try:
+        found = present(DB)
+    except OSError as exc:
+        fail(f"could not read {DB}: {exc}")
+    if not found:
         # Client not installed or never used: an honest empty set, but say so.
         print(f"copilot adapter: no session store at {DB}", file=sys.stderr)
         return
