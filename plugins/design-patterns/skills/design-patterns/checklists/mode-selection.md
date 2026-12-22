@@ -8,9 +8,24 @@ How to pick the right operating mode for a user request.
 
 | User wants to... | Mode |
 |-------------------|------|
+| Get advice on code they pasted or described | **Quick Advice** (default) |
 | Know what patterns exist in the code | **Detection** |
 | Get refactoring suggestions based on code smells | **Suggestion** |
 | Assess quality of an existing pattern implementation | **Evaluation** |
+
+---
+
+## Quick Advice Mode
+
+**Choose when:**
+- "Is this good design?" (with a snippet)
+- "How would you structure this?" (a described situation)
+- "Two or three sentences: should this be an interface?"
+- "Brief answer, no edits"
+
+**Output:** Direct answer at the requested length; no report
+
+**Workflow:** Read the code or situation given -> Recommend a structure or simplification -> State what to verify before adding an abstraction
 
 ---
 
@@ -31,10 +46,10 @@ How to pick the right operating mode for a user request.
 ## Suggestion Mode
 
 **Choose when:**
-- "How can I improve this code?"
-- "This file is getting messy, what patterns would help?"
+- "Report how to improve this module"
+- "Analyze this messy file and tell me what patterns would help"
 - "Suggest refactoring for src/payment/"
-- "What pattern fixes this switch statement?"
+- "Audit the switch statements in src/ and prioritize fixes"
 
 **Output:** Markdown report with prioritized suggestions and language-adapted code examples
 
@@ -45,10 +60,10 @@ How to pick the right operating mode for a user request.
 ## Evaluation Mode
 
 **Choose when:**
-- "Is this Singleton implemented correctly?"
+- "Audit our Singleton implementation"
 - "Rate the quality of our Observer pattern"
-- "Review this pattern implementation"
-- "How testable is this Factory?"
+- "Review the pattern implementation in src/events/"
+- "Score the testability of our Factory"
 
 **Output:** JSON report with scores per criterion (correctness, testability, SRP, OCP, documentation) and recommendations
 
@@ -58,7 +73,7 @@ How to pick the right operating mode for a user request.
 
 ## Ambiguous Requests
 
-If the request doesn't clearly map to one mode:
+If the code is pasted or described and no report is requested, use Quick Advice. Otherwise:
 
 1. **"Look at this code"** -- Ask: "Would you like me to detect existing patterns, suggest new ones, or evaluate an implementation?"
 2. **"Help with patterns"** -- Default to Detection first (understand what exists), then offer Suggestion
