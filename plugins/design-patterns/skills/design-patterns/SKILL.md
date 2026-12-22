@@ -1,13 +1,13 @@
 ---
 name: design-patterns
 description: >-
-  Use for design advice, pattern named or not: if/else or switch chains that
-  grow with each new type; copy-pasted variants; factories or wrappers that feel
-  over-engineered; judging if an abstraction or encapsulation is good; how to
-  structure or refactor code so changes stay local; antipattern questions; clean
-  code, maintainability or readability reviews; finding or rating design
-  patterns. Recommends structure or simplification. Read-only: never edits code;
-  in-place cleanup belongs to clean-code.
+  Use for design advice, pattern named or not: if/else or switch chains growing
+  per new type; copy-pasted variants; sprawling constructors or awkward object
+  setup, tests included; over-engineered factories or wrappers; judging
+  abstractions or encapsulation; structuring or refactoring so changes stay
+  local; antipatterns; clean code, maintainability or readability reviews;
+  finding or rating patterns. Recommends simpler structure. Read-only: never
+  edits code; in-place cleanup belongs to clean-code.
 allowed-tools: Read, Grep, Glob
 effort: high
 tags: [design-patterns, refactoring, architecture, language-agnostic]
@@ -18,9 +18,22 @@ tags: [design-patterns, refactoring, architecture, language-agnostic]
 > - Cross-cutting scoring, anti-pattern taxonomy, and Iron Laws methodology sourced from [VoDaiLocz/Design-Patterns](https://github.com/VoDaiLocz/Design-Patterns/blob/main/skills/design-patterns/SKILL.md) by [VoDaiLocz](https://github.com/VoDaiLocz)
 > - Language-agnostic generalization and skill decomposition: bobthearsonist/ai-catalogue
 
-**Purpose**: Orchestrate design pattern detection, suggestion, and evaluation across any codebase. This is a **workflow skill** — pattern catalogs and cross-cutting analysis live in dedicated sibling skills.
+**Purpose**: Give direct design advice, and orchestrate design pattern detection, suggestion, and evaluation across any codebase. This is a **workflow skill** — pattern catalogs and cross-cutting analysis live in dedicated sibling skills.
 
 ## Operating Modes
+
+### Quick Advice (default)
+
+**Trigger**: User asks for advice about code they pasted or described
+**Output**: Direct answer at the requested length and format; no JSON or Markdown report
+
+- Recommend a concrete structure or simplification for the code shown.
+- Prefer a language-native idiom when one fits.
+- Before proposing an abstraction, say briefly what to verify (e.g. how many variants exist, how often they change). Add no layer without demonstrated pain.
+- Read or search the repository only when the user asks about their codebase, and only as far as the answer needs.
+- Load a sibling skill only when it adds something specific to the answer.
+
+Skip the Methodology phases and Output Formats below; they serve Modes 1-3, used for explicit analyses, audits and reports.
 
 ### Mode 1: Detection
 
@@ -37,7 +50,7 @@ tags: [design-patterns, refactoring, architecture, language-agnostic]
 
 ### Mode 2: Suggestion
 
-**Trigger**: User requests pattern suggestions or refactoring advice
+**Trigger**: User requests a suggestion report or a refactoring analysis of files or a codebase
 **Output**: Markdown report with prioritized suggestions and language-adapted examples
 
 ```
@@ -50,7 +63,7 @@ tags: [design-patterns, refactoring, architecture, language-agnostic]
 
 ### Mode 3: Evaluation
 
-**Trigger**: User requests pattern quality assessment
+**Trigger**: User requests a scored or audit-style pattern quality assessment
 **Output**: JSON report with scores per evaluation criterion and recommendations
 
 ```
@@ -115,7 +128,7 @@ Consult `pattern-principles` for Iron Laws compliance, then evaluate against cat
 
 ## Delegation Map
 
-Load each sibling with the Skill tool before its phase. Installed as a plugin they are namespaced, e.g. `design-patterns:design-patterns-gof`.
+In Modes 1-3, load each sibling with the Skill tool before its phase. Installed as a plugin they are namespaced, e.g. `design-patterns:design-patterns-gof`.
 
 | Phase | Skill | What it provides |
 |-------|-------|------------------|
