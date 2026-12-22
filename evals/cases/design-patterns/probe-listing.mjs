@@ -166,7 +166,7 @@ function replicaPlan(realHome = homedir()) {
     pluginDirs: dirs.filter((dir) => existsSync(dir)),
     skipped: [...skipped, ...missing],
     skillUsage: readJson(join(realHome, '.claude.json')).skillUsage ?? {},
-    skillsDir: realpathSync(join(config, 'skills')),
+    skillsDir: existsSync(join(config, 'skills')) ? realpathSync(join(config, 'skills')) : null,
     instructions: existsSync(instructions) ? readFileSync(instructions, 'utf8') : null,
     // The user CLAUDE.md imports @~/AI/AGENTS.md, which resolves against the throwaway home.
     agentsMd: existsSync(join(realHome, 'AI', 'AGENTS.md')) ? readFileSync(join(realHome, 'AI', 'AGENTS.md'), 'utf8') : null,
@@ -201,7 +201,7 @@ function runSession({ prompt, pluginDirs, budget, replica, model, maxTurns, time
     // must not raise the skill's priority for the next.
     writeFileSync(join(config, '.claude.json'), JSON.stringify({ hasCompletedOnboarding: true, skillUsage: replica.skillUsage }));
     // Copied, never linked: a recursive delete of a Windows junction can follow it into the source.
-    cpSync(replica.skillsDir, join(config, 'skills'), { recursive: true, dereference: true });
+    if (replica.skillsDir) cpSync(replica.skillsDir, join(config, 'skills'), { recursive: true, dereference: true });
     if (replica.instructions) writeFileSync(join(config, 'CLAUDE.md'), replica.instructions);
     if (replica.agentsMd) {
       mkdirSync(join(home, 'AI'));
