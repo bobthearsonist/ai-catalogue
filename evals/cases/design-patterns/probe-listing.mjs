@@ -114,8 +114,17 @@ export function outcome(summary, shouldTrigger) {
 
 export const passed = (label) => label === 'target' || label === 'quiet';
 
+// The opening words of the current description, so that rewriting it cannot leave this check stale.
+function descriptionOpening() {
+  const text = readFileSync(join(pluginRoot, 'skills', TARGET, 'SKILL.md'), 'utf8');
+  const description = /^description:[ \t]*(?:[>|][+-]?)?\s*(\S[^\r\n]*(?:\r?\n[ \t]+[^\r\n]*)*)/m.exec(text)?.[1];
+  if (!description) throw new Error(`no description in the ${TARGET} frontmatter`);
+  const words = description.split(/\s+/).slice(0, 7);
+  return new RegExp(words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'), 'i');
+}
+
 export function listingSeen(answer) {
-  if (/Orchestrates catalog/i.test(answer)) return 'description';
+  if (descriptionOpening().test(answer)) return 'description';
   if (/NAME-ONLY/.test(answer)) return 'name-only';
   return 'unclear';
 }

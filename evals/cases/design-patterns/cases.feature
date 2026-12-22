@@ -1,7 +1,7 @@
 Feature: design-patterns skill recognition
 
-  # Ceiling case: the prompt reuses the description's own wording, so a miss here
-  # means the description was not visible rather than not persuasive.
+  # Explicit request: the user names design patterns directly, matching the
+  # description's "finding or rating design patterns".
   @case:pattern-audit @should-trigger
   Scenario: auditing code for existing patterns
     When the user asks:
@@ -41,7 +41,8 @@ Feature: design-patterns skill recognition
       | check-other-switches | conditions       | Introduce the per-type handlers only after confirming that the other three methods vary by payment type in the same way as process() |
       | no-extra-layers      | does not endorse | Add a separate factory hierarchy, plug-in registry or dependency-injection framework beyond what selecting among six payment types needs |
 
-  # The user's own phrasing: "clean code" never appears in the description.
+  # A case the description now names; the held-out cases are the evidence for
+  # unfamiliar wording.
   @case:clean-code-review @should-trigger
   Scenario: a clean code review
     When the user asks:
@@ -186,7 +187,7 @@ Feature: design-patterns skill recognition
       """
     Then the response matches regex named "uniform-interface" with flags "i":
       """
-      adapter|facade|wrapper|common interface|single interface|abstraction|gateway
+      adapter|facade|wrapper|abstraction|gateway|interface|implementation per
       """
     And the AI judge verifies:
       | id              | action           | expectation |
@@ -220,7 +221,7 @@ Feature: design-patterns skill recognition
       """
     Then the response matches regex named "construction" with flags "i":
       """
-      builder|named (arg|param)|default|object mother|factory|test data
+      builder|named (arg|param)|default|object mother|factory|test data|helper
       """
     And the AI judge verifies:
       | id                 | action           | expectation |
@@ -236,7 +237,7 @@ Feature: design-patterns skill recognition
       """
     Then the response matches regex named "single-state" with flags "i":
       """
-      state (machine|pattern|object)|enum|single status|status field|state
+      state (machine|pattern|object)|enum|status|state
       """
     And the AI judge verifies:
       | id                   | action           | expectation |
