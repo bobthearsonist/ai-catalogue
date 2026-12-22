@@ -67,6 +67,13 @@ def task_evidence(rec):
     return rec["id"], module.task_statuses(rec["id"])
 
 
+def open_statuses(rec):
+    """The statuses that count as unfinished in the record's client store."""
+    if rec["client"] == "copilot":
+        return ("pending", "in_progress", "blocked")
+    return ("pending", "in_progress")
+
+
 def describe(rec, allmod, matches, searched, requested=None):
     notes = []
     for key in [rec["id"], *rec["aliases"]]:
@@ -77,6 +84,8 @@ def describe(rec, allmod, matches, searched, requested=None):
     source, counts, error = rec["id"], None, None
     try:
         source, counts = task_evidence(rec)
+        if counts is not None:  # the verdict and the evidence share one reading
+            rec["open_tasks"] = sum(counts.get(s, 0) for s in open_statuses(rec))
     except Exception as exc:  # any read failure means "unknown", never "done"
         error = f"{type(exc).__name__}: {exc}"
     if error or rec.get("tasks_unreadable"):
@@ -166,7 +175,10 @@ def main(argv=None):
     out, rc = [], 1 if failures else 0
     for wanted in args.ids:
         found = find_records(recs, wanted)
-        if len(found) > 1:
+        # A session forked into several: answer for every continuation.
+        forked = len(found) > 1 and all(
+            wanted.lower() in (a.lower() for a in r["aliases"]) for r in found)
+        if len(found) > 1 and not forked:
             out.append({"id": wanted, "verdict": "AMBIGUOUS",
                         "candidates": [r["id"] for r in found]})
             rc = 1
@@ -176,10 +188,11 @@ def main(argv=None):
                         "adapters_failed": [n for n, _ in failures]})
             rc = 1
         else:
-            item = describe(found[0], allmod, matches, searched, requested=wanted)
-            if item["verdict"] == "UNKNOWN":
-                rc = 1
-            out.append(item)
+            for record in found:
+                item = describe(record, allmod, matches, searched, requested=wanted)
+                if item["verdict"] == "UNKNOWN":
+                    rc = 1
+                out.append(item)
 
     if args.json:
         print(json.dumps(out, indent=2, ensure_ascii=False))

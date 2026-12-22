@@ -56,8 +56,12 @@ def load_db(path=DB):
 
     Todos are foreign-keyed to sessions, so a session with no open todo rows has
     a real count of 0 rather than an unknown one."""
-    if not os.path.exists(path):
-        return None
+    try:
+        if not present(path):
+            return None
+    except OSError as exc:
+        print(f"opencode adapter: could not read {path}: {exc}", file=sys.stderr)
+        sys.exit(1)
     try:
         con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
         try:
@@ -77,12 +81,21 @@ def load_db(path=DB):
         sys.exit(1)
 
 
+def present(path):
+    """Like os.path.exists, but a permission error raises instead of reading as absent."""
+    try:
+        os.stat(path)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    return True
+
+
 def task_statuses(sid):
     """{status: count} of a session's todos, from the DB or else the JSON layout.
 
     None when neither store has anything to say about the id. A store that
     exists but cannot be read raises: unknown is not zero."""
-    if os.path.exists(DB):
+    if present(DB):
         con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
         try:
             if con.execute("SELECT 1 FROM session WHERE id = ?", (sid,)).fetchone():
