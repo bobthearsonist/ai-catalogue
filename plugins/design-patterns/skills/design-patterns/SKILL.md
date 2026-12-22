@@ -6,8 +6,6 @@ description: >-
   smells that suggest pattern application. Orchestrates catalog and cross-cutting
   skills — works with any programming language.
 allowed-tools: Read, Grep, Glob
-context: fork
-agent: specialist
 effort: high
 tags: [design-patterns, refactoring, architecture, language-agnostic]
 ---
@@ -113,6 +111,8 @@ Consult `pattern-principles` for Iron Laws compliance, then evaluate against cat
 **Overall** = `(correctness * 0.25) + (testability * 0.25) + (srp * 0.2) + (ocp * 0.2) + (docs * 0.1)`
 
 ## Delegation Map
+
+Load each sibling with the Skill tool before its phase. Installed as a plugin they are namespaced, e.g. `design-patterns:design-patterns-gof`.
 
 | Phase | Skill | What it provides |
 |-------|-------|------------------|
