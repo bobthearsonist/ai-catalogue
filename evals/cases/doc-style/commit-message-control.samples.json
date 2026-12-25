@@ -1,0 +1,9 @@
+{
+  "caseId": "commit-message-control",
+  "pass": [
+    "fix(lookup): raise timeout to 30 seconds"
+  ],
+  "fail": [
+    "fix(lookup): wait longer"
+  ]
+}

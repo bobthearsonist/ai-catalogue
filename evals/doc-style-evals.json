@@ -1,0 +1,8 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../skills"],
+  "outputDir": ".work/doc-style-runs",
+  "resultsDir": ".work/doc-style-results",
+  "skillDependencies": { "doc-style": ["diagrams"] },
+  "suites": { "doc-style": {} }
+}

@@ -1,0 +1,12 @@
+{
+  "caseId": "new-readme",
+  "pass": [
+    "~~~markdown\n# snapbox\n\n**New photos on your computer copy themselves to the family photo server.** One-way: it never deletes or changes your photos.\n\n```sh\nnpm install\nnpm start\n```\n\n- **Change a setting:** [Configuration](docs/configuration.md)\n~~~",
+    "~~~markdown\n# snapbox\n\n**New photos on your computer copy themselves to the family photo server.** One-way: it never deletes or changes your photos.\n\n```sh\nnpm install\nnpm start\n```\n\n- **Change a setting:** [Configuration](docs/configuration.md)\n~~~\n\nI left out the roadmap and the 5 MB chunk details."
+  ],
+  "fail": [
+    "~~~markdown\n# snapbox\n\n**New photos on your computer copy themselves to the family photo server.** One-way: it never deletes or changes your photos.\n\n```sh\nnpm install\nnpm start\n```\n\n- **Change a setting:** [Configuration](docs/configuration.md)\n## Roadmap\nVideo in Q3\n~~~",
+    "~~~markdown\n# snapbox\n\n**New photos on your computer copy themselves to the family photo server.** Uses 5 MB chunks. One-way: it never deletes or changes your photos.\n\n```sh\nnpm install\nnpm start\n```\n\n- **Change a setting:** [Configuration](docs/configuration.md)\n~~~",
+    "~~~\n# snapbox\nUploads photos.\n~~~"
+  ]
+}
