@@ -1,0 +1,10 @@
+{
+  "caseId": "shorten-wall",
+  "pass": [
+    "```markdown\n# Exports\n\nExports run in the background; the user gets an emailed link that expires after 7 days.\n\n1. The API queues the request. It never writes files.\n2. A worker renders the report and uploads it.\n3. The worker emails the link.\n\nA crashed export runs again safely: the file name comes from the request ID.\n\nFormats: `acme export --formats`.\n```"
+  ],
+  "fail": [
+    "```markdown\n# Exports\nThe 4 workers write csv, json, xlsx, parquet, ods and tsv. Links expire after 7 days. Named by request ID.\n```",
+    "```markdown\n# Exports\nExports are sent by email.\n```"
+  ]
+}
