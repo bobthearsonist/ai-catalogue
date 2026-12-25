@@ -1,0 +1,9 @@
+{
+  "caseId": "changelog-control",
+  "pass": [
+    "Uploads resume after a lost connection.\nThe tray icon shows progress."
+  ],
+  "fail": [
+    "Faster uploads."
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "caseId": "method-doc-control",
+  "pass": [
+    "/**\n * Adds two numbers.\n * @param {number} a\n * @param {number} b\n * @returns {number}\n */"
+  ],
+  "fail": [
+    "// adds"
+  ]
+}

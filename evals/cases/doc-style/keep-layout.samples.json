@@ -1,0 +1,10 @@
+{
+  "caseId": "keep-layout",
+  "pass": [
+    "```markdown\n# Lookup\n\n**Finds a customer by any key.** Reads only; never creates a record.\n\n| | |\n| --- | --- |\n| **Keys** | email, phone, account ID |\n| **Timeout** | 30 seconds |\n| **Misses** | return an empty list |\n```"
+  ],
+  "fail": [
+    "```markdown\n# Lookup\n\n**Finds a customer by any key.** Reads only; never creates a record.\n\n| | |\n| --- | --- |\n| **Keys** | email, phone, account ID |\n| **Timeout** | 10 seconds |\n| **Misses** | return an empty list |\n```",
+    "# Lookup\n\n- Timeout: 30 seconds\n- Keys: email, phone, account ID"
+  ]
+}

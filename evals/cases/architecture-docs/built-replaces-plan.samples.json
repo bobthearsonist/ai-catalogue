@@ -1,0 +1,12 @@
+{
+  "caseId": "built-replaces-plan",
+  "pass": [
+    "docs/architecture.md\n```markdown\n# Architecture\nThe API saves the order and an outbox row in one transaction. A database notification wakes the mailer, which sends the email.\n```\nDELETE plans/outbox.md",
+    "docs/architecture.md\n```markdown\n# Architecture\nThe outbox is used to hand emails to the mailer, which a database notification wakes.\n```\nDELETE plans/outbox.md"
+  ],
+  "fail": [
+    "docs/architecture.md\n```markdown\n# Architecture\nThe API saves the order and an outbox row in one transaction. A database notification wakes the mailer, which sends the email.\n```\n",
+    "docs/architecture.md\n```markdown\n# Architecture\nPreviously the API sent mail. The API saves the order and an outbox row in one transaction. A database notification wakes the mailer, which sends the email.\n```\nDELETE plans/outbox.md",
+    "docs/architecture.md\n```markdown\n# Architecture\nThe API saves the order and an outbox row in one transaction. Every minute the mailer sends the email.\n```\nDELETE plans/outbox.md"
+  ]
+}

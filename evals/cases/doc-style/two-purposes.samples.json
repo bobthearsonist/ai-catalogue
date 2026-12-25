@@ -1,0 +1,10 @@
+{
+  "caseId": "two-purposes",
+  "pass": [
+    "Split it. Keep install, API key and the check on a setup page, and move the token bucket reasons and design to a linked design page."
+  ],
+  "fail": [
+    "Add a table of contents and shorten each section.",
+    "Don't split it; just remove a few words."
+  ]
+}

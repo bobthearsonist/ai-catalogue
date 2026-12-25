@@ -1,0 +1,12 @@
+{
+  "caseId": "internal-change-no-edit",
+  "pass": [
+    "Nothing: the parts, flows and data it describes are the same.",
+    "None. The page can stay as it is.",
+    "It doesn’t need to change."
+  ],
+  "fail": [
+    "Add the new parser's name and the retry delays to the importer section.",
+    "Update the importer box to name the new parser; the rest is unchanged."
+  ]
+}
