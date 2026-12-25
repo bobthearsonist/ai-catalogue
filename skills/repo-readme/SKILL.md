@@ -18,14 +18,9 @@ for how it reads.
    what is there, not what was intended.
 2. A tool with one script and no `docs/` gets the opening, one usage example,
    and any prerequisite or warning its user needs, with no table, map or
-   diagram.
-   For anything larger, fill in `assets/README.template.md` and delete every
-   part that would be empty, obvious or a repeat.
-3. Load `persistent-docs` for what stays out and where it goes. Also leave out
-   the roadmap and implementation details (sizes, algorithms, retry rules),
-   even when the notes you were given include them. Say in your reply what you
-   left out, and list any open work so it can be tracked. In a public
-   repository, name no private systems or people.
+   diagram. For anything larger, fill in `assets/README.template.md` and delete
+   every part that would be empty, obvious or a repeat.
+3. Treat notes you were given as source material, not an outline.
 4. Move anything deeper than the front door to its own page and link it:
    design to the architecture page (`architecture-docs`), full setup,
    configuration and troubleshooting to `docs/`. Where no page exists, link the
@@ -44,6 +39,17 @@ for how it reads.
 - **Repo map:** the folders a newcomer opens, one line each, not a full tree.
 - **Links:** worded by what the reader wants to do ("Add a camera"), not by
   file name.
+
+## Check
+
+Reread the README before you hand it over and delete:
+
+- any roadmap, planned feature, status, history or to-do list
+- any implementation detail, such as sizes, algorithms and retry rules
+- in a public repository, any private system or person
+
+Then say in your reply what you left out. `persistent-docs` says where each
+belongs.
 
 ## Dependencies
 

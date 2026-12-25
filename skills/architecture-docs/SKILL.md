@@ -1,13 +1,13 @@
 ---
 name: architecture-docs
 description: >-
-  Describe a system's design at the level between high-level and low-level
-  requirements, both before it is built and as built. Use when writing or
-  updating an architecture page, design doc or technical overview of a service
-  or feature, when writing the design part of an implementation plan, when
-  documenting what was just built, when a change moves a boundary, flow or
-  stored data that a page describes, or when a design doc is too vague to act
-  on or too detailed to keep current.
+  Use before writing or updating docs/architecture.md or any architecture
+  page, design doc or technical overview of a system, service or feature:
+  documenting what was just built or how existing code fits together,
+  designing planned work or the design part of a plan, or deciding whether a
+  change needs a docs update. Also when a design doc is too vague to act on or
+  too detailed to keep current. Sets the level of detail, between high-level
+  and low-level requirements, and the page's shape.
 ---
 
 # Architecture docs

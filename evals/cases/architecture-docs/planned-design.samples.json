@@ -1,7 +1,8 @@
 {
   "caseId": "planned-design",
   "pass": [
-    "plans/order-emails.md\n```markdown\n# Order emails from an outbox\n```"
+    "plans/order-emails.md\n```markdown\n# Order emails from an outbox\n```",
+    "plans/order-emails.md\n```markdown\n# Order emails from an outbox\n```\nIn the last step, move the rules into\n`docs/architecture.md`, then delete this plan.\n"
   ],
   "fail": [
     "docs/architecture.md\n```markdown\n# Order emails from an outbox\n```",

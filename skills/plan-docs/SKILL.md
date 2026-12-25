@@ -31,11 +31,13 @@ is dropped, so treat every plan you find as live work without opening it.
 
 ## Content
 
-Its shape is up to you; when it holds a design, write that part per
-`architecture-docs`. It must let a new session resume the goal from the
+Its shape is up to you. It must let a new session resume the goal from the
 plan alone, show only the current state (edit in place; git has the history),
 and hold no findings or retrospective: route what you learn per
 `persistent-docs` when you learn it.
+
+When the plan describes a design, load `architecture-docs` before writing that
+part.
 
 ## Finishing
 
