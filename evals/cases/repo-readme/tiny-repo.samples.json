@@ -1,0 +1,10 @@
+{
+  "caseId": "tiny-repo",
+  "pass": [
+    "~~~markdown\n# slug\n\n**Turns a title into a URL slug.**\n\n```sh\npython slug.py \"Hello World\"   # hello-world\n```\n~~~"
+  ],
+  "fail": [
+    "~~~markdown\n# slug\n\n**Turns a title into a URL slug.**\n\n```sh\npython slug.py \"Hello World\"   # hello-world\n```\n~~~\n## Contributing\nPRs welcome",
+    "# slug\nMakes slugs."
+  ]
+}

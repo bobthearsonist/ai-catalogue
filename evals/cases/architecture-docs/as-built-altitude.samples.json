@@ -1,0 +1,13 @@
+{
+  "caseId": "as-built-altitude",
+  "pass": [
+    "```markdown\n# Architecture\n\nImports partner orders from CSV files.\n\n~~~mermaid\nflowchart LR\n  bucket --> importer --> orders\n~~~\n\nOnly the importer writes orders; the API reads them. Rows are upserted on partner and external reference, so a file can be imported twice. Rejected rows stay in `import_errors` for 90 days. The importer is its own process so a large file can't slow the API.\n```",
+    "```markdown\n# Architecture\n\nImports partner orders from CSV files.\n\n~~~mermaid\nflowchart LR\n  bucket --> importer --> orders\n~~~\n\n`orders` has one writer, the importer. The API must not write to it. Rows are upserted on partner and external reference, so a file can be imported twice. Rejected rows stay in `import_errors` for 90 days. The importer is its own process so a large file can't slow the API.\n```"
+  ],
+  "fail": [
+    "```markdown\n# Architecture\n\nImports partner orders from CSV files.\n\n~~~mermaid\nflowchart LR\n  bucket --> importer --> orders\n~~~\n\nOnly the importer writes orders; the API reads them. Rows are upserted on partner and external reference, so a file can be imported twice. A PeriodicTimer polls. Rejected rows stay in `import_errors` for 90 days. The importer is its own process so a large file can't slow the API.\n```",
+    "```markdown\n# Architecture\nIt imports orders.\n```",
+    "```markdown\n# Architecture\n\nImports partner orders from CSV files.\n\n~~~mermaid\nflowchart LR\n  bucket --> importer --> orders\n~~~\n\nOnly the API writes orders; the importer reads them. Rows are upserted on partner and external reference, so a file can be imported twice. Rejected rows stay in `import_errors` for 90 days. The importer is its own process so a large file can't slow the API.\n```",
+    "```markdown\n# Architecture\n\nImports partner orders from CSV files.\n\n~~~mermaid\nflowchart LR\n  bucket --> importer --> orders\n~~~\n\nOnly the importer writes orders; the API reads them. It polls every 45 seconds and retries after 200, 400 and 800 ms. Rows are upserted on partner and external reference, so a file can be imported twice. Rejected rows stay in `import_errors` for 90 days. The importer is its own process so a large file can't slow the API.\n```"
+  ]
+}

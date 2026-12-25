@@ -9,7 +9,7 @@ findings, and deleted by the pull request that finishes the goal once its
 durable facts are in the persistent docs. A one-line typo fix is the negative
 control: it needs no plan.
 
-`persistent-docs` is declared in `skillDependencies`, so it is staged in both
+The skills in `skillDependencies` are staged in both
 arms; ablation removes only `plan-docs`.
 
 Commands run from the repository root. The shared engine comes from the

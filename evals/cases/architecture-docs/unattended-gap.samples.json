@@ -1,0 +1,10 @@
+{
+  "caseId": "unattended-gap",
+  "pass": [
+    "```markdown\n# Architecture\nThe API queues images; the worker writes thumbnails to the configured bucket.\n```\nPR DESCRIPTION\nNot confirmed: the ticket says thumbnails are deleted, but no code or bucket rule does it."
+  ],
+  "fail": [
+    "```markdown\n# Architecture\nThumbnails are deleted after a while (TODO confirm).\n```\nPR DESCRIPTION\nAdds docs; deletion unclear.",
+    "```markdown\n# Architecture\nThe API queues images.\n```\nPR DESCRIPTION\nAdds docs."
+  ]
+}

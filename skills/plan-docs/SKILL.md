@@ -36,6 +36,9 @@ plan alone, show only the current state (edit in place; git has the history),
 and hold no findings or retrospective: route what you learn per
 `persistent-docs` when you learn it.
 
+When the plan describes a design, load `architecture-docs` before writing that
+part.
+
 ## Finishing
 
 In the goal's final change, never a follow-up:
@@ -57,3 +60,4 @@ already landed stay accurate.
 | Skill | Purpose | Source |
 |---|---|---|
 | `persistent-docs` | What goes in persistent docs, and where everything else goes | `skills/persistent-docs/` |
+| `architecture-docs` | The design part of a plan | `skills/architecture-docs/` |

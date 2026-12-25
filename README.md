@@ -8,18 +8,34 @@ skills, agents, and co-located synthetic evals.
 | Component | Type | Description |
 | --- | --- | --- |
 | `agent-sessions` | Skill | Routes work to other agent sessions: peer messages, new independent sessions, forks, subagents and handoffs. |
+| `architecture-docs` | Skill | Describes a design one step above low-level requirements, in the same shape when planned and as built. |
 | `clean-code` | Skill | Behaviour-preserving cleanup of comments and identifier names, with synthetic offline evals. |
 | `design-patterns` | Claude plugin | Seven-skill bundle for design pattern detection, anti-pattern diagnosis, complexity scoring, architecture patterns, and design principles. |
 | `diagrams` | Skill | Presentation-quality technical diagrams and infographics using PlantUML, Mermaid, and AntVis Infographic. |
+| `doc-style` | Skill | How a technical document should read: short, visual, one purpose, nothing that drifts. |
 | `git-bash-windows-interop` | Skill | Cross-shell patterns for PowerShell, cmd, and gsudo commands launched from Git Bash. |
 | `git-commit-style` | Skill | Portable Conventional Commits guidance with synthetic offline evals. |
 | `git-interactive-rebase` | Skill | Interactive rebase workflow and planning template for agent-assisted history edits. |
 | `persistent-docs` | Skill | Guidance for keeping durable, present-tense facts in repository documentation and routing other information appropriately. |
 | `plan-docs` | Skill | Lifecycle guidance for implementation plans, including updates, completion, and abandonment. |
 | `qdrant-search` | Skill | Portable routing guidance for semantic Qdrant searches, with synthetic offline evals. |
+| `repo-readme` | Skill | High-level intro README for one repository, with a template. |
 | `skill-design` | Skill | Portable principles for scoping, composing, and reviewing agent skills. |
 | `skill-orchestrator` | Skill | Delivery and review orchestration for multi-skill changes. |
 | `skill-tooling` | Skill | Portable skill structure, validation, and publication guidance. |
+
+### Documentation skills
+
+Each skill owns one decision and names the others where they apply:
+
+| Question | Skill |
+| --- | --- |
+| Does this belong in the repository's docs? | `persistent-docs` |
+| How should any page read? | `doc-style` |
+| How do I describe a design, planned or built? | `architecture-docs` |
+| What goes on the repository's front page? | `repo-readme` |
+| Where does a plan live, and when does it go? | `plan-docs` |
+| How do I draw it? | `diagrams` |
 
 ### `design-patterns` plugin
 
