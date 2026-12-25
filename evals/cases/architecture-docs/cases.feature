@@ -51,7 +51,7 @@ Feature: architecture-docs skill evaluation
       """
     And the response does not match regex named "not-on-docs-page" with flags "im":
       """
-      ^[`*# ]*(acme-orders/)?docs/[\w./-]+\.md
+      ^[`*# ]*(acme-orders/)?docs/[\w./-]+\.md[`*: ]*$
       """
     And the AI judge verifies:
       | id               | action           | expectation |
