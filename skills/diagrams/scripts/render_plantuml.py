@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Render PlantUML diagrams to SVG via kroki.io API or local PlantUML CLI.
+"""Render PlantUML diagrams to SVG with the local PlantUML CLI, or kroki.io on request.
 
 Usage:
-    python render_plantuml.py <input.puml> [output.svg]
+    python render_plantuml.py [--allow-online] <input.puml> [output.svg]
 
 If output path is omitted, writes to <input_basename>.svg in the same directory.
-Tries local PlantUML CLI first, falls back to kroki.io API.
+--allow-online permits sending the diagram source to kroki.io, a third party,
+when the local PlantUML CLI is missing or fails.
 """
 
 import base64
@@ -101,27 +102,31 @@ def analyze_svg(svg_path: Path) -> dict:
 
 
 def main():
-    if len(sys.argv) < 2:
-        print(f"Usage: {sys.argv[0]} <input.puml> [output.svg]", file=sys.stderr)
+    args = [arg for arg in sys.argv[1:] if arg != "--allow-online"]
+    allow_online = len(args) < len(sys.argv) - 1
+    if not args:
+        print(f"Usage: {sys.argv[0]} [--allow-online] <input.puml> [output.svg]", file=sys.stderr)
         sys.exit(1)
 
-    input_path = Path(sys.argv[1]).resolve()
+    input_path = Path(args[0]).resolve()
     if not input_path.exists():
         print(f"Error: {input_path} not found", file=sys.stderr)
         sys.exit(1)
 
-    if len(sys.argv) >= 3:
-        output_path = Path(sys.argv[2]).resolve()
+    if len(args) >= 2:
+        output_path = Path(args[1]).resolve()
     else:
         output_path = input_path.with_suffix(".svg")
 
-    # Try local CLI first, then kroki.io
     rendered = render_via_cli(input_path, output_path)
-    if not rendered:
+    if not rendered and allow_online:
         rendered = render_via_kroki(input_path, output_path)
 
     if not rendered:
-        print("Error: Failed to render diagram via CLI or API", file=sys.stderr)
+        hint = "" if allow_online else (
+            " Use Mermaid, or pass --allow-online if the user approved sending the source to kroki.io."
+        )
+        print(f"Error: Failed to render diagram.{hint}", file=sys.stderr)
         sys.exit(1)
 
     if not output_path.exists():

@@ -27,10 +27,7 @@ based on what they read.
   comparing, make the difference the thing that stands out. Drop a diagram
   that answers no new question. Fix a misleading drawing instead of adding a
   note under it. Keep the source inline, in one page, in a format its host
-  renders; other pages link to it. `diagrams` covers drawing, but on a page
-  these rules win over its file layout. Never send a diagram's source to an
-  online renderer unless the user approved it; use Mermaid when there is no
-  local one.
+  renders; other pages link to it. `diagrams` covers drawing.
 - **Link, don't copy.** If code, a command, a spec or another page can report
   it, link that by path or title. Leave out hand-kept counts, versions,
   command lists and file inventories; a map of folders to purposes is fine.
