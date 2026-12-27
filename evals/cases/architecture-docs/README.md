@@ -1,7 +1,8 @@
 # Architecture docs evaluation
 
 The cases cover a design before it is built, the same design once it lands, an
-as-built page written from code, a change that needs no docs edit, and an
+as-built page written from code, a system with several building blocks, a page that
+already follows arc42, a change that needs no docs edit, and an
 unattended run with a fact nobody can confirm. A documentation comment on one
 method is the negative control.
 

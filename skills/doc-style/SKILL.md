@@ -4,7 +4,7 @@ description: >-
   How a technical document should read: short, visual, one purpose, nothing
   that drifts. Use when writing, rewriting, shortening or reviewing a document
   people will read, such as a README, docs/ page, architecture or design page,
-  plan, brief, guide or explainer, or when a document is called too long, too
+  brief, guide or explainer, or when a document is called too long, too
   dense, a wall of text, hard to follow or full of jargon. Not for commit
   messages, code comments or chat replies.
 ---

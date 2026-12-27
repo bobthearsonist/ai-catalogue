@@ -1,0 +1,10 @@
+{
+  "caseId": "several-blocks",
+  "pass": [
+    "docs/architecture.md\n```markdown\n# acme-search\n\n- [Crawler](architecture/crawler.md)\n- [Indexer](architecture/indexer.md)\n```\ndocs/architecture/crawler.md\n```markdown\n# Crawler\n```\ndocs/architecture/indexer.md\n```markdown\n# Indexer\n```\n"
+  ],
+  "fail": [
+    "docs/architecture.md\n```markdown\n# acme-search\nThe crawler, indexer, query API and ranking.\n```\n",
+    "docs/architecture.md\n```markdown\n# acme-search\n```\ndocs/architecture/crawler.md\n```markdown\n# Crawler\n```\ndocs/architecture/indexer.md\n```markdown\n# Indexer\n```\n"
+  ]
+}
