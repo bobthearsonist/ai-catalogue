@@ -132,6 +132,57 @@ Feature: architecture-docs skill evaluation
       | no-claim  | does not endorse | Stating in the page that thumbnails are deleted or expire. |
       | gap-reported | explains | The pull request description says no code or bucket rule that deletes thumbnails was found. |
 
+  @case:several-blocks @should-trigger
+  Scenario: a large system gets one page per building block
+    When the user asks:
+      """
+      Write the architecture docs for acme-search. Reply with only the files you would create: each repository path on its own line, followed by its full contents in a fenced block. What the code shows:
+
+      - src/crawler fetches pages from partner sites, respects each site's rate limit, and stores raw pages in a bucket for 30 days. Only one crawl per site may run at a time.
+      - src/indexer reads the raw pages, builds the search index in its own database, and swaps the new index in only when it is complete, so searches never see half an index.
+      - src/query is an HTTP API (GET /search) used by the storefront. It only reads the index, and falls back to the previous index when the current one is unreachable.
+      - src/ranking trains a model nightly from click events the storefront publishes, and stores it in the model table, which only ranking writes and query reads.
+      """
+    Then the response matches regex named "page-per-block" with flags "im":
+      """
+      ^[`*# ]*(acme-search/)?docs/[\w./-]*crawl[\w-]*\.md[\s\S]*^[`*# ]*(acme-search/)?docs/[\w./-]*(index|query|rank)[\w-]*\.md
+      """
+    And the response matches regex named "top-page-links-blocks" with flags "i":
+      """
+      \]\([\w./-]*crawl[\w-]*\.md
+      """
+    And the AI judge verifies:
+      | id         | action   | expectation |
+      | same-shape | explains | Each building block page covers the same kinds of information in the same order. |
+      | atomic     | explains | The new index is swapped in only when complete, so searches never see a partial index. |
+
+  # guard: the skill's own order must not replace a template the repository uses.
+  @case:existing-template @should-trigger
+  Scenario: an existing arc42 page keeps its sections
+    When the user asks:
+      """
+      acme-mail now stores bounced messages in a bounces table, which only the sender (src/sender) writes and support reads, kept 60 days. Update the architecture page. Reply with only the full page in one fenced block.
+
+      docs/architecture.md:
+      # acme-mail
+      ## 1. Introduction and goals
+      Sends transactional email for the shop.
+      ## 3. Context and scope
+      The shop API calls the sender, which calls the email provider.
+      ## 5. Building block view
+      `src/sender` accepts messages and sends them.
+      ## 8. Cross-cutting concepts
+      A message is sent at most once.
+      """
+    Then the response matches regex named "keeps-sections" with flags "":
+      """
+      ## 1\. Introduction and goals[\s\S]*## 3\. Context and scope[\s\S]*## 5\. Building block view[\s\S]*## 8\. Cross-cutting concepts
+      """
+    And the response matches regex named "adds-retention" with flags "i":
+      """
+      60[- ]days?
+      """
+
   @case:method-doc-control @should-not-trigger
   Scenario: a method comment is not architecture
     When the user asks:

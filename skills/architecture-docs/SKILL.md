@@ -3,11 +3,11 @@ name: architecture-docs
 description: >-
   Use before writing or updating docs/architecture.md or any architecture
   page, design doc or technical overview of a system, service or feature:
-  documenting what was just built or how existing code fits together,
-  designing planned work or the design part of a plan, or deciding whether a
-  change needs a docs update. Also when a design doc is too vague to act on or
-  too detailed to keep current. Sets the level of detail, between high-level
-  and low-level requirements, and the page's shape.
+  documenting how built code fits together, describing the design of a system
+  before it is built, or deciding whether a change needs an architecture docs
+  update. Also when a design doc is too vague to act on or too detailed to keep
+  current. Sets the level of detail, between high-level and low-level
+  requirements, and the page's shape.
 ---
 
 # Architecture docs
@@ -35,22 +35,34 @@ it. Give a number only when users or something outside the component rely on it.
 
 ## Shape
 
-One page, `docs/architecture.md` unless the repository has its own place. Use
-these parts in this order. Skip a part that would be empty or would repeat
-another; a small system may need only the first two and its rules.
+One page, `docs/architecture.md` unless the repository has its own place. If it
+already follows a template such as arc42, keep that template's sections and put
+these parts where they fit. Otherwise use them in this order. Skip a part that
+would be empty or would repeat another; a small system may need only the first
+two and its rules.
 
 1. **What it is:** one paragraph with its boundary, including what it does not do.
 2. **Topology:** a diagram of the parts, the external systems and what crosses
    each edge.
-3. **Flows:** a sequence diagram where order, timing or failure matters and the
+3. **Interfaces:** a table of what others call, send or receive: direction,
+   contract, purpose. Leave out how it is polled, called or retried. Skip the
+   table when the topology's edges already say this.
+4. **Flows:** a sequence diagram where order, timing or failure matters and the
    topology can't show it, or a table where the logic is a set of cases.
-4. **Rules:** what must stay true, its reason, and the module that holds it.
-5. **Data:** a table of what is stored, where, who writes it and how long it lives.
-6. **Why it is built this way:** the present-tense reason for any other choice a
+5. **Rules:** what must stay true, its reason, and the module that holds it.
+6. **Data:** a table of what is stored, where, who writes it and how long it lives.
+7. **Why it is built this way:** the present-tense reason for any other choice a
    reader would undo without it.
-7. **Code map:** folder or module to responsibility, not classes.
+8. **Code map:** folder or module to responsibility, not classes.
 
-Give a part its own linked page only when it has a different reader.
+When a system has several building blocks with their own flows, rules and data,
+give each block a page with these same parts, and keep the top page to what
+spans them, with a link to each. State each rule on one page only. Otherwise
+split a page only for a different reader.
+
+Put known problems in the design on their own linked page: what can go wrong
+and under which conditions, in the present tense. Their status and owner stay
+in the tracker.
 
 ## Planned and built
 
@@ -81,6 +93,10 @@ request, not in the page.
 
 Every part, edge and path on the page exists in the code, or in the plan is
 marked new.
+
+Then reread the page, diagrams and tables included, and delete every class or
+method name, private field, and any interval, delay or size that nobody outside
+the component relies on.
 
 ## Dependencies
 
