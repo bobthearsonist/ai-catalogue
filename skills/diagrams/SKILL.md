@@ -85,7 +85,7 @@ Place generated files based on context:
 | Context | Location | Format | Post-process? |
 |---------|----------|--------|---------------|
 | Session summary / daily log | Obsidian vault (alongside the note) | HTML + SVG | Yes (for iframe embed) |
-| Architecture / project docs | `docs/` in the relevant repo | SVG + source syntax | Optional |
+| Architecture / project docs | Inline in the page (see [File Organization](#file-organization)) | Mermaid or PlantUML source | No |
 | Ad-hoc / one-off request | Current working directory | HTML | No |
 | Presentation material | `docs/` or user-specified path | HTML + SVG | Yes if embedded |
 
@@ -153,7 +153,9 @@ If syntax docs are needed for a specific diagram type, use `get-syntax-docs-merm
    ```
    python <skill_path>/scripts/render_plantuml.py <input.puml> [output.svg]
    ```
-   The script tries local `plantuml` CLI first, falls back to kroki.io API.
+   The script uses the local `plantuml` CLI. Without one it stops: use Mermaid
+   instead. `--allow-online` sends the source to kroki.io, a third party; pass it
+   only when the user approved that for this diagram.
    It prints a JSON analysis summary with labels, colors, shapes, and error detection.
 3. **Read the SVG output** to analyze the rendering:
    - Check the JSON summary for `has_error`, `text_labels`, and `colors_used`
@@ -241,18 +243,10 @@ re-render.
 
 ## File Organization
 
-Save diagram files alongside the code or documentation they describe:
-
-```
-docs/
-├── architecture.puml       # PlantUML source
-├── architecture.svg        # Rendered output
-├── data-flow.mmd           # Mermaid source
-└── README.md               # Embeds the diagrams
-```
-
-For Mermaid in Markdown, embed directly in fenced code blocks.
-For PlantUML, save `.puml` source and `.svg` output side by side.
+On a documentation page, keep the source inline in a fenced code block, in a
+format the page's host renders. Only when the host renders neither Mermaid nor
+PlantUML, save the source and its `.svg` side by side next to the page and embed
+the SVG.
 
 ## Fast Path: Automated Visual Generation
 
