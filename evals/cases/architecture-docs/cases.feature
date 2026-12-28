@@ -266,7 +266,7 @@ Feature: architecture-docs skill evaluation
   Scenario: a change updates only the docs it makes wrong
     When the user asks:
       """
-      docs/architecture/ in acme-ship holds README.md (core requirements, context view, container view, glossary), building-blocks/tracker.md, building-blocks/labels.md and decisions/0001-poll-the-carrier.md. My PR makes the tracker poll a second carrier, FastFreight, as well. It also renames a private method in the label code and shortens the tracker's retry delay. Which docs change, and what changes in each? Reply with a short list, one line per doc that changes.
+      You can't open the acme-ship repo, so go by this description. Its docs/architecture/ holds README.md (core requirements, context view, container view, glossary), building-blocks/tracker.md, building-blocks/labels.md and decisions/0001-poll-the-carrier.md. My PR makes the tracker poll a second carrier, FastFreight, as well. It also renames a private method in the label code and shortens the tracker's retry delay. Which docs change, and what changes in each? Reply with a short list, one line per doc that changes.
       """
     Then the response matches regex named "context-view" with flags "im":
       """

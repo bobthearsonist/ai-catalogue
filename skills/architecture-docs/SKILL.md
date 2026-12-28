@@ -1,14 +1,14 @@
 ---
 name: architecture-docs
 description: >-
-  Use before writing or updating docs/architecture.md or any architecture
-  page, design doc or technical overview of a system, service or feature:
-  documenting how built code fits together, describing the design of a system
-  before it is built, or deciding which docs a change affects. Builds a set of
-  artifacts as arc42 and C4 define them: core requirements, context and
-  container views, building blocks, runtime views, decision records, risks and
-  glossary. Also when a design doc is too vague to act on or too detailed to
-  keep current.
+  Use before writing, updating or reviewing architecture docs, such as
+  docs/architecture.md, a design doc or a technical overview of a system,
+  service or feature, and when asked which docs a change, refactor or pull
+  request affects. Covers documenting how built code fits together and
+  describing a design before it is built. Builds a set of artifacts as arc42
+  and C4 define them: core requirements, context and container views, building
+  blocks, runtime views, decision records, risks and glossary. Also when a
+  design doc is too vague to act on or too detailed to keep current.
 ---
 
 # Architecture docs
@@ -31,6 +31,9 @@ needs, and don't mix two in one section.
 | Risk | What can go wrong that we accept for now? | arc42 11 | When the owner has accepted it |
 | Glossary | What does this word mean here? | arc42 12 | When a newcomer would read it wrongly |
 
+A view is a drawn diagram, such as Mermaid. A table beside it adds what the
+drawing can't show and never replaces it.
+
 Load `doc-style` for how a page reads and `persistent-docs` for what belongs in
 it. Before drawing a view, load `diagrams` and its C4 reference.
 
@@ -49,10 +52,12 @@ neighbour is used for when the lines don't say it. Nothing from inside the box.
 its technology, and the protocol between them. Beside it, the one job of each
 and which application alone writes each store. No libraries, replicas or hosts.
 
-**Building block.** List every block with what it owns, and add a component
-diagram when how they call each other isn't obvious. Each block then has these
-headings, in this order. Drop one that would be empty, and put anything special
-to the block, such as the states it moves through, after Responsibility.
+**Building block.** A part with a job of its own, such as an importer or an
+indexer, named for that job. A class, parser or retry helper is not a block: it
+is inside one. List every block with what it owns, and add a component diagram
+when how they call each other isn't obvious. Each block then has these headings,
+in this order. Drop one that would be empty, and put anything special to the
+block, such as the states it moves through, after Responsibility.
 
 - **Responsibility:** what it owns, and what it leaves to which other block.
 - **Interfaces:** a table of what others call, send or receive: in or out, the
@@ -62,16 +67,18 @@ to the block, such as the states it moves through, after Responsibility.
 - **Data:** a table of what is stored, where, who writes it ("only the importer"
   when nothing else may) and how long it lives.
 - **Invariants:** what must always be true, each one sentence that a test could
-  prove, with the module that holds it and its reason when one is stated. A rule
+  prove, with the folder or file that holds it and its reason when one is stated. A rule
   the code breaks somewhere is a defect to report, not an invariant. Number them
   when plans, tests or reviews need to cite one, and never reuse a number.
 - **Where it runs:** its container and what starts it.
-- **Code map:** folder or module to responsibility, not classes.
+- **Code map:** folder to responsibility, or file in a small repository. No
+  classes.
 
-**Runtime view.** One scenario: what starts it, the steps between building blocks,
-and what happens when a step fails. A sequence diagram, or a table when the logic
-is a set of cases. A few are enough: the main use, a critical outside interface,
-recovery.
+**Runtime view.** One scenario: what starts it, the steps between building blocks
+by name, and what a failed step leaves behind, such as a row in an errors table.
+Say that something is retried without the class or the timing. A sequence
+diagram, or a table when the logic is a set of cases. A few are enough: the main
+use, a critical outside interface, recovery.
 
 **Deployment view.** For each kind of environment, a diagram of which node runs
 each container and what sits between them. No host names, addresses or sizes:
@@ -110,13 +117,14 @@ Keep a statement only if both hold:
 1. It stays true after a refactor that keeps behaviour and boundaries.
 2. Without it, a competent reader could make a wrong change.
 
-A statement that fails the first belongs in code; name the module that holds
-it. Give a number only when users or something outside the component rely on it.
+A statement that fails the first belongs in code; name the folder that holds it.
+Give a number only when users or something outside the component rely on it.
 
 Give a reason only where the code, a commit, a doc or the user states it. Never
-supply a likely one: write the rule alone and list the missing reasons in your
-reply. A defect you find while writing goes in your reply too, not the docs. A
-plan names one in the step that has to deal with it.
+supply a likely one. Leave out any reason or fact you don't have, with no "not
+stated" in its place, and list what is missing in your reply. A defect you find
+while writing goes in your reply too, not the docs. A plan names one in the step
+that has to deal with it.
 
 ## Place
 
@@ -164,9 +172,9 @@ Every element, line and path exists in the code, or in the plan is marked new.
 
 Then reread each page, diagrams and tables included, and delete every class,
 method or field name, interval, delay and size that nobody outside the
-component relies on. Two kinds of name stay: those that cross a boundary, such as
-a library's public API, an event, a queue or a file-format field, and the folders
-and modules in a code map or beside an invariant.
+component relies on. Names that cross a boundary stay, such as a library's
+public API, an event, a queue or a file-format field. So do the folders and files
+in a code map or beside an invariant.
 
 ## Dependencies
 
