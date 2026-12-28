@@ -7,8 +7,8 @@ agent draw it, the same way every time, whether someone is watching or not.
 1. Three drawings are enough to see what a system is.
 2. A change is drawn before it is built, and the docs show it as built afterwards.
 3. Every drawing uses the same colours, shapes and words.
-4. A script rejects a drawing that doesn't render, vanishes on a dark page or
-   leaves a line unexplained.
+4. A script fails a page whose drawings don't render, vanish on a dark page or
+   leave a line unexplained, so a pipeline can check it without a person.
 5. Each skill decides one thing and names the others instead of copying them.
 6. They assume no company, note app or documentation host.
 
@@ -88,6 +88,16 @@ sequenceDiagram
 *D3. The life of one change. Solid is an action, dashed is an answer. The plan ends
 when the docs show everything it described.*
 
+## Checking a page
+
+```sh
+python skills/diagrams/scripts/check_diagrams.py docs/architecture.md --require-diagram --render out
+```
+
+It exits with 1 when there is an error, so a pipeline can stop on it. `--render`
+also draws each picture into `out` for a person or an agent to look at, which is
+the only way to notice overlapping text or a confusing layout.
+
 ## Rules
 
 1. A plan is deleted by the change that finishes its goal, so any plan you find is
@@ -96,6 +106,8 @@ when the docs show everything it described.*
    too.
 3. Every example in `skills/diagrams/references/` passes the checker on every host
    it knows. `evals/tests/check-diagrams.test.mjs` holds this.
+4. An eval prompt never tells the story the examples tell, or an answer could pass
+   by copying one. `evals/tests/documentation-skills.test.mjs` holds this.
 
 ## Links
 
