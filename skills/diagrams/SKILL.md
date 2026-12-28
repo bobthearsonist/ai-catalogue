@@ -85,7 +85,7 @@ Place generated files based on context:
 | Context | Location | Format | Post-process? |
 |---------|----------|--------|---------------|
 | Session summary / daily log | Obsidian vault (alongside the note) | HTML + SVG | Yes (for iframe embed) |
-| Architecture / project docs | Inline in the page (see [File Organization](#file-organization)) | Mermaid or PlantUML source | No |
+| Architecture / project docs | See [File Organization](#file-organization) | Mermaid or PlantUML source; SVG for an infographic | No |
 | Ad-hoc / one-off request | Current working directory | HTML | No |
 | Presentation material | `docs/` or user-specified path | HTML + SVG | Yes if embedded |
 
@@ -137,7 +137,9 @@ Include from the start:
 
 #### Mermaid Rendering
 
-Use the built-in VS Code tools in this order:
+Use the VS Code tools below when you have them. Otherwise run
+`mmdc -i <page.md> -o <temp folder>/out.md` and look at the images. With
+neither, say in your reply that the diagram was not rendered.
 
 1. **Validate syntax** — use `mermaid-diagram-validator` tool
    - Fix any reported errors before proceeding
@@ -153,9 +155,10 @@ If syntax docs are needed for a specific diagram type, use `get-syntax-docs-merm
    ```
    python <skill_path>/scripts/render_plantuml.py <input.puml> [output.svg]
    ```
-   The script uses the local `plantuml` CLI. Without one it stops: use Mermaid
-   instead. `--allow-online` sends the source to kroki.io, a third party; pass it
-   only when the user approved that for this diagram.
+   The script uses the local `plantuml` CLI. If it reports a PlantUML error, fix
+   the source and render again. If no CLI is installed, use Mermaid instead.
+   `--allow-online` sends the source to kroki.io, a third party, when the CLI is
+   missing or fails; pass it only when the user approved that for this diagram.
    It prints a JSON analysis summary with labels, colors, shapes, and error detection.
 3. **Read the SVG output** to analyze the rendering:
    - Check the JSON summary for `has_error`, `text_labels`, and `colors_used`
@@ -243,10 +246,10 @@ re-render.
 
 ## File Organization
 
-On a documentation page, keep the source inline in a fenced code block, in a
-format the page's host renders. Only when the host renders neither Mermaid nor
-PlantUML, save the source and its `.svg` side by side next to the page and embed
-the SVG.
+On a documentation page, keep Mermaid or PlantUML source inline in a fenced code
+block, in a format the page's host renders. For an infographic, or when the host
+renders neither, save the source and its `.svg` side by side next to the page
+and embed the SVG.
 
 ## Fast Path: Automated Visual Generation
 
