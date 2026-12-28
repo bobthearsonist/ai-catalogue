@@ -29,6 +29,10 @@ LABEL_LIMIT = 45
 # Characters of a block's condition that fit between two neighbouring participants.
 CONDITION_LIMIT = 25
 RENDER_TIMEOUT = 180
+# Pixels a drawing may need before a page shrinks its text too far to read, and the
+# sizes that estimate them for Mermaid's 16 px text.
+WIDTH_LIMIT = 1200
+CHARACTER, WRAP, BOX_PADDING, LABELLED_GAP, BARE_GAP = 7.5, 200, 30, 100, 30
 
 FENCE = re.compile(r"^([ \t]*)(`{3,}|~{3,})[ \t]*(.*)$")
 COLON_FENCE = re.compile(r"^([ \t]*):::[ \t]*mermaid[ \t]*$")
@@ -41,6 +45,9 @@ AZURE_TYPES = ("graph", "sequenceDiagram", "gantt", "classDiagram", "stateDiagra
 # These write titles, dates or legends straight onto the page, so only the page's own theme suits them.
 PAGE_THEME_TYPES = ("gantt", "timeline", "pie", "journey")
 LIGHT_THEMES = ("neutral", "default", "base")
+# Statements that belong inside a diagram. One of these where the type should be means nothing is drawn.
+NOT_A_TYPE = ("classDef", "class", "style", "linkStyle", "click", "subgraph", "end", "direction", "participant",
+              "actor", "autonumber", "note", "Note", "rect", "state", "section", "title")
 
 VAGUE_LABELS = ("uses", "calls", "connects", "connects to", "talks to", "interacts with")
 CHANGE_CLASSES = ("new", "changed", "removed", "unconfirmed")
@@ -589,6 +596,37 @@ def check_size(diagram, content, max_elements):
                       "or leave out detail")
 
 
+def text_width(label):
+    return min(WRAP, CHARACTER * max(len(line) for line in label_lines(label)))
+
+
+def check_width(diagram, source, content):
+    """Boxes side by side add up, and a page shrinks a wide drawing until nobody can read it."""
+    sideways = (diagram.type in GRAPH_TYPES and re.match(r"\s*[\w-]+\s+(LR|RL)\b", source)
+                or diagram.type in STATE_TYPES and re.search(r"^\s*direction\s+(LR|RL)\b", source, re.MULTILINE))
+    # A drawing this large is reported by its size, and could exhaust the recursion below.
+    if not sideways or len(content.lines_of) > 200:
+        return
+    following, widest = {}, {}
+    for link in content.links:
+        following.setdefault(link.source, []).append(link)
+
+    def reach(name, before):
+        """Width of the longest chain that starts at this box."""
+        if name not in widest:
+            before = before | {name}
+            rest = [(text_width(link.label) + LABELLED_GAP if link.label else BARE_GAP) + reach(link.target, before)
+                    for link in following.get(name, []) if link.target not in before]
+            widest[name] = text_width(content.label(name)) + BOX_PADDING + max(rest, default=0)
+        return widest[name]
+
+    width = max((reach(name, frozenset()) for name in content.elements()), default=0)
+    if width > WIDTH_LIMIT:
+        yield problem(diagram.line, "warning", "too-wide",
+                      f"about {round(width, -2):.0f} pixels wide, so a page shrinks its text until nobody can read "
+                      "it: run it top to bottom with TB, or split it")
+
+
 def check_isolated(diagram, content):
     if diagram.type not in GRAPH_TYPES:
         return
@@ -700,6 +738,10 @@ def check_diagram(diagram, args, bare):
         source = without_preamble(diagram.body)
         diagram.type = diagram_type(source)
         content = read_content(diagram, source)
+        if diagram.type in NOT_A_TYPE:
+            problems.append(problem(diagram.line, "error", "does-not-render",
+                                    f'it starts with "{diagram.type}", not with its type: put the type, such as '
+                                    "graph TB, right after the init line"))
     else:
         diagram.type = "plantuml"
     # A bare .mmd file has nowhere to put a caption.
@@ -712,6 +754,7 @@ def check_diagram(diagram, args, bare):
     problems.extend(check_size(diagram, content, args.max_elements))
     problems.extend(check_isolated(diagram, content))
     if diagram.language == "mermaid":
+        problems.extend(check_width(diagram, source, content))
         problems.extend(check_dark_page(diagram, source, content))
     if args.host:
         problems.extend(check_host(diagram, source, content, args.host))

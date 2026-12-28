@@ -9,8 +9,8 @@ table and a commit message are the negative controls.
 The prompts tell different stories from the skill's examples. When both told the
 same one, answers passed by copying the example, down to parts nobody asked for.
 
-The checks grade the choice of drawing and what it says in words. To grade the
-drawings themselves, run the skill's own checker over the saved answers.
+The checks grade the choice of drawing and what it says in words. They can't tell
+whether it renders or can be read, so grade the drawings of a finished run too.
 
 From `evals/`, after `npm ci --ignore-scripts`:
 
@@ -18,4 +18,5 @@ From `evals/`, after `npm ci --ignore-scripts`:
 npx ai-evals validate --config diagrams-evals.json --suite diagrams
 npx ai-evals run --config diagrams-evals.json --suite diagrams --runs 3 --dry-run
 node --test tests/documentation-skills.test.mjs
+python grade_drawings.py .work/diagrams-runs/<run> --render
 ```

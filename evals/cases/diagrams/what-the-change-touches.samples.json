@@ -9,6 +9,7 @@
     "```mermaid\n%%{init: {\"theme\": \"neutral\"}}%%\ngraph LR\n  app[\"Web app\"]:::changed -->|\"stores the original\"| bucket[(Photo bucket)]\n  resizer[\"Resizer<br/>[NEW]\"]:::new -->|writes three sizes| bucket\n  app -.->|\"[REMOVED] writes three sizes\"| bucket\n  classDef new fill:#e3f4e7\n```\n*D1. What changes. Green is new.*\n",
     "```mermaid\n%%{init: {\"theme\": \"neutral\"}}%%\ngraph LR\n  app[\"Web app<br/>[CHANGED]\"]:::changed -->|\"stores the original\"| bucket[(Photo bucket)]\n  resizer[\"Resizer<br/>[NEW]\"]:::new -->|writes three sizes| bucket\n  app -.->|\"writes three sizes\"| bucket\n  classDef new fill:#e3f4e7\n```\n*D1. What changes. Green is new.*\n",
     "```mermaid\ngraph LR\n  app[\"Web app<br/>[CHANGED]\"]:::changed -->|\"stores the original\"| bucket[(Photo bucket)]\n  resizer[\"Resizer<br/>[NEW]\"]:::new -->|writes three sizes| bucket\n  app -.->|\"[REMOVED] writes three sizes\"| bucket\n  classDef new fill:#e3f4e7\n```\n*D1. What changes. Green is new.*\n",
-    "The resizer is new, the web app changed and no longer writes sizes."
+    "The resizer is new, the web app changed and no longer writes sizes.",
+    "```mermaid\n%%{init: {\"theme\": \"neutral\"}}%%\n  classDef changed fill:#fff0d9\ngraph LR\n  app[\"Web app<br/>[CHANGED]\"]:::changed -->|\"stores the original\"| bucket[(Photo bucket)]\n  resizer[\"Resizer<br/>[NEW]\"]:::new -->|writes three sizes| bucket\n  app -.->|\"[REMOVED] writes three sizes\"| bucket\n  classDef new fill:#e3f4e7\n```\n*D1. What changes. Green is new.*\n"
   ]
 }

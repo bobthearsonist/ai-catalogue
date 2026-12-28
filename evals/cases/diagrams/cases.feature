@@ -84,6 +84,10 @@ Feature: diagrams skill evaluation
       """
       ^(?![\s\S]*(?:classDef|linkStyle|\nstyle )[\s\S]*)|%%\{[^}]*theme
       """
+    And the response does not match regex named "colours-below-the-type" with flags "":
+      """
+      ```mermaid\s*\n(?:\s*%%[^\n]*\n)*\s*(?:classDef|linkStyle|style)\b
+      """
 
   @case:how-it-behaves-differently @should-trigger
   Scenario: a behaviour change puts today and after side by side
@@ -148,6 +152,10 @@ Feature: diagrams skill evaluation
     And the response matches regex named "removed-line-stays-visible" with flags "i":
       """
       \bsite\b[^\n]*\b(?:removed|no longer|gone|stops?)\b[^\n]*\bdb\b
+      """
+    And the response does not match regex named "colours-below-the-type" with flags "":
+      """
+      ```mermaid\s*\n(?:\s*%%[^\n]*\n)*\s*(?:classDef|linkStyle|style)\b
       """
 
   # guard: facts with no flow between them are not a drawing.

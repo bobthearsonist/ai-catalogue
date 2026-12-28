@@ -177,6 +177,31 @@ each(
   ],
 );
 
+const row = (direction, boxes) => fence(`graph ${direction}\n${Array.from({ length: boxes - 1 },
+  (_, k) => `n${k}["Orders service ${k}"] -->|"order and its rows"| n${k + 1}["Orders service ${k + 1}"]`).join('\n')}`);
+
+each(
+  'too-wide',
+  [
+    row('LR', 5),
+    row('RL', 6),
+    fence(`stateDiagram-v2\ndirection LR\n${Array.from({ length: 6 }, (_, k) => `s${k} --> s${k + 1}: payment confirmed`).join('\n')}`),
+  ],
+  [
+    row('LR', 3),
+    row('TB', 9),
+    graph('a -->|sends| b\nb -->|answers| a'),
+    fence('graph LR\na["1. Table"] --> b["2. Copy"] --> c["3. Screen"] --> d["4. Letters"] --> e["5. Drop"]', 'A line means "first".'),
+  ],
+);
+
+test('a statement where the type should be is an error, not a clean page', { skip }, () => {
+  const colours = 'classDef new fill:#e3f4e7';
+  assert.ok(has('does-not-render', fence(`${neutral}\n${colours}\ngraph LR\na:::new -->|sends| b`, 'Green is new.')));
+  assert.ok(!has('does-not-render', fence(`${neutral}\ngraph LR\na:::new -->|sends| b\n${colours}`, 'Green is new.')));
+  assert.ok(!has('does-not-render', fence('mindmap\n  root')));
+});
+
 const pinned = fence(`${neutral}\ngraph TB\na -->|sends| b`, 'D1. One.');
 
 each(

@@ -72,7 +72,7 @@ empty:
   when one is stated. Put the number on the drawing where the rule applies, if it
   has a place there, and never reuse one. Say so when a rule holds only for some
   configurations. A rule the code breaks somewhere is a defect to report, not an
-  invariant, and a core requirement isn't repeated as one.
+  invariant. A core requirement isn't repeated as one unless the block adds to it.
 - **Where it runs:** its container and what starts it.
 - **Code map:** where to start reading: folder to responsibility, or file in a
   small repository. No classes.
@@ -143,7 +143,7 @@ change that alters no answer needs no docs edit.
 - **Planned:** the design goes in the goal's plan, which `plan-docs` opens with
   its own drawings, or in the pull request description when a single change needs
   no plan. It goes on a docs page only if the user names one. Show only what
-  changes, and name the pages and numbered drawings it will make wrong.
+  changes, and name the pages and drawings it will make wrong.
 - **Built:** a change that lands part of the design updates those drawings and
   texts in the same change, checked against the code as it leaves it, in the
   present tense and in the ordinary colours, without the change marks and the
