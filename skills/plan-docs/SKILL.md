@@ -30,15 +30,17 @@ is dropped, so treat every plan you find as live work without opening it.
 
 ## Content
 
-Its shape is up to you. It must let a new session resume the goal from the
-plan alone, show only the current state (edit in place; git has the history),
-and hold no findings or retrospective: route what you learn per
-`persistent-docs` when you learn it. An answer that later steps build on
-replaces its open question in the design.
+When the work changes a design, load `architecture-docs` before you write. The
+plan then holds a diagram with the new and changed parts marked, a before and
+after table, and steps that each name the artifacts they change and a result
+someone can observe. Otherwise its shape is up to you.
 
-The exception is a design: load `architecture-docs` before writing that part and
-write it as the artifacts it changes. Keep what you couldn't confirm as an open
-question that names the step it blocks.
+It must let a new session resume the goal from the plan alone, show only the
+current state (edit in place; git has the history), and hold no findings or
+retrospective: route what you learn per `persistent-docs` when you learn it. An
+answer that later steps build on replaces its open question.
+
+Keep what you couldn't confirm as an open question that names the step it blocks.
 
 ## Finishing
 
