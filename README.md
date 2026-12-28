@@ -17,7 +17,7 @@ skills, agents, and co-located synthetic evals.
 | `git-commit-style` | Skill | Portable Conventional Commits guidance with synthetic offline evals. |
 | `git-interactive-rebase` | Skill | Interactive rebase workflow and planning template for agent-assisted history edits. |
 | `persistent-docs` | Skill | Guidance for keeping durable, present-tense facts in repository documentation and routing other information appropriately. |
-| `plan-docs` | Skill | Lifecycle guidance for implementation plans, including updates, completion, and abandonment. |
+| `plan-docs` | Skill | Implementation plans that open with drawings of the change, stay current while it is built, and are deleted when it is done. |
 | `qdrant-search` | Skill | Portable routing guidance for semantic Qdrant searches, with synthetic offline evals. |
 | `repo-readme` | Skill | High-level intro README for one repository: core requirements first, links last. |
 | `skill-design` | Skill | Portable principles for scoping, composing, and reviewing agent skills. |

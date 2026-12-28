@@ -58,7 +58,7 @@ readers.
 
 | Drawing | Blue | Grey | Green | Amber | Red |
 |---|---|---|---|---|---|
-| Structure | ours | outside | | | |
+| Structure and data flow | ours | outside | | | |
 | Change map | | stays | new | changed | removed |
 | Today and after | | the same in both | after | today | |
 | Step graph | next | deferred | done | to do | blocked |
