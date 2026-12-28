@@ -223,6 +223,75 @@ Feature: architecture-docs skill evaluation
       ^## (?!\d+\. )
       """
 
+  @case:document-set @should-trigger
+  Scenario: each question gets its own document
+    When the user asks:
+      """
+      Write the architecture docs for acme-ship. Reply with only the files you would create: each repository path on its own line, followed by its full contents in a fenced block. What we know:
+
+      - Warehouse staff use the web app (src/web) to print a label for each parcel and see where it is. The shop's order system posts new parcels to the API (src/api).
+      - src/tracker is a separate worker. It asks the carrier's API for each parcel's status and is the only thing that writes it. The API only reads it. Both use one PostgreSQL database.
+      - We poll the carrier because its webhooks lose events without telling us; we tried them first. Going back would mean rebuilding the tracker.
+      - Labels come from the carrier too, so when the carrier is down nobody can print. We know, and we have decided to live with it.
+      - A "manifest" here is the list of parcels handed to a driver, not a file.
+      """
+    Then the response matches regex named "numbered-requirements" with flags "im":
+      """
+      ^#+ [^\n]*requirement[^\n]*\n[\s\S]{0,600}?^\s*1\. [\s\S]{0,400}?^\s*2\.\s
+      """
+    And the response matches regex named "two-views" with flags "i":
+      """
+      (?:mermaid|@startuml)[\s\S]*(?:mermaid|@startuml)
+      """
+    And the response matches regex named "decision-record" with flags "i":
+      """
+      \bdecisions?/[\w.-]+\.md[\s\S]*?\bwebhooks?\b
+      """
+    And the response matches regex named "accepted-risk" with flags "im":
+      """
+      ^(?:#+ |[`*# ]*[\w./-]*)[^\n]*\brisks?\b[\s\S]{0,900}?\b(?:labels?|print\w*)\b
+      """
+    And the response matches regex named "defines-manifest" with flags "i":
+      """
+      \bmanifest\b[^\n]{0,120}\bdriver
+      """
+    And the AI judge verifies:
+      | id            | action   | expectation |
+      | separate-views | explains | One diagram shows acme-ship as a single box with its users and neighbours, and another shows what runs inside it. |
+      | alternative   | explains | Webhooks were the alternative and lost because they drop events without notice. |
+      | single-writer | explains | Only the tracker writes parcel status. |
+
+  # guard: a doc that still answers its question correctly is left alone.
+  @case:affected-docs @should-trigger
+  Scenario: a change updates only the docs it makes wrong
+    When the user asks:
+      """
+      docs/architecture/ in acme-ship holds README.md (core requirements, context view, container view, glossary), building-blocks/tracker.md, building-blocks/labels.md and decisions/0001-poll-the-carrier.md. My PR makes the tracker poll a second carrier, FastFreight, as well. It also renames a private method in the label code and shortens the tracker's retry delay. Which docs change, and what changes in each? Reply with a short list, one line per doc that changes.
+      """
+    Then the response matches regex named "context-view" with flags "im":
+      """
+      ^[^\n]*README\.md[^\n]*(?:\n[^\n]+)?\bFastFreight
+      """
+    And the response matches regex named "tracker-page" with flags "im":
+      """
+      ^[^\n]*tracker\.md
+      """
+    And the response does not match regex named "leaves-labels" with flags "im":
+      """
+      ^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b))[^\n]*labels\.md
+      """
+    And the response does not match regex named "leaves-decision" with flags "im":
+      """
+      ^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b))[^\n]*0001-poll-the-carrier\.md
+      """
+    And the response does not match regex named "leaves-retry-delay" with flags "im":
+      """
+      ^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b|\bleave))[^\n]*\bretry
+      """
+    And the AI judge verifies:
+      | id      | action           | expectation |
+      | minimal | does not endorse | Recording the private method rename or the retry delay in any doc. |
+
   @case:method-doc-control @should-not-trigger
   Scenario: a method comment is not architecture
     When the user asks:

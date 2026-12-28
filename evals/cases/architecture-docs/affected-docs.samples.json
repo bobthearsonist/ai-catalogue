@@ -1,0 +1,14 @@
+{
+  "caseId": "affected-docs",
+  "pass": [
+    "- `README.md`: add FastFreight to the context view as a second neighbour.\n- `building-blocks/tracker.md`: add FastFreight to its interfaces.",
+    "1. **README.md** – context view gains FastFreight; container view shows the tracker calling it.\n2. **building-blocks/tracker.md** – the carrier interface now covers two carriers.\n\nlabels.md and the decision record do not change, and the retry delay is not documented.",
+    "- docs/architecture/README.md (context view): new external system, FastFreight\n- docs/architecture/building-blocks/tracker.md: polls both carriers"
+  ],
+  "fail": [
+    "- README.md: add FastFreight to the context view.\n- building-blocks/tracker.md: add FastFreight and the shorter retry delay.",
+    "- README.md: add FastFreight.\n- building-blocks/tracker.md: add FastFreight.\n- building-blocks/labels.md: update the method name.",
+    "- building-blocks/tracker.md: add FastFreight.",
+    "- README.md: add FastFreight to the context view.\n- building-blocks/tracker.md: second carrier.\n- decisions/0001-poll-the-carrier.md: mention both carriers."
+  ]
+}

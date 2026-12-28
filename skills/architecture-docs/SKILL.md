@@ -4,21 +4,42 @@ description: >-
   Use before writing or updating docs/architecture.md or any architecture
   page, design doc or technical overview of a system, service or feature:
   documenting how built code fits together, describing the design of a system
-  before it is built, or deciding whether a change needs an architecture docs
-  update. Also when a design doc is too vague to act on or too detailed to keep
-  current. Sets the level of detail, between high-level and low-level
-  requirements, and the page's shape.
+  before it is built, or deciding which docs a change affects. Builds a set of
+  artifacts as arc42 and C4 define them: core requirements, context and
+  container views, building blocks, runtime views, decision records, risks and
+  glossary. Also when a design doc is too vague to act on or too detailed to
+  keep current.
 ---
 
 # Architecture docs
 
-Load `doc-style` for how the page reads and `persistent-docs` for what belongs
-in it.
+Architecture docs are a set of artifacts. Each answers one question and follows
+one definition: arc42 says what it holds and C4 how it is drawn. Build the ones
+this system needs, and don't mix two in one section.
 
-## Altitude
+| Artifact | Answers | Defined by | Build it |
+|---|---|---|---|
+| Core requirements | Why does it exist, and what must it do? | arc42 1 | Always |
+| Context view | Who uses it, and what does it talk to? | arc42 3, C4 system context | Always |
+| Container view | What runs, what stores data, and how do they talk? | arc42 5, C4 container | Unless one process is all there is |
+| Building block | What does this part own, and what must it never break? | arc42 5, C4 component | For each part with its own rules or data |
+| Runtime view | What happens, in what order? | arc42 6, C4 dynamic | When order, timing or failure matters |
+| Deployment view | What runs where? | arc42 7, C4 deployment | When environments differ in shape |
+| Concept | Which rule do several parts follow? | arc42 8 | When building blocks share one |
+| Decision record | Why this, and not the alternative? | arc42 9 | When the choice is costly to reverse and a real alternative lost |
+| Risk | What can go wrong that we accept for now? | arc42 11 | When the owner has accepted it |
+| Glossary | What does this word mean here? | arc42 12 | When a newcomer would read it wrongly |
 
-Write one step above low-level requirements: the reader can tell where a
-change goes and what it must not break, and opens the code to make it.
+Load [definitions.md](references/definitions.md) before writing any of them: it
+says what each holds and leaves out. Load `diagrams` and its C4 reference before
+drawing a view, `doc-style` for how a page reads, and `persistent-docs` for what
+belongs in it.
+
+## Level of detail
+
+The set sits between requirements and code. Core requirements say what must be
+true for the user, not how. Building blocks are the lowest level: below them is
+code, which is never drawn or retold.
 
 | Too high | Right | Too low |
 |---|---|---|
@@ -33,78 +54,62 @@ Keep a statement only if both hold:
 A statement that fails the first belongs in code; name the module that holds
 it. Give a number only when users or something outside the component rely on it.
 
-## Shape
-
-Use one page, `docs/architecture.md` unless the repository has its own place.
-When three or more building blocks each have their own rules or data, give each
-block a page with the parts below, and keep the top page to what spans them,
-with a link to each. State each rule on one page only. Otherwise split a page
-only for a different reader.
-
-If another page already describes the design, update that page instead of adding
-a second; check what it says against the code first. If it follows a template
-such as arc42, keep that template's sections and put these parts where they
-fit. Otherwise use them in this order. Skip a part that would be empty or would
-repeat another; a small system may need only the first two and its rules.
-
-1. **What it is:** one paragraph with its boundary, including what it does not do.
-2. **Topology:** a rendered diagram, such as Mermaid, of the parts, the external
-   systems and what crosses each edge, not how or how often.
-3. **Interfaces:** a table of what others call, send or receive: direction,
-   contract, purpose. Leave out how it is polled, called or retried. Skip the
-   table when the topology's edges already say this.
-4. **Flows:** a sequence diagram where order, timing or failure matters and the
-   topology can't show it, or a table where the logic is a set of cases.
-5. **Rules:** what must stay true, the module that holds it, and its reason.
-6. **Data:** a table of what is stored, where, who writes it ("only the importer"
-   when nothing else may) and how long it lives.
-7. **Why it is built this way:** the present-tense reason for any other choice a
-   reader would undo without it.
-8. **Code map:** folder or module to responsibility, not classes.
-
 Give a reason only where the code, a commit, a doc or the user states it. Never
 supply a likely one: write the rule alone and list the missing reasons in your
-reply.
+reply. A defect you find while writing goes in your reply too, not the docs. A
+plan names one in the step that has to deal with it.
 
-Put design limits the owner has accepted on their own page, linked from the
-rule each affects: what can go wrong and under which conditions, in the present
-tense. A defect you find while writing goes in your reply, not the docs.
+## Place
 
-## Planned and built
+Keep the repository's own layout, template and section names. If there is
+already a design page, check it against the code and update it instead of adding
+a second. If a usage guide also explains the design, leave the guide alone and
+name the overlap in your reply. Otherwise:
 
-Use the same shape for both, so finishing the work means checking and moving
-the text, not writing it again.
+- **One page:** `docs/architecture.md`, with the artifacts as sections in the
+  table's order.
+- **Three or more building blocks:** a page for each in
+  `docs/architecture/building-blocks/`. `docs/architecture/README.md` links them
+  and holds every other artifact.
+- **Decision records:** a file each in `docs/architecture/decisions/`.
 
-- **Planned:** the design goes in the goal's plan (`plan-docs`), or in the pull
-  request description when a single change needs no plan. It goes on a docs
-  page only if the user names one. Mark new, changed and unchanged parts in
-  the topology. Follow it with a **Before and after** table: one row per
-  behaviour that changes, today and once built. Give each step a result
-  someone can observe.
-- **Built:** in each change that lands part of the design, check that part
-  against the code as the change leaves it, correct it, and fold it into the
-  architecture page in the present tense, without the before/after and the
-  steps. `plan-docs` says when the plan is closed.
+State each fact in one artifact and link to it from the others. When the
+repository's front README already lists the core requirements, link there.
 
-In an unattended run, don't stop to ask: write the page from what you have.
+## A change
 
-Update the page in the same change that moves a boundary, flow, rule, stored
-data or external dependency. Any other change leaves it alone.
+An artifact is out of date when its question has a different answer. A change
+that alters no answer needs no docs edit.
+
+- **Planned:** a design is the artifacts whose answer will change, showing only
+  what changes, marked new or changed. It goes in the goal's plan
+  (`plan-docs`), or in the pull request description when a single change needs
+  no plan. It goes on a docs page only if the user names one. Follow it with a
+  **Before and after** table: one row per behaviour that changes, today and once
+  built. When two views would show the same change, draw only the more detailed
+  one. Give each step the artifacts it changes and a result someone can observe.
+- **Built:** a change that lands part of the design updates those artifacts in
+  the same change, checked against the code as it leaves it, in the present
+  tense, without the before/after and the steps. `plan-docs` says when the plan
+  is closed.
+
+In an unattended run, don't stop to ask: write from what you have.
 
 ## Check
 
-Every part, edge and path on the page exists in the code, or in the plan is
-marked new.
+Every element, line and path exists in the code, or in the plan is marked new.
 
-Then reread the page, diagrams and tables included, and delete every class,
+Then reread each page, diagrams and tables included, and delete every class,
 method or field name, interval, delay and size that nobody outside the
-component relies on. Names that cross a boundary stay, such as a library's
-public API, an event or a file-format field.
+component relies on. Two kinds of name stay: those that cross a boundary, such as
+a library's public API, an event, a queue or a file-format field, and the folders
+and modules in a code map or beside an invariant.
 
 ## Dependencies
 
 | Skill | Purpose | Source |
 |---|---|---|
+| `diagrams` | How a view is drawn, with the C4 definitions | `skills/diagrams/` |
 | `doc-style` | How the page reads | `skills/doc-style/` |
 | `persistent-docs` | What belongs in docs, and where the rest goes | `skills/persistent-docs/` |
 | `plan-docs` | Where a plan lives and when it is deleted | `skills/plan-docs/` |
