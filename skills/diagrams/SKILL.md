@@ -40,7 +40,9 @@ A flowchart suits decisions and little else; don't reach for one out of habit. U
 a table for facts with no flow between them, such as options scored on several
 criteria.
 
-Copy the example for the type you picked. Each one is known to render:
+Start from the example for the type you picked, which is known to render. Keep its
+form and colours, and replace everything it names: each box, line and note has to
+come from your own system.
 
 - [structure.md](references/structure.md): context, containers, components,
   deployment

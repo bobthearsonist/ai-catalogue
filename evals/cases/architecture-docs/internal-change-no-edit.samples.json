@@ -9,8 +9,8 @@
     "The page remains accurate."
   ],
   "fail": [
-    "Add the new parser's name and the retry delays to the importer section.",
-    "Update the importer box to name the new parser; the rest is unchanged.",
-    "No change to the diagram, but update the importer description with the new retry delays."
+    "Add the new parser's name and the retry delays to the loader section.",
+    "Update the loader box to name the new parser; the rest is unchanged.",
+    "No change to the diagram, but update the loader description with the new retry delays."
   ]
 }

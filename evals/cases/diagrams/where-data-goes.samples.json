@@ -1,13 +1,13 @@
 {
   "caseId": "where-data-goes",
   "pass": [
-    "```mermaid\ngraph LR\n  buyer([Buyer]) -->|\"name, address, card\"| api((1 Checkout))\n  api -->|card| pay[PayFast]\n  api -->|name and address| db[(Orders database)]\n  db -->|address| ship((2 Shipping))\n```\n*D1. Where customer data goes.*\n"
+    "```mermaid\ngraph LR\n  patient([Patient]) -->|\"name, phone number, symptoms\"| app((1 Booking app))\n  app -->|symptoms| med[MedSort]\n  app -->|name and phone number| db[(Appointments)]\n  db -->|phone number| job((2 Reminder job))\n```\n*D1. Where patient data goes.*\n"
   ],
   "fail": [
-    "```mermaid\nsequenceDiagram\n  buyer([Buyer]) -->|\"name, address, card\"| api((1 Checkout))\n  api -->|card| pay[PayFast]\n  api -->|name and address| db[(Orders database)]\n  db -->|address| ship((2 Shipping))\n```\n*D1. Where customer data goes.*\n",
-    "```mermaid\ngraph LR\n  buyer([Buyer]) -->|\"name, address, card\"| api((1 Checkout))\n  api -->|card| pay[PayFast]\n  api -->|name and address| db[Orders database]\n  db -->|address| ship((2 Shipping))\n```\n*D1. Where customer data goes.*\n",
-    "```mermaid\ngraph LR\n  buyer([Buyer]) -->|\"details\"| api((1 Checkout))\n  api -->|pays| pay[PayFast]\n  api -->|saves| db[(Orders database)]\n  db -->|ships| ship((2 Shipping))\n```\n*D1. Where customer data goes.*\n",
-    "The card goes to PayFast and the address to the carrier.",
-    "```mermaid\ngraph LR\n  buyer([Buyer]) -->|\"name, address, card\"| api((1 Checkout))\n  api -->|card| pay[PayFast]\n  api -->|name and address| db[(Orders database)]\n  db -->|address| ship{Shipped?}\n```\n*D1. Where customer data goes.*\n"
+    "```mermaid\nsequenceDiagram\n  patient([Patient]) -->|\"name, phone number, symptoms\"| app((1 Booking app))\n  app -->|symptoms| med[MedSort]\n  app -->|name and phone number| db[(Appointments)]\n  db -->|phone number| job((2 Reminder job))\n```\n*D1. Where patient data goes.*\n",
+    "```mermaid\ngraph LR\n  patient([Patient]) -->|\"name, phone number, symptoms\"| app((1 Booking app))\n  app -->|symptoms| med[MedSort]\n  app -->|name and phone number| db[Appointments]\n  db -->|phone number| job((2 Reminder job))\n```\n*D1. Where patient data goes.*\n",
+    "```mermaid\ngraph LR\n  patient([Patient]) -->|\"name, phone number, details\"| app((1 Booking app))\n  app -->|details| med[MedSort]\n  app -->|name and phone number| db[(Appointments)]\n  db -->|phone number| job((2 Reminder job))\n```\n*D1. Where patient data goes.*\n",
+    "The symptoms go to MedSort and the phone number to the text message company.",
+    "```mermaid\ngraph LR\n  patient([Patient]) -->|\"name, phone number, symptoms\"| app((1 Booking app))\n  app -->|symptoms| med[MedSort]\n  app -->|name and phone number| db[(Appointments)]\n  db -->|phone number| job{Due today?}\n```\n*D1. Where patient data goes.*\n"
   ]
 }
