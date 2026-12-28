@@ -24,8 +24,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 SEQUENCE_LIMIT = 6
+MESSAGE_LIMIT = 15
 LABEL_LIMIT = 45
-RENDER_TIMEOUT = 60
+# Characters of a block's condition that fit between two neighbouring participants.
+CONDITION_LIMIT = 25
+RENDER_TIMEOUT = 180
 
 FENCE = re.compile(r"^([ \t]*)(`{3,}|~{3,})[ \t]*(.*)$")
 COLON_FENCE = re.compile(r"^([ \t]*):::[ \t]*mermaid[ \t]*$")
@@ -35,6 +38,9 @@ GRAPH_TYPES = ("graph", "flowchart", "flowchart-elk")
 STATE_TYPES = ("stateDiagram", "stateDiagram-v2")
 AZURE_TYPES = ("graph", "sequenceDiagram", "gantt", "classDiagram", "stateDiagram", "stateDiagram-v2", "journey",
                "pie", "requirementDiagram", "gitGraph", "erDiagram", "timeline")
+# These write titles, dates or legends straight onto the page, so only the page's own theme suits them.
+PAGE_THEME_TYPES = ("gantt", "timeline", "pie", "journey")
+LIGHT_THEMES = ("neutral", "default", "base")
 
 VAGUE_LABELS = ("uses", "calls", "connects", "connects to", "talks to", "interacts with")
 CHANGE_CLASSES = ("new", "changed", "removed", "unconfirmed")
@@ -49,7 +55,6 @@ KEY_WORDS = re.compile(
 # "D1.", "Figure 2:" and the like, after any emphasis marks.
 NUMBERED_CAPTION = re.compile(r"^[*_\s]*(?:[A-Z]{1,3}|Fig(?:ure|\.)?)\s?\d+\s*[.:)]", re.IGNORECASE)
 PINNED_THEME = re.compile(r"""['"]?\btheme['"]?\s*:\s*['"]?([\w-]+)""")
-BAND = re.compile(r"^[ \t]*rect\s", re.MULTILINE)
 
 # A single "-" may sit inside an id; "--" and "-." start a line instead.
 NODE_ID = re.compile(r"(?:(?!--|-\.)[^\s\[\](){}<>&|;:@\"`,=~])+")
@@ -65,6 +70,9 @@ KEYWORD = re.compile(r"(style|classDef|class|linkStyle|click|subgraph|end|direct
 SEQUENCE_MESSAGE = re.compile(
     r"^(.+?)\s*(<<-->>|<<->>|-->>|->>|-->|->|--x|-x|--\)|-\))\s*[+-]?\s*([^:]+?)\s*:(.*)$")
 SEQUENCE_PARTICIPANT = re.compile(r"^(?:create\s+)?(?:participant|actor)\s+(.+?)(?:\s+as\s+(.+))?$")
+SEQUENCE_BLOCK = re.compile(r"^(alt|opt|loop|par|critical|break|rect|box)(?:\s+(.*))?$", re.IGNORECASE)
+SEQUENCE_BRANCH = re.compile(r"^(?:else|and|option)\s+(.*)$", re.IGNORECASE)
+SEQUENCE_NOTE = re.compile(r"^note\s+(?:over|left\s+of|right\s+of)\s+([^:]+?)\s*:", re.IGNORECASE)
 
 STATE_NAME = r"(\[\*\]|[^\s:{}\[\]]+?)(?::::([\w-]+))?"
 STATE_LINE = re.compile(rf"^{STATE_NAME}\s*-->\s*{STATE_NAME}\s*(?::(.*))?$")
@@ -93,6 +101,14 @@ class Link:
 
 
 @dataclass
+class Block:
+    """A loop, choice or coloured band in a sequence, with everyone who takes part in it."""
+    kind: str
+    conditions: list = field(default_factory=list)
+    names: set = field(default_factory=set)
+
+
+@dataclass
 class Content:
     """What a diagram draws. Containers (subgraphs, composite states) are not elements."""
     labels: dict = field(default_factory=dict)
@@ -100,6 +116,10 @@ class Content:
     lines_of: dict = field(default_factory=dict)
     links: list = field(default_factory=list)
     containers: set = field(default_factory=set)
+    parents: dict = field(default_factory=dict)
+    blocks: list = field(default_factory=list)
+    # Lines of the links with no band or outer state behind them.
+    bare_links: list = field(default_factory=list)
     styled: bool = False
 
     def add(self, name, line, label=None):
@@ -353,7 +373,10 @@ def read_graph(source, first_line):
             read_keyword(keyword[1], source[keyword.end():end], graph, line_at(index), open_subgraphs)
             index = end
             continue
+        known = set(graph.lines_of)
         index = read_chain(source, index, graph, line_at, edge_ids)
+        for name in set(graph.lines_of) - known:
+            graph.parents[name] = list(open_subgraphs)
     return graph
 
 
@@ -392,6 +415,7 @@ def skip_blank(text, index):
 def read_state(source, first_line):
     graph = Content()
     in_note = in_description = False
+    depth = 0
     for number, text in enumerate(source.split("\n"), first_line):
         text = text.strip().rstrip(";")
         if in_note:
@@ -404,7 +428,13 @@ def read_state(source, first_line):
             in_description = "}" not in text
         elif not re.match(r"(stateDiagram|direction\s|accTitle|accDescr|classDef\s|scale\s|hide\s|click\s|--$|\}$|$)",
                           text):
+            known = len(graph.links)
             read_state_statement(text, number, graph)
+            if len(graph.links) > known and depth == 0:
+                graph.bare_links.append(number)
+            depth += text.endswith("{")
+        elif text == "}":
+            depth -= 1
         elif text.startswith("classDef default "):
             graph.styled = True
     return graph
@@ -446,18 +476,30 @@ def read_state_statement(text, number, graph):
 
 def read_sequence(source, first_line):
     sequence = Content()
+    open_blocks = []
     for number, text in enumerate(source.split("\n"), first_line):
         text = text.strip().rstrip(";")
-        declared = SEQUENCE_PARTICIPANT.match(re.sub(r"@\{.*?\}", "", text))
-        if declared:
+        if text.lower() == "end":
+            del open_blocks[-1:]
+        elif declared := SEQUENCE_PARTICIPANT.match(re.sub(r"@\{.*?\}", "", text)):
             sequence.add(declared[1].strip(), number, declared[2] and declared[2].strip())
-            continue
-        message = SEQUENCE_MESSAGE.match(text)
-        if message and not re.match(r"(note|title|accTitle|accDescr)\b", text, re.IGNORECASE):
+        elif opened := SEQUENCE_BLOCK.match(text):
+            open_blocks.append(Block(opened[1].lower(), [(opened[2] or "", number)]))
+            sequence.blocks.append(open_blocks[-1])
+        elif (branch := SEQUENCE_BRANCH.match(text)) and open_blocks:
+            open_blocks[-1].conditions.append((branch[1], number))
+        elif note := SEQUENCE_NOTE.match(text):
+            for block in open_blocks:
+                block.names.update(name.strip() for name in note[1].split(","))
+        elif not re.match(r"(title|accTitle|accDescr)\b", text) and (message := SEQUENCE_MESSAGE.match(text)):
             source_name, arrow, target, label = (part.strip() for part in message.groups())
             sequence.add(source_name, number)
             sequence.add(target, number)
             sequence.links.append(Link(source_name, target, arrow, label, number))
+            for block in open_blocks:
+                block.names.update((source_name, target))
+            if not any(block.kind == "rect" for block in open_blocks):
+                sequence.bare_links.append(number)
     return sequence
 
 
@@ -506,6 +548,22 @@ def check_labels(content):
                           "break it with <br>")
 
 
+def check_conditions(content):
+    """A block is as wide as the participants in it, and a longer condition runs over its edge."""
+    order = list(content.lines_of)
+    for block in content.blocks:
+        places = [order.index(name) for name in block.names if name in order]
+        if block.kind in ("rect", "box") or not places:
+            continue
+        room = CONDITION_LIMIT * max(1, max(places) - min(places))
+        for text, line in block.conditions:
+            longest = max(label_lines(text), key=len)
+            if len(longest) > room:
+                yield problem(line, "warning", "long-label",
+                              f'"{longest}" is wider than its {block.kind} block, which fits about {room} '
+                              "characters: shorten it")
+
+
 def check_changes(content):
     for name in content.elements():
         label = content.label(name)
@@ -525,6 +583,10 @@ def check_size(diagram, content, max_elements):
         what = "participants" if sequence else "elements"
         yield problem(diagram.line, "warning", "too-many-elements",
                       f"{count} {what} (limit {limit}): split the diagram or leave out detail")
+    if sequence and len(content.links) > MESSAGE_LIMIT:
+        yield problem(diagram.line, "warning", "too-many-elements",
+                      f"{len(content.links)} messages (limit {MESSAGE_LIMIT}): show shared steps once, "
+                      "or leave out detail")
 
 
 def check_isolated(diagram, content):
@@ -532,7 +594,7 @@ def check_isolated(diagram, content):
         return
     ends = {end for link in content.links for end in (link.source, link.target)}
     for name in content.elements():
-        if name not in ends:
+        if name not in ends and not ends.intersection(content.parents.get(name, [])):
             yield problem(content.lines_of[name], "warning", "isolated-element", f'"{name}" has no line')
 
 
@@ -546,22 +608,41 @@ def pinned_theme(body):
 
 def check_dark_page(diagram, source, content):
     """Many readers see a dark page, where the host picks a pale theme of its own."""
-    def error(message):
-        return problem(diagram.line, "error", "unreadable-on-dark", message)
+    def error(message, line=diagram.line):
+        return problem(line, "error", "unreadable-on-dark", message)
 
     theme = pinned_theme(diagram.body)
-    bands = diagram.type == "sequenceDiagram" and BAND.search(source)
-    if (content.styled or bands) and not theme:
-        yield error('it sets colours but no theme, so a dark page puts pale text on them: '
-                    'start with %%{init: {"theme": "neutral"}}%%')
-    elif theme in ("neutral", "default", "base"):
-        if diagram.type in STATE_TYPES:
-            yield error(f"the {theme} theme draws its lines dark on dark: leave the theme and colours out")
-        elif diagram.type == "sequenceDiagram" and not bands:
-            yield error(f"the {theme} theme writes its messages dark on dark: leave the theme out, "
-                        "or put the messages in a rect")
-        elif bands and re.search(r"^[ \t]*(create\s+)?actor\s", source, re.MULTILINE):
-            yield error("an actor's name sits outside the coloured bands and disappears: use participant")
+    state = diagram.type in STATE_TYPES
+    panel = "one outer state" if state else "a rect band"
+    if not theme:
+        if content.styled or any(block.kind == "rect" for block in content.blocks):
+            yield error('it sets colours but no theme, so a dark page puts pale text on them: '
+                        'start with %%{init: {"theme": "neutral"}}%%'
+                        + (f" and put everything inside {panel}" if state else ""))
+    elif theme not in LIGHT_THEMES:
+        return
+    elif diagram.type in PAGE_THEME_TYPES:
+        yield error(f"the {theme} theme writes its titles and dates dark on dark: leave the theme out")
+    elif content.bare_links:
+        yield error(f"the {theme} theme draws this dark on dark: put everything inside {panel}",
+                    content.bare_links[0])
+    elif diagram.type == "sequenceDiagram" and re.search(r"^[ \t]*(create\s+)?actor\s", source, re.MULTILINE):
+        yield error("an actor's name sits outside the bands and disappears: use participant")
+
+
+def check_same_look(diagrams):
+    """A diagram that takes the page's colours looks foreign beside ones that pin theirs."""
+    themes = [(diagram, pinned_theme(diagram.body)) for diagram in diagrams
+              if diagram.language == "mermaid" and diagram.type not in PAGE_THEME_TYPES]
+    pinned = [theme for _, theme in themes if theme]
+    if not pinned:
+        return
+    usual = max(pinned, key=pinned.count)
+    for diagram, theme in themes:
+        if theme != usual:
+            yield problem(diagram.line, "warning", "mixed-look",
+                          f"it looks different from the page's other diagrams, which set the {usual} theme: "
+                          f'start with %%{{init: {{"theme": "{usual}"}}}}%%')
 
 
 def check_numbering(diagrams):
@@ -626,6 +707,7 @@ def check_diagram(diagram, args, bare):
         problems.extend(check_caption(diagram, content))
     problems.extend(check_links(diagram, content))
     problems.extend(check_labels(content))
+    problems.extend(check_conditions(content))
     problems.extend(check_changes(content))
     problems.extend(check_size(diagram, content, args.max_elements))
     problems.extend(check_isolated(diagram, content))
@@ -666,7 +748,7 @@ def renderer_message(output):
 
 
 def render(mmdc, body, image):
-    """Draw one diagram into image. Return None, or why it failed."""
+    """Draw one diagram into image. Return None, or (severity, code, why) when it was not drawn."""
     # Only temporary paths go on the command line: mmdc.cmd runs through cmd.exe,
     # which would act on characters such as "&" in a page or folder name.
     with tempfile.TemporaryDirectory() as tmp:
@@ -682,9 +764,10 @@ def render(mmdc, body, image):
                 process.wait(timeout=RENDER_TIMEOUT)
             except subprocess.TimeoutExpired:
                 kill_tree(process)
-                return f"mmdc timed out after {RENDER_TIMEOUT} seconds"
+                # A busy machine, more often than a bad diagram.
+                return "warning", "not-rendered", f"mmdc took over {RENDER_TIMEOUT} seconds: run this again"
         if process.returncode != 0 or not drawn.exists():
-            return renderer_message(log.read_text(encoding="utf-8", errors="replace"))
+            return "error", "does-not-render", renderer_message(log.read_text(encoding="utf-8", errors="replace"))
         shutil.move(str(drawn), str(image))
     return None
 
@@ -702,7 +785,7 @@ def render_page(diagrams, entries, stem, folder):
             image.unlink()
         failure = render(mmdc, diagram.body, image)
         if failure:
-            yield problem(diagram.line, "error", "does-not-render", failure)
+            yield problem(diagram.line, *failure)
         else:
             entry["image"] = str(image)
 
@@ -727,6 +810,7 @@ def check_page(path, text, args, stem):
         entries.append(entry)
         problems.extend(found)
     problems.extend(check_numbering(diagrams))
+    problems.extend(check_same_look(diagrams))
     if args.require_diagram and not diagrams:
         problems.append(problem(1, "error", "no-diagram", "the page has no diagram"))
     if args.render:

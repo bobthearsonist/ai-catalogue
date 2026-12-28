@@ -1,0 +1,105 @@
+# Documentation skills
+
+People and agents need to see how a system works, and what a change will do to it,
+without reading the code or the conversation behind it. These six skills make an
+agent draw it, the same way every time, whether someone is watching or not.
+
+1. Three drawings are enough to see what a system is.
+2. A change is drawn before it is built, and the docs show it as built afterwards.
+3. Every drawing uses the same colours, shapes and words.
+4. A script rejects a drawing that doesn't render, vanishes on a dark page or
+   leaves a line unexplained.
+5. Each skill decides one thing and names the others instead of copying them.
+6. They assume no company, note app or documentation host.
+
+They don't track the status of work, and they don't invent reasons nobody stated.
+
+```mermaid
+%%{init: {"theme": "neutral"}}%%
+graph LR
+  writer(["Person or agent<br/>with something to explain"]):::outside
+  pipeline["Unattended pipeline"]:::outside
+  skills["Documentation skills<br/>choose, draw, check"]:::ours
+  repo[("Repository<br/>docs, plans, README")]:::outside
+  host["GitHub, Azure DevOps<br/>or an editor"]:::outside
+  writer -->|"asks for docs or a plan"| skills
+  pipeline -->|"asks, and runs the check"| skills
+  skills -->|"writes pages with<br/>drawings inline"| repo
+  host -->|"shows the drawings"| repo
+  classDef ours fill:#dcebfb,stroke:#1f5fa8,stroke-width:2px,color:#0d2743
+  classDef outside fill:#f3f5f7,stroke:#8a949e,color:#22272c
+```
+
+*D1. Who uses the documentation skills, and where their work ends up. Blue is this
+repository, grey is outside it.*
+
+## The skills
+
+```mermaid
+%%{init: {"theme": "neutral"}}%%
+graph TB
+  subgraph what["What to write"]
+    readme["repo-readme<br/>the front page"]:::ours
+    arch["architecture-docs<br/>how a system works"]:::ours
+    plan["plan-docs<br/>what a change will do"]:::ours
+  end
+  subgraph how["How it looks"]
+    diagrams["diagrams<br/>which drawing, one look"]:::ours
+    prose["doc-style<br/>how the text reads"]:::ours
+  end
+  belongs["persistent-docs<br/>what belongs in docs"]:::ours
+  checker["check_diagrams.py<br/>passes or fails a page"]:::ours
+  plan ==>|"hands over the design<br/>as each step lands"| arch
+  what -->|"load before drawing<br/>and writing"| how
+  what -->|"ask where a fact goes"| belongs
+  diagrams -->|"checks each page with"| checker
+  classDef ours fill:#dcebfb,stroke:#1f5fa8,stroke-width:2px,color:#0d2743
+  classDef group fill:#ffffff,stroke:#b8c0c8,color:#22272c
+  class what,how group
+```
+
+*D2. What each skill decides. Everything blue is in this repository. A line from a
+group means every skill in it does that, and the thick line is how a plan becomes
+documentation.*
+
+## From plan to documentation
+
+```mermaid
+%%{init: {"theme": "neutral"}}%%
+sequenceDiagram
+  autonumber
+  participant A as Agent
+  participant P as Plan
+  participant C as Checker
+  participant D as Docs
+  rect rgb(243, 245, 247)
+    A->>P: draw what changes, and<br/>how it behaves today and after
+    A->>C: check the drawings
+    C-->>A: what to fix
+    loop each step that lands
+      A->>D: update the drawings<br/>that step makes wrong
+      A->>C: check them
+      A->>P: remove the step
+    end
+    A->>P: delete it with the last step
+  end
+```
+
+*D3. The life of one change. Solid is an action, dashed is an answer. The plan ends
+when the docs show everything it described.*
+
+## Rules
+
+1. A plan is deleted by the change that finishes its goal, so any plan you find is
+   live work.
+2. Colour answers a drawing's own question, and the label always says it in words
+   too.
+3. Every example in `skills/diagrams/references/` passes the checker on every host
+   it knows. `evals/tests/check-diagrams.test.mjs` holds this.
+
+## Links
+
+- **Draw something:** [diagrams](../skills/diagrams/SKILL.md)
+- **Document a system:** [architecture-docs](../skills/architecture-docs/SKILL.md)
+- **Plan a change:** [plan-docs](../skills/plan-docs/SKILL.md)
+- **See what each skill changes in practice:** [evals](../evals/cases/)

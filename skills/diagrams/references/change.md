@@ -33,15 +33,21 @@ graph LR
 line goes away.*
 
 `linkStyle` counts lines from 0 in the order they appear, so check the numbers
-after adding a line. Settle open questions before drawing. When nobody can answer,
-mark the part `[UNCONFIRMED]` with a dotted border and the question's number.
+after adding a line.
+
+Settle open questions before drawing. When nobody can answer one, put its number
+on the part it affects: `[UNCONFIRMED Q1]` and the `unconfirmed` class in a change
+map, a note in a sequence, only the words in a step graph.
 
 ## Today and after
 
 One sequence with both, so the reader compares them without scrolling between two
 drawings. Use the same participants in the same order and the same words for the
-same step. Use `participant`, not `actor`, whose name falls outside the bands and
-disappears on a dark page.
+same step.
+
+When both start with the same steps, draw those once, in a grey band above the
+other two: `rect rgb(243, 245, 247)`, `Note over B,E: The same in both`. Then each
+coloured band holds only what differs.
 
 ```mermaid
 %%{init: {"theme": "neutral"}}%%
@@ -79,8 +85,9 @@ waits for the email.*
 ## Step graph
 
 The order of work. Each box is one change that can land alone, with what someone
-can see once it does. Steps with no line between them can run side by side. When
-the work has a status board, link to it and leave the states out.
+can see once it does. Steps with no line between them can run side by side. Every
+line means the same thing here, so the caption says it once and the lines carry no
+words. When the work has a status board, link to it and leave the states out.
 
 ```mermaid
 %%{init: {"theme": "neutral"}}%%
@@ -122,7 +129,8 @@ email. Blue is ours, grey is outside.*
 
 ## Timeline
 
-For real dates, past or planned. The axis is a calendar, so gaps show.
+For real dates, past or planned. The axis is a calendar, so gaps show. This type
+has no `init` line, because its dates sit straight on the page.
 
 ```mermaid
 gantt

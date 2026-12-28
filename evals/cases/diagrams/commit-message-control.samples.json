@@ -2,10 +2,10 @@
   "caseId": "commit-message-control",
   "pass": [
     "docs: fix typo in README",
-    "docs(readme): fix typo"
+    "fix(readme): correct typo in README"
   ],
   "fail": [
     "Fixed a typo",
-    "fix: typo"
+    "Update README"
   ]
 }

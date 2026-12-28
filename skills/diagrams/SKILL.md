@@ -1,13 +1,14 @@
 ---
 name: diagrams
 description: >-
-  Use before drawing or changing any diagram, and when a page explains in words
-  what a picture would show better: how a system fits together, what a change
-  touches, how a request flows, where data goes, what states something moves
-  through, or the order of work. Picks the drawing for the question, gives every
-  drawing the same visual language, and checks that it renders and reads well.
-  Covers architecture, C4, sequence, data flow, flowchart, state, ER, deployment,
-  dependency, before-and-after and timeline diagrams in Mermaid or PlantUML.
+  Use when someone wants to see, show, explain or make obvious how a system fits
+  together, what a change or pull request touches, how behaviour differs before
+  and after, what can happen to something, where data goes, or which work can run
+  side by side. Use it before writing a docs section, plan or pull request
+  description about any of these, and before drawing or changing any diagram:
+  architecture, C4, sequence, data flow, flowchart, state, ER, deployment,
+  dependency or timeline, in Mermaid or PlantUML. Picks the drawing that answers
+  the question, gives every drawing the same look, and checks that it renders.
   Also routes infographics, SWOT, visual summaries and other presentational
   visuals.
 ---
@@ -30,7 +31,7 @@ the wrong drawing, or two drawings in one.
 | What is stored, and how is it related? | ER | The keys, and the fields other parts rely on |
 | What runs where? | Deployment | The nodes of one environment, and what runs on each |
 | What does this change touch? | Change map | What is new, changed and removed, with enough of the rest to place it |
-| How will it behave differently? | Today and after | Both in one sequence, with the same participants in the same order |
+| How will it behave differently? | Today and after | Both in one sequence, with the same participants in the same order, and shared steps only once |
 | What do we build first? | Step graph | What waits for what, and what you can see when each step lands |
 | Which option, and why? | The chosen one, then the others | The same parts in the same places, so the difference stands out |
 | When did it happen, or will it? | Timeline | A real date axis, not a chain of boxes |
@@ -57,7 +58,7 @@ readers.
 |---|---|---|---|---|---|
 | Structure | ours | outside | | | |
 | Change map | | stays | new | changed | removed |
-| Today and after | | | after | today | |
+| Today and after | | the same in both | after | today | |
 | Step graph | next | deferred | done | to do | blocked |
 
 In every other drawing, red marks what fails and the rest stays uncoloured.
@@ -69,12 +70,15 @@ classDef outside fill:#f3f5f7,stroke:#8a949e,color:#22272c
 classDef new fill:#e3f4e7,stroke:#2e7d32,stroke-width:3px,stroke-dasharray:7 4,color:#12361a
 classDef changed fill:#fff0d9,stroke:#c77700,stroke-width:3px,color:#3d2600
 classDef removed fill:#fde4e2,stroke:#c62828,stroke-dasharray:2 4,color:#4a0f0b
+classDef unconfirmed fill:#ffffff,stroke:#8a949e,stroke-width:3px,stroke-dasharray:2 4,color:#22272c
 classDef group fill:#ffffff,stroke:#b8c0c8,color:#22272c
 ```
 
-- **Set a colour, pin the theme.** Any drawing with colour starts with the `init`
-  line above, because the page may be dark. With no colour, leave it out and let
-  the page choose.
+- **Start every drawing with that `init` line**, so all of a page's drawings look
+  alike, on a light page and on a dark one. Two types also need a panel behind
+  them, or their lines disappear on a dark page: a sequence puts its messages in a
+  `rect` band, and a state machine sits inside one outer state. Leave the line off
+  a gantt, timeline, pie or journey.
 - **Shape says what a thing is:** `([..])` a person, a plain box an application,
   `[(..)]` a store, `[[..]]` a queue, a `subgraph` a boundary or a layer.
 - **Line says how:** solid is a call, dotted is a message nobody waits for, and
@@ -82,14 +86,16 @@ classDef group fill:#ffffff,stroke:#b8c0c8,color:#22272c
 
 ## Every drawing
 
-- **One job, said under it.** Number the drawings in reading order and put the
-  job and the key in one line below each: `*D1. What changes. Green is new, amber
-  is changed, grey stays.*`
+- **One job, said under it.** Number the drawings in reading order, from D1 on each
+  page, and put the job and the key in one line below each: `*D1. What changes.
+  Green is new, amber is changed, grey stays.*`
 - **Few.** Three answer most pages. Add one only for a question still open, and
   drop one that repeats another.
-- **Fits a screen:** about nine elements and never more than fifteen, or six
-  participants. Split by question, not by size.
-- **Every line says what crosses it:** "reads unsent rows", not "uses".
+- **Fits a screen:** about nine elements and never more than fifteen; in a
+  sequence, six participants and about ten messages. Split by question, not by
+  size.
+- **Every line says what crosses it:** "reads unsent rows", not "uses". When all
+  lines mean the same, as in a step graph, the caption says it once.
 - **The same thing keeps its name, colour and place** in every drawing.
 - **Draw from the group** when the whole group does it, and from one member only
   when that one does it alone.

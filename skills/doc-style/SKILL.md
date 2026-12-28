@@ -27,7 +27,8 @@ based on what they read.
   pages link to a drawing instead of repeating it.
 - **Link, don't copy.** If code, a command, a spec or another page can report
   it, link that by path or title. Leave out hand-kept counts, versions,
-  command lists and file inventories; a map of folders to purposes is fine.
+  command lists and file inventories; a short map from folders or files to
+  their purpose is fine.
 - **Plain words.** One term per thing. Define a label or ID where it first
   appears, or drop it.
 - **Only what you checked.** Confirm each claim against the source; when you
