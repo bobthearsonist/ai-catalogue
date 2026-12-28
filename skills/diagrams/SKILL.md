@@ -67,10 +67,10 @@ readers.
 
 In every other drawing, red marks what fails and the rest stays uncoloured.
 
-```text
+```mermaid
 %%{init: {"theme": "neutral"}}%%
 graph TB
-  %% the boxes and lines, such as: api["API<br/>[CHANGED]"]:::changed
+  api["API<br/>[CHANGED]"]:::changed -->|"saves the order"| db[("Orders database")]:::outside
   classDef ours fill:#dcebfb,stroke:#1f5fa8,stroke-width:2px,color:#0d2743
   classDef outside fill:#f3f5f7,stroke:#8a949e,color:#22272c
   classDef new fill:#e3f4e7,stroke:#2e7d32,stroke-width:3px,stroke-dasharray:7 4,color:#12361a
@@ -80,15 +80,19 @@ graph TB
   classDef group fill:#ffffff,stroke:#b8c0c8,color:#22272c
 ```
 
-- **Keep that order:** `init`, the type, the content, then only the classes you use.
-  A class above the type line stops the drawing from rendering.
+*D1. What changes. Amber is changed, grey stays.*
+
+- **Keep that order:** a `mermaid` fence, `init`, the type, the content, only the
+  classes you use, and the caption under the fence. A class above the type line
+  stops the drawing from rendering.
 - **Quote every label**, in boxes and on lines: `-->|"[REMOVED] sends it"|`. A
   bracket outside quotes stops the drawing too.
 - **Start every drawing with that `init` line**, the second and third on a page
   too, so that they all look alike, on a light page and on a dark one. Two types
   also need a panel behind them, or their lines disappear on a dark page: a
-  sequence puts its messages in a `rect` band, and a state machine sits inside one
-  outer state. Leave the line off a gantt, timeline, pie or journey.
+  sequence puts every message in a `rect` band, and people in it are a
+  `participant`, not an `actor`; a state machine sits inside one outer state. Leave
+  the line off a gantt, timeline, pie or journey.
 - **Shape says what a thing is:** `([..])` a person, a plain box an application,
   `[(..)]` a store, `[[..]]` a queue, a `subgraph` a boundary or a layer.
 - **Line says how:** solid is a call, dotted is a message nobody waits for, and
@@ -124,9 +128,10 @@ graph TB
    explain. Fix, render and look again.
 3. When nothing can run here, or the script reports `not-rendered`, say so in your
    reply and check each drawing by eye:
-   - the `init` line first, then the type
+   - a `mermaid` fence with the `init` line first, then the type
    - every label in quotes, and every line labelled
-   - a sequence inside a band, a state machine inside one outer state
+   - every message of a sequence inside a band, with no `actor`; a state machine
+     inside one outer state
    - at most four boxes side by side
    - under it, not above, a caption with its number, its job and its colours
 
