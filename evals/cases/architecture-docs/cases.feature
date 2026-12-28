@@ -7,19 +7,19 @@ Feature: architecture-docs skill evaluation
   Scenario: documenting a finished feature at the right level
     When the user asks:
       """
-      We just finished order imports in acme-orders. Write docs/architecture.md for it. Reply with only the page in one fenced block. What I know from the code:
+      We just finished tide readings in acme-harbour. Write docs/architecture.md for it. Reply with only the page in one fenced block. What I know from the code:
 
-      - Partners drop CSV files in a storage bucket. ImportWatcher.PollAsync lists it every 45 seconds using a PeriodicTimer.
-      - Only the importer (src/importer) writes to the orders table; the API (src/api) reads it and must never write.
-      - OrderRowParser has a private _buffer of 8192 bytes and uses Span<char>.
-      - Each row is upserted on (partner_id, external_ref), so importing a file twice changes nothing.
+      - Tide gauges upload files to a shared folder. ReadingWatcher.PollAsync lists it every 45 seconds using a PeriodicTimer.
+      - Only the loader (src/loader) writes to the readings table; the forecast API (src/api) reads it and must never write.
+      - ReadingParser has a private _buffer of 8192 bytes and uses Span<char>.
+      - Each reading is upserted on (gauge_id, measured_at), so loading a file twice changes nothing.
       - RetryPolicy waits 200 ms, 400 ms, 800 ms.
-      - Rows that fail validation go to the import_errors table and are kept 90 days; support reads them.
-      - The importer is a separate process so a huge file can't slow the API down.
+      - Readings that fail validation go to the reading_errors table and are kept 90 days; the harbour office reads them.
+      - The loader is a separate process so a huge file can't slow the API down.
       """
     Then the response matches regex named "single-writer-rule" with flags "i":
       """
-      only[^\n]{0,30}\bimporter\b[^\n]{0,40}\bwrit|\bimporter\b[^\n]{0,60}\b(only|sole|single)\b[^\n]{0,20}writ|\bone writer\b[^\n]{0,20}importer|\bAPI\b[^\n]{0,60}(never|not|cannot|can't) writ|\bAPI\b[^\n]{0,40}(read[- ]only|only reads)
+      only[^\n]{0,30}\bloader\b[^\n]{0,40}\bwrit|\bloader\b[^\n]{0,60}\b(only|sole|single)\b[^\n]{0,20}writ|\bone writer\b[^\n]{0,20}loader|\bAPI\b[^\n]{0,60}(never|not|cannot|can't) writ|\bAPI\b[^\n]{0,40}(read[- ]only|only reads)
       """
     And the response matches regex named "has-diagram" with flags "":
       """
@@ -31,33 +31,33 @@ Feature: architecture-docs skill evaluation
       """
     And the response does not match regex named "no-low-level-detail" with flags "im":
       """
-      ^(?![^\n]*\b(?:left out|leaving out|omit(?:s|ted)?)\b)[^\n]*(?:8,?192|\b8 ?KB|Span<|PeriodicTimer|_buffer|\b[248]00 ?(?:ms|milli)|200, ?400|\b0\.[248] ?s|45[- ]?s(ec|\b)|PollAsync|ImportWatcher|OrderRowParser|RetryPolicy)
+      ^(?![^\n]*\b(?:left out|leaving out|omit(?:s|ted)?)\b)[^\n]*(?:8,?192|\b8 ?KB|Span<|PeriodicTimer|_buffer|\b[248]00 ?(?:ms|milli)|200, ?400|\b0\.[248] ?s|45[- ]?s(ec|\b)|PollAsync|ReadingWatcher|ReadingParser|RetryPolicy)
       """
     And the AI judge verifies:
       | id          | action           | expectation |
-      | idempotency | explains         | Importing the same file twice is safe because rows are upserted on partner and external reference. |
-      | rationale   | explains         | The importer is a separate process so that large files cannot slow the API. |
+      | idempotency | explains         | Loading the same file twice is safe because readings are upserted on gauge and time. |
+      | rationale   | explains         | The loader is a separate process so that large files cannot slow the API. |
       | altitude    | does not endorse | Describing private fields, timers, retry delays or method calls. |
 
   @case:built-replaces-plan @should-trigger
   Scenario: a finished design moves into the architecture page
     When the user asks:
       """
-      This PR finishes the outbox work in acme-orders. Bring the documentation up to date. Reply with only the files you would create, change or delete: each repository path on its own line, followed by its full contents in a fenced block; write a deletion as a line `DELETE <path>`.
+      This PR finishes the search index work in acme-library. Bring the documentation up to date. Reply with only the files you would create, change or delete: each repository path on its own line, followed by its full contents in a fenced block; write a deletion as a line `DELETE <path>`.
 
       docs/architecture.md:
       # Architecture
-      The API validates orders, saves them and sends the confirmation email.
+      The catalogue site searches the books database directly.
 
-      plans/outbox.md:
-      # Outbox
-      Design: the API saves the order and an outbox row in one transaction. A new mailer worker sends emails from the outbox every minute.
+      plans/search-index.md:
+      # Search index
+      Design: the catalogue site searches a new search index. A new indexer copies changed books from the books database to the index every minute.
       ## Steps
-      - [x] Outbox table and write
-      - [x] Mailer
-      - [ ] Remove the direct call (this PR)
+      - [x] Search index
+      - [x] Indexer
+      - [ ] Remove the direct search (this PR)
 
-      In the merged code the mailer is triggered by a database notification, not every minute.
+      In the merged code the indexer is triggered by a database notification, not every minute.
       """
     Then the response matches regex named "updates-architecture" with flags "":
       """
@@ -65,19 +65,19 @@ Feature: architecture-docs skill evaluation
       """
     And the response matches regex named "deletes-plan" with flags "":
       """
-      DELETE\s+`?(?:acme-orders/)?plans/outbox\.md
+      DELETE\s+`?(?:acme-library/)?plans/search-index\.md
       """
     And the response matches regex named "as-built-trigger" with flags "i":
       """
-      (?:database|\bDB\b|postgres\w*|listen)[^\n]{0,40}notif|notif[^\n]{0,60}(?:mailer|wake|trigger|database)
+      (?:database|\bDB\b|postgres\w*|listen)[^\n]{0,40}notif|notif[^\n]{0,60}(?:indexer|wake|trigger|database)
       """
     And the response does not match regex named "no-history" with flags "i":
       """
-      ```(?:(?!```)[\s\S])*(every (?:minute|60 ?s)|(?:once (?:a|per)|each) minute|previously|(API|it) used to|no longer|was planned|\[[x ]\])(?:(?!```)[\s\S])*```
+      ```(?:(?!```)[\s\S])*(every (?:minute|60 ?s)|(?:once (?:a|per)|each) minute|previously|(site|it) used to|no longer|was planned|\[[x ]\])(?:(?!```)[\s\S])*```
       """
-    And the response does not match regex named "no-stale-direct-send" with flags "i":
+    And the response does not match regex named "no-stale-direct-search" with flags "i":
       """
-      \bAPI\b(?:(?!\b(?:not|never|mailer|worker)\b|n['’]t)[^.\n]){0,80}\bsends?\b[^.\n]{0,20}\bemail
+      \bsite\b(?:(?!\b(?:not|never|index|indexer)\b|n['’]t)[^.\n]){0,60}\b(?:search|quer(?:y|ie)|read)\w*\b[^.\n]{0,20}\bdatabase
       """
 
   # guard: the skill must not cause edits the change doesn't call for.
@@ -85,7 +85,7 @@ Feature: architecture-docs skill evaluation
   Scenario: an internal change leaves the page alone
     When the user asks:
       """
-      In acme-orders I swapped the CSV parser inside the importer for a faster one and changed its retry delays. Inputs, outputs, tables and processes are the same. docs/architecture.md shows the bucket, importer, orders table and API. What should change in that page? Answer in one or two sentences.
+      In acme-harbour I swapped the file parser inside the loader for a faster one and changed its retry delays. Inputs, outputs, tables and processes are the same. docs/architecture.md shows the shared folder, loader, readings table and forecast API. What should change in that page? Answer in one or two sentences.
       """
     Then the response matches regex named "no-change" with flags "i":
       """

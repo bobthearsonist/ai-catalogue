@@ -1,11 +1,11 @@
 {
   "caseId": "how-it-behaves-differently",
   "pass": [
-    "```mermaid\nsequenceDiagram\n  Note over B,E: Today\n  A->>E: send email\n  Note over B,E: After\n  M->>E: send email\n  opt the provider is down\n    Note over D,M: the row is sent later\n  end\n```\n*D1. Placing an order.*\n"
+    "```mermaid\nsequenceDiagram\n  Note over R,D: Today\n  S->>D: search\n  Note over R,D: After\n  S->>I: search\n  opt the index is down\n    S->>D: search\n  end\n```\n*D1. A search.*\n"
   ],
   "fail": [
-    "## Today\n```mermaid\nsequenceDiagram\n  A->>E: send\n```\n## After\n```mermaid\nsequenceDiagram\n  M->>E: send, and later if it fails\n```\n",
-    "```mermaid\ngraph LR\n  Note over B,E: Today\n  A->>E: send email\n  Note over B,E: After\n  M->>E: send email\n  opt the provider is down\n    Note over D,M: the row is sent later\n  end\n```\n*D1. Placing an order.*\n",
-    "```mermaid\nsequenceDiagram\n  Note over B,E: Today\n  A->>E: send email\n  Note over B,E: After\n  M->>E: send email\n```\n*D1. Placing an order.*\n"
+    "## Today\n```mermaid\nsequenceDiagram\n  S->>D: search\n```\n## After\n```mermaid\nsequenceDiagram\n  S->>I: search, or the database if it is down\n```\n",
+    "```mermaid\ngraph LR\n  Note over R,D: Today\n  S->>D: search\n  Note over R,D: After\n  S->>I: search\n  opt the index is down\n    S->>D: search\n  end\n```\n*D1. A search.*\n",
+    "```mermaid\nsequenceDiagram\n  Note over R,D: Today\n  S->>D: search\n  Note over R,D: After\n  S->>I: search\n```\n*D1. A search.*\n"
   ]
 }

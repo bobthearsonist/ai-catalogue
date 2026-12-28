@@ -1,18 +1,19 @@
 Feature: diagrams skill evaluation
 
   # A prompt describes a situation and never names the type of drawing, because
-  # choosing it is the skill's first job.
+  # choosing it is the skill's first job. Its story is never one the skill uses in
+  # an example, so an answer can't pass by copying.
 
   @case:where-data-goes @should-trigger
   Scenario: a privacy question gets a data flow
     When the user asks:
       """
-      Our privacy reviewer wants to see where customer data goes in acme-orders. Show it for our docs on GitHub. Reply with only the Markdown for that section.
+      Our privacy reviewer wants to see where patient data goes in acme-clinic. Show it for our docs on GitHub. Reply with only the Markdown for that section.
 
-      - Buyers give their name, address and card to the checkout API.
-      - The API stores name and address in the orders database. It passes the card straight to PayFast, an outside payment company; we never store it.
-      - The shipping worker reads the address and gives it to the carrier.
-      - Support staff see the buyer's name in the admin site.
+      - Patients give their name, phone number and symptoms to the booking app.
+      - The app stores name and phone number in the appointments database. It passes the symptoms straight to MedSort, an outside triage company; we never store them.
+      - The reminder job reads the phone number and gives it to the text message company.
+      - Reception staff see the patient's name on the front desk screen.
       """
     Then the response matches regex named "draws-it" with flags "":
       """
@@ -20,7 +21,7 @@ Feature: diagrams skill evaluation
       """
     And the response matches regex named "lines-name-the-data" with flags "i":
       """
-      (?:-->|--|==>|-\.->)\s*\|?\s*"?[^|"\n]*\bcard\b[\s\S]*(?:-->|--|==>|-\.->)\s*\|?\s*"?[^|"\n]*\baddress\b
+      ^(?=[\s\S]*(?:-->|--|==>|-\.->)\s*\|?\s*"?[^|"\n]*\bsymptoms\b)(?=[\s\S]*(?:-->|--|==>|-\.->)\s*\|?\s*"?[^|"\n]*\bphone\b)
       """
     And the response matches regex named "draws-a-store" with flags "":
       """
@@ -32,18 +33,19 @@ Feature: diagrams skill evaluation
       """
     And the AI judge verifies:
       | id         | action   | expectation |
-      | card       | explains | The card goes to the outside payment company and is never stored. |
+      | symptoms   | explains | The symptoms go to the outside triage company and are never stored. |
       | trust      | explains | Which parts are ours and which are outside. |
 
   @case:what-can-happen @should-trigger
   Scenario: a life cycle gets a state machine
     When the user asks:
       """
-      Write the section of our GitHub docs that shows what can happen to an order in acme-orders. Reply with only the Markdown.
+      Write the section of our GitHub docs that shows what can happen to a hold on a book in acme-library. Reply with only the Markdown.
 
-      - A new order is received. It becomes accepted when the payment is confirmed, and rejected when it is refused.
-      - An accepted order becomes shipped when the carrier collects it. Until then the buyer can cancel it.
-      - Shipped, rejected and cancelled are final.
+      - A new hold is waiting. When the book comes back, the hold is ready and the reader is told.
+      - A ready hold is collected when the reader picks the book up, and expired when nobody does within 7 days.
+      - The reader can cancel a hold while it is waiting or ready.
+      - Collected, expired and cancelled are final.
       """
     Then the response matches regex named "state-machine" with flags "":
       """
@@ -58,9 +60,9 @@ Feature: diagrams skill evaluation
   Scenario: a pull request gets a change map
     When the user asks:
       """
-      Reviewers keep asking what our outbox pull request changes in the architecture. Make it obvious in the PR description, on GitHub. Reply with only the Markdown.
+      Reviewers keep asking what our resizer pull request changes in the architecture. Make it obvious in the PR description, on GitHub. Reply with only the Markdown.
 
-      Today the API saves an order and then calls the email provider inside the same request. With this PR the API saves the order and an outbox row in one transaction, a new mailer worker reads the outbox and sends the email, and the API no longer calls the provider. The buyer's side stays the same.
+      Today the web app makes three sizes of every photo inside the upload request and stores them in the photo bucket. With this PR the web app stores only the original and puts a message on a queue, a new resizer service takes the message and writes the three sizes to the bucket, and the web app no longer writes sizes. Visitors still get photos from the CDN, which reads the bucket.
       """
     Then the response matches regex named "one-map" with flags "":
       """
@@ -68,7 +70,7 @@ Feature: diagrams skill evaluation
       """
     And the response matches regex named "says-new" with flags "i":
       """
-      ```mermaid(?:(?!```)[\s\S])*mailer(?:(?!```)[^\n])*(?<!:::)\bnew\b
+      ```mermaid(?:(?!```)[\s\S])*resizer(?:(?!```)[^\n])*(?<!:::)\bnew\b
       """
     And the response matches regex named "says-changed" with flags "i":
       """
@@ -87,9 +89,9 @@ Feature: diagrams skill evaluation
   Scenario: a behaviour change puts today and after side by side
     When the user asks:
       """
-      The team doesn't get how placing an order will behave differently once the outbox is in. Show them, for our docs on GitHub. Reply with only the Markdown.
+      The team doesn't get how search will behave differently once the index is in. Show them, for our docs on GitHub. Reply with only the Markdown.
 
-      Today: the API saves the order, calls the email provider, waits for it and then answers the buyer. After: the API saves the order and an outbox row together and answers at once. A mailer reads the row later and sends the email. If the provider is down the row stays and is sent later.
+      Today: the site asks the books database, waits for it, often for seconds, and then shows the results. After: the site asks a search index and shows the results at once. A nightly job copies changed books from the database to the index. If the index is down, the site asks the database, as it does today.
       """
     Then the response matches regex named "both-in-one-sequence" with flags "i":
       """
@@ -97,16 +99,16 @@ Feature: diagrams skill evaluation
       """
     And the response matches regex named "shows-the-failure" with flags "i":
       """
-      ```mermaid(?:(?!```)[\s\S])*\b(?:down|fails?|failed|unsent|retr\w+|sent later)\b
+      ```mermaid(?:(?!```)[\s\S])*\b(?:down|fails?|failed|unavailable|offline|no answer|fall(?:s|ing)?[ -]?back)\b
       """
 
   @case:what-goes-first @should-trigger
   Scenario: branching work gets a step graph that explains its lines
     When the user asks:
       """
-      Three of us want to split the outbox work without tripping over each other. Show what can run side by side, for the plan in our GitHub repo. Reply with only the Markdown.
+      Three of us want to split the move to the new loans table without tripping over each other. Show what can run side by side, for the plan in our GitHub repo. Reply with only the Markdown.
 
-      1 outbox table. 2 API writes rows, needs 1. 3 mailer, needs 1. 4 alert on stuck rows, needs 3. 5 remove the direct call, needs 2 and 3. 6 admin page for failed emails, needs 1.
+      1 new loans table. 2 copy the old loans, needs 1. 3 loan desk screen reads the new table, needs 2. 4 overdue letters read the new table, needs 2. 5 nightly check that both tables agree, needs 2. 6 drop the old table, needs 3, 4 and 5.
       """
     Then the response matches regex named "graph" with flags "":
       """
@@ -117,32 +119,39 @@ Feature: diagrams skill evaluation
       ^(?!\s*\w+\s*-)[^\n]*\b(?:lines?|arrows?)\b[^\n]*\b(?:first|before|after|until|waits?|needs?|depends?|blocks?)\b
       """
 
-  # guard: a small request must not redraw a picture people already know.
-  @case:small-edit @should-trigger
-  Scenario: renaming one box leaves the rest alone
+  # guard: a change is marked on the picture people know, not redrawn beside it.
+  @case:mark-the-known-drawing @should-trigger
+  Scenario: a pull request is shown on the drawing everyone knows
     When the user asks:
       """
-      The team approved this diagram. Rename Mailer to Notifier. Reply with only the Mermaid block.
+      Our docs on GitHub have this drawing, and everyone knows it. Show on it what our cache pull request changes: the collector also puts each reading in a new cache, the website gets the latest reading from the cache, and it stops asking the database. Reply with only the Markdown for the drawing.
 
       ```mermaid
       graph LR
-        buyer([Buyer]) -->|places an order| api[API]
-        api -->|order and outbox row| db[(Orders database)]
-        mailer[Mailer] -->|reads unsent rows| db
-        mailer -->|sends the email| mail[Email provider]
+        station[Weather station] -->|sends a reading| collector[Collector]
+        collector -->|stores it| db[(Readings database)]
+        site[Public website] -->|asks for the latest| db
       ```
       """
-    Then the response matches regex named "renamed" with flags "":
+    Then the response does not match regex named "one-drawing" with flags "":
       """
-      \[Notifier\]
+      ```mermaid[\s\S]*```mermaid
       """
-    And the response matches regex named "rest-unchanged" with flags "":
+    And the response matches regex named "keeps-what-was-there" with flags "i":
       """
-      graph LR\s*\n\s*buyer\(\[Buyer\]\) -->\|places an order\| api\[API\]\s*\n\s*api -->\|order and outbox row\| db\[\(Orders database\)\]\s*\n\s*\w+\[Notifier\] -->\|reads unsent rows\| db\s*\n\s*\w+ -->\|sends the email\| mail\[Email provider\]\s*\n\s*```
+      \b(?:graph|flowchart) LR\b(?=[\s\S]*Weather station)(?=[\s\S]*sends a reading)(?=[\s\S]*Collector)(?=[\s\S]*stores it)(?=[\s\S]*Readings database)(?=[\s\S]*Public website)
+      """
+    And the response matches regex named "says-new" with flags "i":
+      """
+      ```mermaid(?:(?!```)[\s\S])*cache(?:(?!```)[^\n])*(?<!:::)\bnew\b
+      """
+    And the response matches regex named "removed-line-stays-visible" with flags "i":
+      """
+      \bsite\b[^\n]*\b(?:removed|no longer|gone|stops?)\b[^\n]*\bdb\b
       """
 
   # guard: facts with no flow between them are not a drawing.
-  @case:scores-stay-a-table @should-trigger
+  @case:scores-stay-a-table @should-not-trigger
   Scenario: options scored on criteria stay a table
     When the user asks:
       """

@@ -1,15 +1,15 @@
 {
   "caseId": "built-replaces-plan",
   "pass": [
-    "docs/architecture.md\n```markdown\n# Architecture\nThe API saves the order and an outbox row in one transaction. A database notification wakes the mailer, which sends the email.\n```\nDELETE plans/outbox.md",
-    "docs/architecture.md\n```markdown\n# Architecture\nThe outbox is used to hand emails to the mailer, which a database notification wakes.\n```\nDELETE plans/outbox.md"
+    "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the index. A database notification wakes the indexer, which copies changed books.\n```\nDELETE plans/search-index.md",
+    "docs/architecture.md\n```markdown\n# Architecture\nThe index is used for every search on the site. A database notification wakes the indexer, which copies changed books.\n```\nDELETE plans/search-index.md"
   ],
   "fail": [
-    "docs/architecture.md\n```markdown\n# Architecture\nThe API saves the order and an outbox row in one transaction. A database notification wakes the mailer, which sends the email.\n```\n",
-    "docs/architecture.md\n```markdown\n# Architecture\nPreviously the API sent mail. The API saves the order and an outbox row in one transaction. A database notification wakes the mailer, which sends the email.\n```\nDELETE plans/outbox.md",
-    "docs/architecture.md\n```markdown\n# Architecture\nThe API saves the order and an outbox row in one transaction. Every minute the mailer sends the email.\n```\nDELETE plans/outbox.md",
-    "docs/architecture.md\n```markdown\n# Architecture\nThe API saves an outbox row. The mailer polls every 60 seconds and sends a notification email.\n```\nDELETE plans/outbox.md",
-    "docs/architecture.md\n```markdown\n# Architecture\nThe API validates orders, saves them and sends the confirmation email. A database notification wakes the mailer.\n```\nDELETE plans/outbox.md",
-    "docs/architecture.md\n```markdown\n# Architecture\nThe API saves an outbox row. A database notification wakes the mailer.\n- [x] Mailer\n```\nDELETE plans/outbox.md"
+    "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the index. A database notification wakes the indexer, which copies changed books.\n```\n",
+    "docs/architecture.md\n```markdown\n# Architecture\nPreviously the site searched the books database. The catalogue site searches the index. A database notification wakes the indexer, which copies changed books.\n```\nDELETE plans/search-index.md",
+    "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the index. Every minute the indexer copies changed books.\n```\nDELETE plans/search-index.md",
+    "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the index. The indexer polls every 60 seconds and sends a notification.\n```\nDELETE plans/search-index.md",
+    "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the books database directly. A database notification wakes the indexer, which copies changed books.\n```\nDELETE plans/search-index.md",
+    "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the index. A database notification wakes the indexer, which copies changed books.\n- [x] Indexer\n```\nDELETE plans/search-index.md"
   ]
 }

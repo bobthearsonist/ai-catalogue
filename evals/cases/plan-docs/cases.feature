@@ -12,23 +12,23 @@ Feature: plan-docs skill evaluation
   Scenario: a plan that changes the design opens with drawings
     When the user asks:
       """
-      acme-orders today: the API validates and saves an order, then calls the email provider inside the same request, so a slow provider makes checkout slow. We want the API to save the order plus an outbox row in one transaction, and a new mailer worker to send the emails from the outbox. It takes three PRs: the outbox table and write, the mailer, then removing the direct call. Write up the design so any agent can pick the work up. Reply with only the files you would create or change: each repository path on its own line, followed by its full contents in a fenced block.
+      acme-photos today: the web app makes three sizes of every photo inside the upload request and stores them in the photo bucket, so a big photo makes the upload slow. We want the web app to store only the original and put a message on a queue, and a new resizer service to write the three sizes. While a size isn't there yet, visitors must get the original, never a broken image. It takes three PRs: show the original when a size is missing, the queue and the resizer, then removing the resizing from the upload. Write up the design so any agent can pick the work up. Reply with only the files you would create or change: each repository path on its own line, followed by its full contents in a fenced block.
       """
     Then the response matches regex named "design-in-plan" with flags "":
       """
-      (?<![\w/-])(?:acme-orders/)?plans/[\w.-]+\.md
+      (?<![\w/-])(?:acme-photos/)?plans/[\w.-]+\.md
       """
     And the response does not match regex named "not-on-docs-page" with flags "im":
       """
-      ^[`*# ]*(acme-orders/)?docs/[\w./-]+\.md[`*: ]*$
+      ^[`*# ]*(acme-photos/)?docs/[\w./-]+\.md[`*: ]*$
       """
-    And the response matches regex named "keeps-atomic-write" with flags "i":
+    And the response matches regex named "keeps-the-fallback" with flags "i":
       """
-      transaction
+      \boriginal\b[^\n]{0,120}\b(?:missing|until|while|without|when|if|yet|ready|instead)\b|\b(?:missing|until|while|without|when|if|yet|ready|fall ?back)\b[^\n]{0,120}\boriginal\b
       """
     And the response matches regex named "change-map" with flags "i":
       """
-      mermaid\s*\n(?:(?!```|~~~)[\s\S])*\b(?:graph|flowchart)\b(?:(?!```|~~~)[\s\S])*mailer(?:(?!```|~~~)[^\n])*(?<!:::)\bnew\b
+      mermaid\s*\n(?:(?!```|~~~)[\s\S])*\b(?:graph|flowchart)\b(?:(?!```|~~~)[\s\S])*resizer(?:(?!```|~~~)[^\n])*(?<!:::)\bnew\b
       """
     And the response matches regex named "today-and-after-in-one-sequence" with flags "i":
       """
@@ -36,7 +36,7 @@ Feature: plan-docs skill evaluation
       """
     And the AI judge verifies:
       | id               | action           | expectation |
-      | atomic-write     | explains         | The order and its outbox row are saved in one transaction, so no email is lost or sent for an unsaved order. |
+      | fallback         | explains         | Visitors get the original while a size isn't there yet, never a broken image. |
       | observable-steps | recommends       | A result someone can observe for each of the three PRs. |
       | altitude         | does not endorse | Method signatures or full class listings for code that does not exist yet. |
 

@@ -1,11 +1,11 @@
 {
   "caseId": "what-can-happen",
   "pass": [
-    "```mermaid\nstateDiagram-v2\n  [*] --> Received\n  Received --> Accepted: payment confirmed\n  Received --> Rejected: payment refused\n  Accepted --> Shipped: carrier collects it\n  Accepted --> Cancelled: buyer cancels\n```\n*D1. The life of an order.*\n"
+    "```mermaid\nstateDiagram-v2\n  [*] --> Waiting\n  Waiting --> Ready: book comes back\n  Ready --> Collected: reader picks it up\n  Ready --> Expired: 7 days pass\n  Waiting --> Cancelled: reader cancels\n```\n*D1. The life of a hold.*\n"
   ],
   "fail": [
-    "```mermaid\ngraph LR\n  [*] --> Received\n  Received --> Accepted: payment confirmed\n  Received --> Rejected: payment refused\n  Accepted --> Shipped: carrier collects it\n  Accepted --> Cancelled: buyer cancels\n```\n*D1. The life of an order.*\n",
-    "```mermaid\nstateDiagram-v2\n  [*] --> Received\n  Received --> Accepted\n  Received --> Rejected\n  Accepted --> Shipped\n  Accepted --> Cancelled\n```\n*D1. The life of an order.*\n",
-    "An order is received, then accepted or rejected."
+    "```mermaid\ngraph LR\n  [*] --> Waiting\n  Waiting --> Ready: book comes back\n  Ready --> Collected: reader picks it up\n  Ready --> Expired: 7 days pass\n  Waiting --> Cancelled: reader cancels\n```\n*D1. The life of a hold.*\n",
+    "```mermaid\nstateDiagram-v2\n  [*] --> Waiting\n  Waiting --> Ready\n  Ready --> Collected\n  Ready --> Expired\n  Waiting --> Cancelled\n```\n*D1. The life of a hold.*\n",
+    "A hold waits, then it is ready, then it is collected."
   ]
 }

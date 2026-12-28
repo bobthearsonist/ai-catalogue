@@ -20,6 +20,13 @@ for (const suite of ['diagrams', 'doc-style', 'architecture-docs', 'plan-docs', 
     assert.deepEqual(validateSamples(cases, { rejectEmptyAnswer: true }), []);
   });
 
+  // The skills' examples all describe one invented order system. A prompt about the same system would be
+  // passed by copying an example instead of using the skill.
+  test(`${suite}: no case tells the story of the skills' own examples`, () => {
+    const cases = readFileSync(join(evalsRoot, config.casesDir, suite, 'cases.feature'), 'utf8');
+    assert.doesNotMatch(cases, /\b(?:outbox|mailer|importer|buyers?|orders)\b/i);
+  });
+
   if (!config.skillDependencies?.[suite]) continue;
 
   test(`${suite}: every skill it depends on exists and is staged for the evals`, () => {
