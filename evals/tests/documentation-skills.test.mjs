@@ -11,7 +11,7 @@ const loadEngine = (name) => import(pathToFileURL(requireFromEngine.resolve(`@bo
 const { loadSuite } = await loadEngine('suite');
 const { validateSamples } = await loadEngine('contract');
 
-for (const suite of ['doc-style', 'architecture-docs', 'repo-readme']) {
+for (const suite of ['diagrams', 'doc-style', 'architecture-docs', 'plan-docs', 'repo-readme']) {
   const config = JSON.parse(readFileSync(join(evalsRoot, `${suite}-evals.json`), 'utf8'));
 
   // `ai-evals validate` checks structure only, so the graders are proven here.
@@ -19,6 +19,8 @@ for (const suite of ['doc-style', 'architecture-docs', 'repo-readme']) {
     const cases = loadSuite(join(evalsRoot, config.casesDir, suite));
     assert.deepEqual(validateSamples(cases, { rejectEmptyAnswer: true }), []);
   });
+
+  if (!config.skillDependencies?.[suite]) continue;
 
   test(`${suite}: every skill it depends on exists and is staged for the evals`, () => {
     const skillsRoot = resolve(evalsRoot, config.skillsRoots[0]);

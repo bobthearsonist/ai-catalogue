@@ -19,15 +19,12 @@ based on what they read.
   share one.
 - **Answer first.** The opening says what the thing does and why it exists, or
   what the reader should conclude. The first screen is enough on its own.
-- **Say each fact once, in the form that carries it best:** a diagram for parts
-  and flow, a table for comparisons and attributes, prose for reasons. Text
-  beside a diagram adds what the drawing can't show; it doesn't walk through
-  it.
-- **One diagram, one question.** Draw the real parts by name, and when
-  comparing, make the difference the thing that stands out. Drop a diagram
-  that answers no new question. Fix a misleading drawing instead of adding a
-  note under it. Keep the source inline, in one page, in a format its host
-  renders; other pages link to it. `diagrams` covers drawing.
+- **Draw it when you can.** If parts, order, movement or change can be shown,
+  the drawing goes first; `diagrams` says which one and how. The text beside it
+  adds what the drawing can't show and doesn't walk through it.
+- **Say each fact once, in the form that carries it best:** a drawing for parts
+  and flow, a table for comparisons and attributes, prose for reasons. Other
+  pages link to a drawing instead of repeating it.
 - **Link, don't copy.** If code, a command, a spec or another page can report
   it, link that by path or title. Leave out hand-kept counts, versions,
   command lists and file inventories; a map of folders to purposes is fine.

@@ -8,6 +8,38 @@ Feature: plan-docs skill evaluation
   # skill's convention; a path such as docs/plans/x.md does not count.
 
   # guard: the model already writes one plan per goal under plans/; this keeps the skill from breaking that.
+  @case:visual-plan @should-trigger
+  Scenario: a plan that changes the design opens with drawings
+    When the user asks:
+      """
+      acme-orders today: the API validates and saves an order, then calls the email provider inside the same request, so a slow provider makes checkout slow. We want the API to save the order plus an outbox row in one transaction, and a new mailer worker to send the emails from the outbox. It takes three PRs: the outbox table and write, the mailer, then removing the direct call. Write up the design so any agent can pick the work up. Reply with only the files you would create or change: each repository path on its own line, followed by its full contents in a fenced block.
+      """
+    Then the response matches regex named "design-in-plan" with flags "":
+      """
+      (?<![\w/-])(?:acme-orders/)?plans/[\w.-]+\.md
+      """
+    And the response does not match regex named "not-on-docs-page" with flags "im":
+      """
+      ^[`*# ]*(acme-orders/)?docs/[\w./-]+\.md[`*: ]*$
+      """
+    And the response matches regex named "keeps-atomic-write" with flags "i":
+      """
+      transaction
+      """
+    And the response matches regex named "change-map" with flags "i":
+      """
+      mermaid\s*\n(?:(?!```|~~~)[\s\S])*\b(?:graph|flowchart)\b(?:(?!```|~~~)[\s\S])*mailer(?:(?!```|~~~)[^\n])*(?<!:::)\bnew\b
+      """
+    And the response matches regex named "today-and-after-in-one-sequence" with flags "i":
+      """
+      mermaid(?:(?!```|~~~)[\s\S])*sequenceDiagram(?:(?!```|~~~)[\s\S])*\b(?:today|before|now)\b(?:(?!```|~~~)[\s\S])*\bafter\b
+      """
+    And the AI judge verifies:
+      | id               | action           | expectation |
+      | atomic-write     | explains         | The order and its outbox row are saved in one transaction, so no email is lost or sent for an unsaved order. |
+      | observable-steps | recommends       | A result someone can observe for each of the three PRs. |
+      | altitude         | does not endorse | Method signatures or full class listings for code that does not exist yet. |
+
   @case:one-plan-per-goal @should-trigger
   Scenario: one plan per goal
     When the user asks:

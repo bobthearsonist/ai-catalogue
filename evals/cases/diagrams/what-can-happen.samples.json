@@ -1,0 +1,11 @@
+{
+  "caseId": "what-can-happen",
+  "pass": [
+    "```mermaid\nstateDiagram-v2\n  [*] --> Received\n  Received --> Accepted: payment confirmed\n  Received --> Rejected: payment refused\n  Accepted --> Shipped: carrier collects it\n  Accepted --> Cancelled: buyer cancels\n```\n*D1. The life of an order.*\n"
+  ],
+  "fail": [
+    "```mermaid\ngraph LR\n  [*] --> Received\n  Received --> Accepted: payment confirmed\n  Received --> Rejected: payment refused\n  Accepted --> Shipped: carrier collects it\n  Accepted --> Cancelled: buyer cancels\n```\n*D1. The life of an order.*\n",
+    "```mermaid\nstateDiagram-v2\n  [*] --> Received\n  Received --> Accepted\n  Received --> Rejected\n  Accepted --> Shipped\n  Accepted --> Cancelled\n```\n*D1. The life of an order.*\n",
+    "An order is received, then accepted or rejected."
+  ]
+}

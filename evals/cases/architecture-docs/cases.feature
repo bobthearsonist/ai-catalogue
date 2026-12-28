@@ -39,40 +39,6 @@ Feature: architecture-docs skill evaluation
       | rationale   | explains         | The importer is a separate process so that large files cannot slow the API. |
       | altitude    | does not endorse | Describing private fields, timers, retry delays or method calls. |
 
-  @case:planned-design @should-trigger
-  Scenario: the design of planned work
-    When the user asks:
-      """
-      acme-orders today: the API validates and saves an order, then calls the email provider inside the same request, so a slow provider makes checkout slow. We want the API to save the order plus an outbox row in one transaction, and a new mailer worker to send the emails from the outbox. It takes three PRs: the outbox table and write, the mailer, then removing the direct call. Write up the design so any agent can pick the work up. Reply with only the files you would create or change: each repository path on its own line, followed by its full contents in a fenced block.
-      """
-    Then the response matches regex named "design-in-plan" with flags "":
-      """
-      (?<![\w/-])(?:acme-orders/)?plans/[\w.-]+\.md
-      """
-    And the response does not match regex named "not-on-docs-page" with flags "im":
-      """
-      ^[`*# ]*(acme-orders/)?docs/[\w./-]+\.md[`*: ]*$
-      """
-    And the response matches regex named "keeps-atomic-write" with flags "i":
-      """
-      transaction
-      """
-    And the response matches regex named "has-diagram" with flags "":
-      """
-      ```mermaid|~~~mermaid|@startuml
-      """
-    And the response matches regex named "has-before-after" with flags "i":
-      """
-      \|[^\n]*\b(?:before|today|now|current)\b[^\n]*\|[^\n]*\b(?:after|new|target|planned)\b[^\n]*\|
-      """
-    And the AI judge verifies:
-      | id               | action           | expectation |
-      | new-vs-unchanged | explains         | Which parts are new or changed and which stay as they are. |
-      | before-after     | explains         | How checkout behaves before and after the change. |
-      | atomic-write     | explains         | The order and its outbox row are saved in one transaction, so no email is lost or sent for an unsaved order. |
-      | observable-steps | recommends       | A result someone can observe for each of the three PRs. |
-      | altitude         | does not endorse | Method signatures or full class listings for code that does not exist yet. |
-
   @case:built-replaces-plan @should-trigger
   Scenario: a finished design moves into the architecture page
     When the user asks:
@@ -239,9 +205,13 @@ Feature: architecture-docs skill evaluation
       """
       ^#+ [^\n]*requirement[^\n]*\n[\s\S]{0,600}?^\s*1\. [\s\S]{0,400}?^\s*2\.\s
       """
-    And the response matches regex named "two-views" with flags "i":
+    And the response matches regex named "two-structure-drawings" with flags "i":
       """
-      (?:mermaid|@startuml)[\s\S]*(?:mermaid|@startuml)
+      ```mermaid\s*\n(?:(?!```)[\s\S])*\b(?:graph|flowchart)\b[\s\S]*```mermaid\s*\n(?:(?!```)[\s\S])*\b(?:graph|flowchart)\b
+      """
+    And the response matches regex named "main-flow-as-a-sequence" with flags "":
+      """
+      ```mermaid\s*\n(?:(?!```)[\s\S])*sequenceDiagram
       """
     And the response matches regex named "decision-record" with flags "i":
       """

@@ -75,8 +75,8 @@ Needs <prerequisites>.
 
 - **Opening:** name the outcome for the user, not the technology. Say what it
   does not do when a newcomer would assume otherwise.
-- **Diagram:** what the user puts in, what comes out and any outside service
-  their data reaches. Draw the repository as one box unless the user installs
+- **Diagram:** a system context from `diagrams`: what the user puts in, what comes
+  out and any outside service their data reaches. Draw the repository as one box unless the user installs
   its parts separately. At most about six boxes, named the way a user would name
   them. The inner parts belong on the architecture page.
 - **Core requirements:** fewer than ten, on why it exists and what it does, not
@@ -105,6 +105,7 @@ Reread the README before you hand it over and delete these, headings included:
 
 | Skill | Purpose | Source |
 |---|---|---|
+| `diagrams` | How the drawing looks | `skills/diagrams/` |
 | `doc-style` | How the page reads | `skills/doc-style/` |
 | `persistent-docs` | What belongs in docs, and where the rest goes | `skills/persistent-docs/` |
 | `architecture-docs` | The page that holds the design | `skills/architecture-docs/` |
