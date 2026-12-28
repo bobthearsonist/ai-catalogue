@@ -252,7 +252,7 @@ class Page:
         for n, ph in enumerate(phases):
             mine = [p for p in pieces if p["phase"] == ph["id"]]
             ids = {p["id"] for p in mine}
-            parts = [self.c["status"][i["id"]] for i in items
+            parts = [self.c["counted"][i["id"]] for i in items
                      if i.get("piece") in ids or self.c["over"].get(i["id"]) in ids]
             out.append(f'<details class="phase" {"" if ph.get("collapsed") else "open"}><summary>{esc(ph["name"])}'
                        f'<span>{len(mine)} {esc(self.terms["pieces"])} · {self.tally(parts)}</span></summary>'

@@ -80,7 +80,10 @@ def read_ado(refs, cfg):
         if state.lower() in states:
             return states[state.lower()], False
         if kind not in categories:
-            found = get(f"{base}/_apis/wit/workitemtypes/{urllib.parse.quote(kind)}/states?api-version=7.1")
+            try:
+                found = get(f"{base}/_apis/wit/workitemtypes/{urllib.parse.quote(kind)}/states?api-version=7.1")
+            except (urllib.error.URLError, RuntimeError, TimeoutError):
+                found = {"value": []}  # this state stays unknown; the other tickets are still readable
             categories[kind] = {s["name"]: CATEGORIES.get(s["category"]) for s in found["value"]}
         category = categories[kind].get(state)
         return category or "unknown", bool(category)

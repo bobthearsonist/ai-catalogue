@@ -248,7 +248,7 @@ def item_status(row, facts, piece):
         return derived, why
     if not typed and piece.get("refs"):
         whole, why = from_refs(piece["refs"], facts)
-        if whole in SETTLED or any(is_pr(r, facts.get(r) or {}) for r in piece["refs"]):
+        if whole in SETTLED | {"unknown"} or any(is_pr(r, facts.get(r) or {}) for r in piece["refs"]):
             return whole, why
     return typed or "todo", row.get("why", "")
 
@@ -311,35 +311,41 @@ def compute(data):
                 over.setdefault(n, p["id"])
 
     later = {p["id"] for p in pieces if p.get("later")}
-    committed = [i for i in items if i.get("piece") not in later and over.get(i["id"]) not in later]
+    home = {i["id"]: i.get("piece") or over.get(i["id"]) for i in items}
+    committed = [i for i in items if home[i["id"]] not in later]
+    # Unfinished cards of a parked or dropped piece stopped with it, so they aren't work left to do.
+    counted = {i: status[home[i]] if status.get(home[i]) in ("parked", "dropped") and status[i] != "done" else status[i]
+               for i in home}
     ready = [i["id"] for i in committed
              if status[i["id"]] == "todo" and not waits[i["id"]] and not waits.get(i.get("piece"))
-             and status.get(i.get("piece")) not in ("blocked", "parked", "dropped")]
+             and status.get(home[i["id"]]) not in ("parked", "dropped") and status.get(i.get("piece")) != "blocked"]
     counts = {}
     for i in committed:
-        counts[status[i["id"]]] = counts.get(status[i["id"]], 0) + 1
+        counts[counted[i["id"]]] = counts.get(counted[i["id"]], 0) + 1
 
     def first(rows, ident):
         return sorted(rows, key=lambda r: -len(holds.get(ident(r), [])))  # what holds up most comes first
 
     asks = first([a for a in data.get("asks", []) if status[a["id"]] == "ask"], lambda a: a["id"])
     return {"status": status, "why": why, "waits": waits, "holds": holds, "over": over,
-            "ready": first(ready, str), "asks": asks, "counts": counts}
+            "ready": first(ready, str), "asks": asks, "counts": counts, "counted": counted}
 
 
 def lagging(data, status):
     """Tickets that say less than the card or piece they are on: work moved, but nobody moved the ticket."""
     facts, out = data.get("read", {}), []
     for i in data.get("items", []) + data.get("pieces", []):
-        s = status[i["id"]]
-        for r in i.get("refs", []) + i.get("links", []):
+        s, refs = status[i["id"]], i.get("refs", [])
+        if s not in ("active", "review", "done"):
+            continue
+        prs = {facts[r].get("status") for r in refs if r in facts and is_pr(r, facts[r])} - {"dropped"}
+        landed = prs == {"done"} or i.get("status") == "review"
+        for r in refs + i.get("links", []):
             f = facts.get(r, {})
-            if is_pr(r, f) or "status" not in f:
+            if is_pr(r, f) or f.get("status") != "todo":
                 continue
-            if r.startswith("gh:") and s != "done":
-                continue  # GitHub issues have no "in progress": they stay open until the work lands
-            behind = f["status"] == "todo" if s in ("active", "review") else s == "done" and f["status"] not in SETTLED
-            if behind:
+            # GitHub issues have no "in progress": one that stays open is only behind once its work has landed.
+            if not r.startswith("gh:") or (r in refs and landed):
                 out.append((i["id"], s, r, f["state"]))
     return out
 
