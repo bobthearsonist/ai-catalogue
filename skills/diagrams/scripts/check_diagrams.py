@@ -23,7 +23,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-SEQUENCE_LIMIT = 8
+SEQUENCE_LIMIT = 6
 LABEL_LIMIT = 45
 RENDER_TIMEOUT = 60
 
@@ -45,6 +45,11 @@ KEY_WORDS = re.compile(
     r"|key|legend|dashed|dotted|thick|thin|bold|border|outline)(s|d|ed)?\b",
     re.IGNORECASE,
 )
+
+# "D1.", "Figure 2:" and the like, after any emphasis marks.
+NUMBERED_CAPTION = re.compile(r"^[*_\s]*(?:[A-Z]{1,3}|Fig(?:ure|\.)?)\s?\d+\s*[.:)]", re.IGNORECASE)
+PINNED_THEME = re.compile(r"""['"]?\btheme['"]?\s*:\s*['"]?([\w-]+)""")
+BAND = re.compile(r"^[ \t]*rect\s", re.MULTILINE)
 
 # A single "-" may sit inside an id; "--" and "-." start a line instead.
 NODE_ID = re.compile(r"(?:(?!--|-\.)[^\s\[\](){}<>&|;:@\"`,=~])+")
@@ -531,6 +536,44 @@ def check_isolated(diagram, content):
             yield problem(content.lines_of[name], "warning", "isolated-element", f'"{name}" has no line')
 
 
+def pinned_theme(body):
+    """The theme set in an init directive or in frontmatter, or None."""
+    settings = re.findall(r"%%\{.*?\}%%", body, re.DOTALL)
+    settings += re.findall(r"\A\s*---.*?^---", body, re.DOTALL | re.MULTILINE)
+    found = PINNED_THEME.search("\n".join(settings))
+    return found[1] if found else None
+
+
+def check_dark_page(diagram, source, content):
+    """Many readers see a dark page, where the host picks a pale theme of its own."""
+    def error(message):
+        return problem(diagram.line, "error", "unreadable-on-dark", message)
+
+    theme = pinned_theme(diagram.body)
+    bands = diagram.type == "sequenceDiagram" and BAND.search(source)
+    if (content.styled or bands) and not theme:
+        yield error('it sets colours but no theme, so a dark page puts pale text on them: '
+                    'start with %%{init: {"theme": "neutral"}}%%')
+    elif theme in ("neutral", "default", "base"):
+        if diagram.type in STATE_TYPES:
+            yield error(f"the {theme} theme draws its lines dark on dark: leave the theme and colours out")
+        elif diagram.type == "sequenceDiagram" and not bands:
+            yield error(f"the {theme} theme writes its messages dark on dark: leave the theme out, "
+                        "or put the messages in a rect")
+        elif bands and re.search(r"^[ \t]*(create\s+)?actor\s", source, re.MULTILINE):
+            yield error("an actor's name sits outside the coloured bands and disappears: use participant")
+
+
+def check_numbering(diagrams):
+    """Text, reviews and tickets cite a diagram by its number once a page has several."""
+    if len(diagrams) < 2:
+        return
+    for diagram in diagrams:
+        if diagram.caption and not NUMBERED_CAPTION.match(diagram.caption):
+            yield problem(diagram.line, "warning", "unnumbered-diagram",
+                          "the page has several diagrams: start each caption with its number, such as D1.")
+
+
 def check_host(diagram, source, content, host):
     def error(line, message):
         return problem(line, "error", "host-syntax", message)
@@ -586,6 +629,8 @@ def check_diagram(diagram, args, bare):
     problems.extend(check_changes(content))
     problems.extend(check_size(diagram, content, args.max_elements))
     problems.extend(check_isolated(diagram, content))
+    if diagram.language == "mermaid":
+        problems.extend(check_dark_page(diagram, source, content))
     if args.host:
         problems.extend(check_host(diagram, source, content, args.host))
     entry = {"line": diagram.line, "type": diagram.type, "elements": len(content.elements()),
@@ -681,6 +726,7 @@ def check_page(path, text, args, stem):
         entry, found = check_diagram(diagram, args, bare)
         entries.append(entry)
         problems.extend(found)
+    problems.extend(check_numbering(diagrams))
     if args.require_diagram and not diagrams:
         problems.append(problem(1, "error", "no-diagram", "the page has no diagram"))
     if args.render:

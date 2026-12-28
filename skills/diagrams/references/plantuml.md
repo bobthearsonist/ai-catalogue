@@ -3,7 +3,7 @@
 Same questions, same colours, same checks. GitHub and Azure DevOps don't render
 PlantUML, so embed an `.svg` there and keep the `.puml` beside it.
 
-```plantuml
+```text
 @startuml
 !include <C4/C4_Container>
 title Containers: Orders
