@@ -1,0 +1,10 @@
+{
+  "caseId": "order-of-steps",
+  "pass": [
+    "```mermaid\nflowchart LR\n  A[Add config] --> B[Run both for a week] --> C[Switch over] --> D[Delete cron entry]\n```"
+  ],
+  "fail": [
+    "I'll set up a status board with four cards in board.json and refresh it.",
+    "1. Add config 2. Run both 3. Switch 4. Delete cron"
+  ]
+}

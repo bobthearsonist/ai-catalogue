@@ -1,0 +1,9 @@
+{
+ "caseId": "lost-track",
+ "pass": [
+  "- A JSON file holds the work; the page is generated from it.\n- Statuses are read from each work item and pull request on refresh."
+ ],
+ "fail": [
+  "- A markdown table in the wiki.\n- Update the status column by hand after each standup."
+ ]
+}

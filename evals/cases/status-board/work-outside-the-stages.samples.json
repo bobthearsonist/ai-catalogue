@@ -1,0 +1,9 @@
+{
+ "caseId": "work-outside-the-stages",
+ "pass": [
+  "Before the waves: library upgrade. Wave 1 publishing | Wave 2 consuming (waits on Priya) | Wave 3 broker off. Any time: log tables."
+ ],
+ "fail": [
+  "Phase 1: upgrade library and publish. Phase 2: consume. Phase 3: broker off and delete tables."
+ ]
+}
