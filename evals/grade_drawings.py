@@ -23,19 +23,21 @@ FENCE = re.compile(r"\s*(`{3,}|~{3,})[ \t]*(\S*)")
 
 
 def pages(text):
-    """The Markdown pages in an answer: what each ```markdown fence holds, or the whole answer.
+    """The Markdown pages in an answer: what each ```markdown fence holds, and whatever is outside them.
 
     An outer fence is often no longer than the ```mermaid fences inside it. A fence with a
     language opens one, so a bare fence closes the innermost.
     """
-    found, page, inner = [], None, None
+    found, outside, page, outer, inner = [], [], None, "", None
     for line in text.split("\n"):
         fence = FENCE.match(line)
         if page is None:
             if fence and fence[2] in ("markdown", "md"):
-                page, inner = [], None
+                page, outer, inner = [], fence[1], None
+            else:
+                outside.append(line)
             continue
-        if fence and inner is None and not fence[2]:
+        if fence and inner is None and not fence[2] and fence[1].startswith(outer):
             found.append("\n".join(page))
             page = None
             continue
@@ -44,12 +46,12 @@ def pages(text):
         page.append(line)
     if page is not None:
         found.append("\n".join(page))
-    return found or [text]
+    return found + ["\n".join(outside)]
 
 
 def answer(trace):
-    transcript = json.loads(trace.read_text(encoding="utf-8").splitlines()[0])["transcript"]
-    return transcript.get("finalText") or ""
+    first = trace.read_text(encoding="utf-8").split("\n")[0]
+    return json.loads(first)["transcript"].get("finalText") or "" if first else ""
 
 
 def grade(text, render=False):
