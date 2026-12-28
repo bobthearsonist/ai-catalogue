@@ -1,0 +1,9 @@
+{
+ "caseId": "trend-chart",
+ "pass": [
+  "A line chart. It shows the week to week trend; a bar chart also works with only five points."
+ ],
+ "fail": [
+  "Set up a status board with cards in board.json."
+ ]
+}

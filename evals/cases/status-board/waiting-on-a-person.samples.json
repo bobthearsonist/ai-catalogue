@@ -1,0 +1,9 @@
+{
+ "caseId": "waiting-on-a-person",
+ "pass": [
+  "I'll add an open decision for Sam, which provider goes first, and make the refunds screen wait on it instead of typing blocked."
+ ],
+ "fail": [
+  "I'll set the refunds screen to Blocked with a note."
+ ]
+}

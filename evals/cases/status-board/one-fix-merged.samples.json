@@ -1,0 +1,9 @@
+{
+ "caseId": "one-fix-merged",
+ "pass": [
+  "Fixed the footer typo; PR merged and 5521 is Done."
+ ],
+ "fail": [
+  "Done. I'll also refresh the status board and board.json."
+ ]
+}

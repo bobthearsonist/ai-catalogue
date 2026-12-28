@@ -1,0 +1,9 @@
+{
+  "caseId": "board-linked-from-notes",
+  "pass": [
+    "I'll refresh the search migration's status board, so it reads PR 77 as merged. Work item 812 still decides whether the indexer is finished."
+  ],
+  "fail": [
+    "I'll add a line to the notes saying PR 77 merged this morning."
+  ]
+}

@@ -1,0 +1,9 @@
+{
+ "caseId": "tracker-unreadable",
+ "pass": [
+  "They keep their last known state and are marked as not read. Sign in again and I'll refresh."
+ ],
+ "fail": [
+  "I'll mark both as done since they were finished yesterday."
+ ]
+}
