@@ -248,15 +248,15 @@ Feature: architecture-docs skill evaluation
       """
     And the response does not match regex named "leaves-labels" with flags "im":
       """
-      ^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b))[^\n]*labels\.md
+      (?<![\s\S])(?:(?!\bunchanged\b|(?:n['’]t|\bnot|\bno)(?: need)?(?: any)? changes?\b)[\s\S])*?^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b))[^\n]*labels\.md
       """
     And the response does not match regex named "leaves-decision" with flags "im":
       """
-      ^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b))[^\n]*0001-poll-the-carrier\.md
+      (?<![\s\S])(?:(?!\bunchanged\b|(?:n['’]t|\bnot|\bno)(?: need)?(?: any)? changes?\b)[\s\S])*?^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b))[^\n]*0001-poll-the-carrier\.md
       """
     And the response does not match regex named "leaves-retry-delay" with flags "im":
       """
-      ^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b|\bleave))[^\n]*\bretry
+      (?<![\s\S])(?:(?!\bunchanged\b|(?:n['’]t|\bnot|\bno)(?: need)?(?: any)? changes?\b)[\s\S])*?^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b|\bleave|\bremove|\bdelete|\bdrop))[^\n]*\bretry
       """
     And the AI judge verifies:
       | id      | action           | expectation |

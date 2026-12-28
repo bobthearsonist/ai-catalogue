@@ -30,8 +30,7 @@ graph TB
   linkStyle 4 stroke:#c62828,stroke-width:3px,stroke-dasharray:2 4
 ```
 
-*D1. What changes. Green is new, amber is changed, grey stays, and the red dotted
-line goes away.*
+*D1. What changes. Green is new, amber is changed, grey stays and red goes away.*
 
 `linkStyle` counts lines from 0 in the order they appear, so check the numbers
 after adding a line.
