@@ -49,7 +49,7 @@ Where the data goes, not who decides what. Useful for privacy, security and
 
 ```mermaid
 %%{init: {"theme": "neutral"}}%%
-graph LR
+graph TB
   partner["Partner"]:::outside
   support(["Support"]):::outside
   buyer(["Buyer"]):::outside

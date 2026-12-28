@@ -46,8 +46,9 @@ Draw the path that was chosen, not the alternatives, and settle open questions
 before you draw. Under the drawings:
 
 - **Requirements:** what the change must achieve or keep true that the drawings
-  don't show. Fewer than ten, one sentence each.
-- **Steps:** what each one changes, the docs pages and numbered drawings it makes
+  don't show, and what it leaves out if a reader would assume otherwise. Fewer than
+  ten, one sentence each.
+- **Steps:** what each one changes and decides, the docs pages and drawings it makes
   wrong, and a result someone can observe. A defect the goal has to deal with goes
   in its step. When the work has a status board, link to it and leave states out.
 - **Open questions:** only what nobody can answer yet, each naming the step it

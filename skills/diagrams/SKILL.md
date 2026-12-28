@@ -23,7 +23,7 @@ the wrong drawing, or two drawings in one.
 | The reader asks | Draw | It has to show |
 |---|---|---|
 | Who uses this, and what does it talk to? | System context | The system as one box, its users and its direct neighbours |
-| What runs, and what stores data? | Containers | Each application and store in its layer, and the protocol on each line |
+| What runs, and what stores data? | Containers | Each application and store in its layer, and what crosses each line, with its protocol |
 | What is inside this part? | Components | Its parts, and which may call which |
 | What happens, in what order? | Sequence | The main path, and what a failure leaves behind |
 | Where does the data go? | Data flow | Processes, stores and outsiders, with the data named on each line; no decisions |
@@ -67,15 +67,19 @@ In every other drawing, red marks what fails and the rest stays uncoloured.
 
 ```text
 %%{init: {"theme": "neutral"}}%%
-classDef ours fill:#dcebfb,stroke:#1f5fa8,stroke-width:2px,color:#0d2743
-classDef outside fill:#f3f5f7,stroke:#8a949e,color:#22272c
-classDef new fill:#e3f4e7,stroke:#2e7d32,stroke-width:3px,stroke-dasharray:7 4,color:#12361a
-classDef changed fill:#fff0d9,stroke:#c77700,stroke-width:3px,color:#3d2600
-classDef removed fill:#fde4e2,stroke:#c62828,stroke-dasharray:2 4,color:#4a0f0b
-classDef unconfirmed fill:#ffffff,stroke:#8a949e,stroke-width:3px,stroke-dasharray:2 4,color:#22272c
-classDef group fill:#ffffff,stroke:#b8c0c8,color:#22272c
+graph TB
+  %% the boxes and lines, such as: api["API<br/>[CHANGED]"]:::changed
+  classDef ours fill:#dcebfb,stroke:#1f5fa8,stroke-width:2px,color:#0d2743
+  classDef outside fill:#f3f5f7,stroke:#8a949e,color:#22272c
+  classDef new fill:#e3f4e7,stroke:#2e7d32,stroke-width:3px,stroke-dasharray:7 4,color:#12361a
+  classDef changed fill:#fff0d9,stroke:#c77700,stroke-width:3px,color:#3d2600
+  classDef removed fill:#fde4e2,stroke:#c62828,stroke-dasharray:2 4,color:#4a0f0b
+  classDef unconfirmed fill:#ffffff,stroke:#8a949e,stroke-width:3px,stroke-dasharray:2 4,color:#22272c
+  classDef group fill:#ffffff,stroke:#b8c0c8,color:#22272c
 ```
 
+- **Keep that order:** `init`, the type, the content, then only the classes you use.
+  A class above the type line stops the drawing from rendering.
 - **Start every drawing with that `init` line**, so all of a page's drawings look
   alike, on a light page and on a dark one. Two types also need a panel behind
   them, or their lines disappear on a dark page: a sequence puts its messages in a
@@ -88,14 +92,15 @@ classDef group fill:#ffffff,stroke:#b8c0c8,color:#22272c
 
 ## Every drawing
 
-- **One job, said under it.** Number the drawings in reading order, from D1 on each
-  page, and put the job and the key in one line below each: `*D1. What changes.
-  Green is new, amber is changed, grey stays.*`
+- **A caption under each one:** its number, its one job and what the colours mean,
+  such as `*D1. What changes. Green is new, amber is changed, grey stays.*` Number
+  them in reading order, from D1 on each page.
 - **Few.** Three answer most pages. Add one only for a question still open, and
   drop one that repeats another.
 - **Fits a screen:** about nine elements and never more than fifteen; in a
-  sequence, six participants and about ten messages. Split by question, not by
-  size.
+  sequence, six participants and about ten messages. Four boxes side by side is
+  the most a page can show at a readable size, so run a longer chain top to bottom
+  (`TB`). Split by question, not by size.
 - **Every line says what crosses it:** "reads unsent rows", not "uses". When all
   lines mean the same, as in a step graph, the caption says it once.
 - **The same thing keeps its name, colour and place** in every drawing.
