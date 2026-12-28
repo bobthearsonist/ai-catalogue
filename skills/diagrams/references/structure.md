@@ -77,7 +77,7 @@ governs, and list the rules by number under the drawing.
 
 ```mermaid
 %%{init: {"theme": "neutral"}}%%
-graph LR
+graph TB
   bucket[("File bucket")]:::outside
   subgraph importer["Importer"]
     reader["File reader"]:::ours

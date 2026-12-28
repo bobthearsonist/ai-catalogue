@@ -7,11 +7,12 @@ the choice itself is the question.
 
 Start from the structure drawing the reader knows, keep its layout, and mark what
 is different. Leave out the parts that neither change nor help to place the
-change.
+change. With no drawing to start from, run it top to bottom: side by side, a
+change of five or more boxes is too small to read.
 
 ```mermaid
 %%{init: {"theme": "neutral"}}%%
-graph LR
+graph TB
   buyer(["Buyer"]):::outside
   api["API<br/>[CHANGED]<br/>saves an outbox row too"]:::changed
   db[("Orders database<br/>[CHANGED]<br/>adds an outbox table")]:::changed
@@ -26,7 +27,7 @@ graph LR
   classDef new fill:#e3f4e7,stroke:#2e7d32,stroke-width:3px,stroke-dasharray:7 4,color:#12361a
   classDef changed fill:#fff0d9,stroke:#c77700,stroke-width:3px,color:#3d2600
   linkStyle 1,2,3 stroke:#2e7d32,stroke-width:3px
-  linkStyle 4 stroke:#c62828,stroke-width:2px
+  linkStyle 4 stroke:#c62828,stroke-width:3px,stroke-dasharray:2 4
 ```
 
 *D1. What changes. Green is new, amber is changed, grey stays, and the red dotted

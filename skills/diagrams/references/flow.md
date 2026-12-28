@@ -46,6 +46,7 @@ Where the data goes, not who decides what. Useful for privacy, security and
 - No decisions and no loops: those belong in a sequence or a flowchart.
 - Every store has data going in and coming out.
 - Draw a `subgraph` around what you trust when the question is about security.
+- Run it top to bottom: data passes through more boxes than fit side by side.
 
 ```mermaid
 %%{init: {"theme": "neutral"}}%%
