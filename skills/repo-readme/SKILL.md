@@ -40,7 +40,19 @@ for how it reads.
 **<The outcome it gives its user, in one sentence.>** <Two or three sentences:
 how it does that, who it is for, and what it does not do.>
 
-<A diagram, when something flows through it.>
+```mermaid
+%%{init: {"theme": "neutral"}}%%
+graph LR
+  user(["<Who uses it>"]):::outside
+  repo["<Name><br/><what it does>"]:::ours
+  service["<Outside service>"]:::outside
+  user -->|"<what they put in>"| repo
+  repo -->|"<what it sends>"| service
+  classDef ours fill:#dcebfb,stroke:#1f5fa8,stroke-width:2px,color:#0d2743
+  classDef outside fill:#f3f5f7,stroke:#8a949e,color:#22272c
+```
+
+*D1. <What it shows>. Blue is ours, grey is outside.*
 
 ## Core requirements
 
@@ -75,10 +87,12 @@ Needs <prerequisites>.
 
 - **Opening:** name the outcome for the user, not the technology. Say what it
   does not do when a newcomer would assume otherwise.
-- **Diagram:** a system context from `diagrams`: what the user puts in, what comes
-  out and any outside service their data reaches. Draw the repository as one box unless the user installs
-  its parts separately. At most about six boxes, named the way a user would name
-  them. The inner parts belong on the architecture page.
+- **Diagram:** what the user puts in, what comes out and any outside service their
+  data reaches. Fill in the one above: keep its first line, its colours and its
+  caption, and say on every line what crosses it. Draw the repository as one box
+  unless the user installs its parts separately, with at most about six boxes in
+  all, named the way a user would name them. The inner parts belong on the
+  architecture page. Leave the drawing out when nothing flows through.
 - **Core requirements:** fewer than ten, on why it exists and what it does, not
   how. Take them from the code, docs and tests, and list any you had to infer in
   your reply.
@@ -105,7 +119,7 @@ Reread the README before you hand it over and delete these, headings included:
 
 | Skill | Purpose | Source |
 |---|---|---|
-| `diagrams` | How the drawing looks | `skills/diagrams/` |
+| `diagrams` | The colours, any other drawing, and the check | `skills/diagrams/` |
 | `doc-style` | How the page reads | `skills/doc-style/` |
 | `persistent-docs` | What belongs in docs, and where the rest goes | `skills/persistent-docs/` |
 | `architecture-docs` | The page that holds the design | `skills/architecture-docs/` |

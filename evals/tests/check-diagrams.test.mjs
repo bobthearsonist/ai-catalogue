@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -253,6 +253,17 @@ each(
     graph('a -->|sends| b', 'Figure 1: sending.') + graph('b -->|stores| c', 'Figure 2: storing.'),
   ],
 );
+
+test('every skill uses the colours that diagrams defines', () => {
+  const skills = resolve(dirname(script), '../..');
+  const classes = (path) => [...readFileSync(path, 'utf8').matchAll(/^ *classDef (\w+) (.+)$/gm)].map(([, name, style]) => [name, style]);
+  const palette = new Map(classes(join(skills, 'diagrams/SKILL.md')));
+  assert.ok(palette.size > 5);
+  const pages = readdirSync(skills, { recursive: true }).filter((path) => path.endsWith('.md'));
+  for (const page of pages)
+    for (const [name, style] of classes(join(skills, page)))
+      if (palette.has(name)) assert.equal(style, palette.get(name), `${page}: ${name}`);
+});
 
 test('the examples the skill tells people to copy pass on every host', { skip }, () => {
   const examples = resolve(dirname(script), '../references');
