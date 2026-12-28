@@ -2,14 +2,13 @@
 name: plan-docs
 description: >-
   Use before creating, updating, closing or deleting an implementation plan, a
-  PLAN.md or any file under plans/, including when one step is finished. Also
-  when starting work that will land as several pull requests or commits, when
-  asked to pick up where earlier work left off, what is left to do, or which
-  plans or goals are in flight or finished, and when a goal is dropped. Covers
-  how a plan shows the change in drawings: what is new or changed, how it
-  behaves today and after, and the order of the steps. Covers where plans live,
-  how they stay current and when they are deleted. A single PR or commit needs
-  no plan.
+  PLAN.md or any file under plans/, including when one step is finished. Also when
+  asked to design, plan, write up or start work that takes several pull requests or
+  commits, when asked to pick up where earlier work left off, what is left to do,
+  or which plans or goals are in flight or finished, and when a goal is dropped.
+  Shows the change in drawings: what is new or changed, how it behaves today and
+  after, and the order of the steps. Says where plans live, how they stay current
+  and when they are deleted. A single PR or commit needs no plan.
 ---
 
 # Plan docs
@@ -45,9 +44,9 @@ the change before reading about it.
 
    | | Drawing | Answers | Draw it |
    |---|---|---|---|
-   | D1 | Change map | What is new, changed and removed? | Always |
-   | D2 | Today and after, in one sequence | How will it behave differently? | Always |
-   | D3 | Step graph | What can be built side by side, and what waits? | When the steps branch; a straight line is a list |
+   | D1 | Change map, top to bottom | What is new, changed and removed? | Always |
+   | D2 | Today and after in one sequence, with the steps they share drawn once | How will it behave differently? | Always |
+   | D3 | Step graph | What can be built side by side, and what waits? | Only when steps branch; steps in a straight line are a list, with no drawing |
 
 4. **Write under the drawings:**
    - **Requirements:** what the change must achieve or keep true that the drawings

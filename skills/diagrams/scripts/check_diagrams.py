@@ -70,6 +70,9 @@ KEY_WORDS = re.compile(
 
 # "D1.", "Figure 2:" and the like, after any emphasis marks.
 NUMBERED_CAPTION = re.compile(r"^[*_\s]*(?:[A-Z]{1,3}|Fig(?:ure|\.)?)\s?\d+\s*[.:)]", re.IGNORECASE)
+LOOKS_LIKE_MERMAID = re.compile(
+    r"\s*(%%\{\s*init\b|(graph|flowchart)[ \t]+(TB|TD|BT|LR|RL)\b|(sequenceDiagram|stateDiagram(-v2)?|erDiagram|"
+    r"classDiagram|gantt)[ \t]*(\n|$))")
 PINNED_THEME = re.compile(r"""['"]?\btheme['"]?\s*:\s*['"]?([\w-]+)""")
 
 # What makes a style mean something to a reader, unlike a font size or a line's curve.
@@ -209,8 +212,8 @@ def after_comment(lines, index):
     return index + 1
 
 
-def find_diagrams(lines):
-    diagrams = []
+def find_fences(lines):
+    """Every fenced block a page shows, as (index, end, language, indent, whether it is a ::: block)."""
     index = 0
     while index < len(lines):
         if lines[index].lstrip().startswith("<!--"):
@@ -233,13 +236,28 @@ def find_diagrams(lines):
         end = index + 1
         while end < len(lines) and not closes.match(lines[end]):
             end += 1
-        if language in ("mermaid", "plantuml"):
-            body = "\n".join(dedent(line, len(indent)) for line in lines[index + 1:end])
-            above = next((line for line in reversed(lines[:index]) if line.strip()), "")
-            diagrams.append(Diagram(index + 1, index + 2, body, language, bool(colon), caption_after(lines, end),
-                                    bool(NUMBERED_CAPTION.match(above.strip())), end < len(lines)))
+        yield index, end, language, len(indent), bool(colon)
         index = end + 1
+
+
+def find_diagrams(lines):
+    diagrams = []
+    for index, end, language, indent, colon in find_fences(lines):
+        if language in ("mermaid", "plantuml"):
+            body = "\n".join(dedent(line, indent) for line in lines[index + 1:end])
+            above = next((line for line in reversed(lines[:index]) if line.strip()), "")
+            diagrams.append(Diagram(index + 1, index + 2, body, language, colon, caption_after(lines, end),
+                                    bool(NUMBERED_CAPTION.match(above.strip())), end < len(lines)))
     return diagrams
+
+
+def check_shown_as_text(lines):
+    """A diagram in a plain fence shows its source, which is only right on a page about Mermaid."""
+    for index, end, language, _, _ in find_fences(lines):
+        if language in ("", "text", "txt", "plaintext") and LOOKS_LIKE_MERMAID.match("\n".join(lines[index + 1:end])):
+            yield problem(index + 1, "warning", "shown-as-text",
+                          "this is a Mermaid diagram in a plain fence, so the page shows its source and no picture: "
+                          "start the fence with ```mermaid")
 
 
 def dedent(line, width):
@@ -1010,6 +1028,8 @@ def check_page(path, text, args, stem):
     checked = [check_diagram(diagram, args, bare) for diagram in diagrams]
     entries, found = [entry for entry, _ in checked], [own for _, own in checked]
     problems = [*check_numbering(diagrams), *check_same_look(diagrams)]
+    if not bare:
+        problems.extend(check_shown_as_text(text.split("\n")))
     if args.require_diagram and not diagrams:
         problems.append(problem(1, "error", "no-diagram", "the page has no diagram"))
     if args.render:

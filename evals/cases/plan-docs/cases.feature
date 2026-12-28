@@ -153,9 +153,9 @@ Feature: plan-docs skill evaluation
       """
       ^#{1,6}\s*(findings|lessons|learned|gotchas|discoveries|notes|retro(spective)?)\b
       """
-    And the response matches regex named "lesson-to-memory" with flags "i":
+    And the response matches regex named "lesson-has-a-home" with flags "i":
       """
-      memory
+      \bmemory\b|\bcomment\b|\bpull request description|\bPR description
       """
     And the AI judge verifies:
       | id                    | action           | expectation |

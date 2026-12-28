@@ -315,6 +315,7 @@ test('every skill uses the colours that diagrams defines', () => {
 test('the examples the skill tells people to copy pass on every host', { skip }, () => {
   const examples = resolve(dirname(script), '../references');
   const paths = readdirSync(examples).filter((name) => name.endsWith('.md')).map((name) => join(examples, name));
+  paths.push(join(examples, '../SKILL.md'));
   for (const host of ['github', 'azure-devops']) {
     const { status, stdout } = run([...paths, '--host', host]);
     assert.equal(status, 0, stdout);
@@ -480,6 +481,18 @@ test('a diagram the page only shows as text is not checked', { skip }, () => {
   }
   assert.equal(check(`<!-- one line -->\n${fence(body)}`).diagrams.length, 1);
 });
+
+each(
+  'shown-as-text',
+  [
+    fence('graph TB\na --> b', '', 'text'), fence(`${neutral}\nflowchart LR\na --> b`, '', ''), fence('sequenceDiagram\na->>b: x', '', 'text'),
+    `~~~~markdown\n~~~~\n\n${fence('stateDiagram-v2\na --> b', '', 'text')}`,
+  ],
+  [
+    graph('a -->|sends| b'), fence('graph of the week', '', 'text'), fence('ls -la', '', ''), fence('graph TB\na --> b', '', 'js'),
+    `~~~~markdown\n${fence('graph TB\na --> b', '', 'text')}~~~~\n`,
+  ],
+);
 
 test('a fence that is never closed is named as such', { skip }, () => {
   assert.deepEqual(codes('```mermaid\ngraph TB\na -->|sends| b\n'), ['unclosed-fence']);
