@@ -158,6 +158,10 @@ each(
     fence(`${neutral}\nsequenceDiagram\na->>b: ask`),
     fence(`${neutral}\nstateDiagram-v2\na --> b: paid`),
     fence('---\nconfig:\n  theme: neutral\n---\nstateDiagram-v2\na --> b: paid'),
+    fence(`${neutral}\nsequenceDiagram\n${band}\na->>b: outside the band`, 'Today, in amber.'),
+    fence(`${neutral}\nsequenceDiagram\nopt it fails\n  a->>b: ask\nend`),
+    fence(`${neutral}\nstateDiagram-v2\nstate "Order" as order {\n  a --> b: paid\n}\nb --> c: outside`),
+    fence(`${neutral}\ngantt\ndateFormat YYYY-MM-DD\nBuild :a, 2030-01-01, 3d`),
   ],
   [
     graph('a -->|sends| b'),
@@ -166,8 +170,40 @@ each(
     fence('---\nconfig:\n  theme: neutral\n---\ngraph TB\na:::hot -->|sends| b', 'Red fails.'),
     fence('sequenceDiagram\nactor a\na->>b: ask'),
     fence('stateDiagram-v2\na --> b: paid'),
+    fence(`${neutral}\nsequenceDiagram\nrect rgb(243, 245, 247)\n  opt it fails\n    a->>b: ask\n  end\n  b-->>a: ok\nend`,
+      'Grey is one request.'),
+    fence(`${neutral}\nstateDiagram-v2\nstate "Order" as order {\n  [*] --> a\n  a --> b: paid\n}`),
+    fence('gantt\ndateFormat YYYY-MM-DD\nBuild :a, 2030-01-01, 3d'),
   ],
 );
+
+const pinned = fence(`${neutral}\ngraph TB\na -->|sends| b`, 'D1. One.');
+
+each(
+  'mixed-look',
+  [
+    `${pinned}\n${fence('sequenceDiagram\na->>b: ask', 'D2. Two.')}`,
+    `${pinned}\n${pinned}\n${fence('%%{init: {"theme": "dark"}}%%\ngraph TB\na -->|sends| b', 'D3. Three.')}`,
+  ],
+  [
+    pinned,
+    `${pinned}\n${pinned}`,
+    `${pinned}\n${fence('gantt\ndateFormat YYYY-MM-DD\nBuild :a, 2030-01-01, 3d', 'D2. When.')}`,
+    `${graph('a -->|sends| b', 'D1. One.')}\n${fence('sequenceDiagram\na->>b: ask', 'D2. Two.')}`,
+  ],
+);
+
+test('a block condition may be as wide as its block', { skip }, () => {
+  const block = (kind, condition, inside) =>
+    fence(`sequenceDiagram\nparticipant a\nparticipant b\nparticipant c\n${kind} ${condition}\n${inside}\nend`);
+  const condition = 'approval too small or agent not ready';
+  assert.ok(has('long-label', block('break', condition, 'a->>b: stop')));
+  assert.ok(has('long-label', block('alt', 'ok', `a->>b: go\nelse ${condition}\na->>b: stop`)));
+  assert.ok(has('long-label', block('opt', condition, 'Note over a,b: nothing starts')));
+  assert.ok(!has('long-label', block('break', condition, 'a->>c: stop')));
+  assert.ok(!has('long-label', block('break', 'approval too small<br/>or agent not ready', 'a->>b: stop')));
+  assert.ok(!has('long-label', block('rect', 'rgb(243, 245, 247, 0.123456789012)', 'a->>b: stop')));
+});
 
 each(
   'unnumbered-diagram',
@@ -208,7 +244,9 @@ each(
 each(
   'isolated-element',
   [graph('a -->|sends| b\nc'), graph('a ~~~ b'), fence('flowchart LR\nalone[Alone]')],
-  [graph('a -->|sends| b'), fence('stateDiagram-v2\nstate Alone'), graph('subgraph s\na\nend\nb -->|sends| s\na -->|to| b')],
+  [
+    graph('subgraph g[Group]\na\nb\nend\ng -->|send| c'),
+    graph('a -->|sends| b'), fence('stateDiagram-v2\nstate Alone'), graph('subgraph s\na\nend\nb -->|sends| s\na -->|to| b')],
 );
 
 test('every node form is read with its label', { skip }, () => {

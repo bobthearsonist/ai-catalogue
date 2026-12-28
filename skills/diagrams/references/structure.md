@@ -37,8 +37,9 @@ graph LR
 ## Containers
 
 What has to run, in layers, with the technology in the box and the protocol on
-the line. Put callers at the top and stores at the bottom. Make the one line that
-matters most thick, such as the only writer of a store.
+the line. Put callers and whatever else feeds the system at the top, and stores at
+the bottom. Make the one line that matters most thick, such as the only writer of
+a store.
 
 ```mermaid
 %%{init: {"theme": "neutral"}}%%

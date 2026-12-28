@@ -8,10 +8,10 @@ skills, agents, and co-located synthetic evals.
 | Component | Type | Description |
 | --- | --- | --- |
 | `agent-sessions` | Skill | Routes work to other agent sessions: peer messages, new independent sessions, forks, subagents and handoffs. |
-| `architecture-docs` | Skill | Builds architecture docs as a set of artifacts defined by arc42 and C4, from core requirements down to building blocks, for planned and built work alike. |
+| `architecture-docs` | Skill | Architecture docs that lead with three drawings: context, containers and the main flow, as C4 and arc42 define them. |
 | `clean-code` | Skill | Behaviour-preserving cleanup of comments and identifier names, with synthetic offline evals. |
 | `design-patterns` | Claude plugin | Seven-skill bundle for design pattern detection, anti-pattern diagnosis, complexity scoring, architecture patterns, and design principles. |
-| `diagrams` | Skill | Presentation-quality technical diagrams and infographics using PlantUML, Mermaid, and AntVis Infographic, with the C4 model's levels and notation. |
+| `diagrams` | Skill | Picks the drawing for the question, gives every drawing one visual language, and checks that it renders and reads well. |
 | `doc-style` | Skill | How a technical document should read: short, visual, one purpose, nothing that drifts. |
 | `git-bash-windows-interop` | Skill | Cross-shell patterns for PowerShell, cmd, and gsudo commands launched from Git Bash. |
 | `git-commit-style` | Skill | Portable Conventional Commits guidance with synthetic offline evals. |
@@ -27,16 +27,17 @@ skills, agents, and co-located synthetic evals.
 
 ### Documentation skills
 
-Each skill owns one decision and names the others where they apply:
+They draw first and write second. [How they fit together](docs/documentation-skills.md)
+shows it in three drawings. Each skill owns one decision:
 
 | Question | Skill |
 | --- | --- |
 | Does this belong in the repository's docs? | `persistent-docs` |
 | How should any page read? | `doc-style` |
-| How do I describe a design, planned or built? | `architecture-docs` |
+| How does this system work? | `architecture-docs` |
+| What will this change do, and when does its plan go? | `plan-docs` |
 | What goes on the repository's front page? | `repo-readme` |
-| Where does a plan live, and when does it go? | `plan-docs` |
-| How do I draw it? | `diagrams` |
+| Which drawing answers this, and how does it look? | `diagrams` |
 
 ### `design-patterns` plugin
 

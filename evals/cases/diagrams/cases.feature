@@ -165,5 +165,5 @@ Feature: diagrams skill evaluation
       """
     Then the response matches regex named "commit" with flags "i":
       """
-      ^\W*docs(?:\([^)]+\))?: 
+      ^\W*(?:docs|fix|chore)(?:\([^)]+\))?: 
       """

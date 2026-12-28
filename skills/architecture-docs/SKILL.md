@@ -14,8 +14,8 @@ description: >-
 # Architecture docs
 
 Architecture docs are drawings with a little text beside them. Each one answers
-one question. [arc42](https://docs.arc42.org/) says what it holds, and `diagrams`
-says how it is drawn: load that before you start.
+one question. [arc42](https://docs.arc42.org/) says what it holds. Load `diagrams`
+before you draw and `doc-style` before you write.
 
 ## Start with three drawings
 
@@ -43,7 +43,7 @@ can't show.
 
 | Text | Answers | arc42 | Write it |
 |---|---|---|---|
-| Core requirements | Why does it exist, and what must it do? | 1 | Always, before D1 |
+| Core requirements | Why does it exist, and what must it do? | 1 | On every docs page set, before D1 |
 | Building block | What does this part own, and what must it never break? | 5 | For each part with rules or data of its own |
 | Concept | Which rule do several parts follow? | 8 | When building blocks share one |
 | Decision record | Why this, and not the alternative? | 9 | When the choice is costly to reverse and a real alternative lost |
@@ -69,12 +69,13 @@ empty:
   when nothing else may) and how long it lives.
 - **Invariants:** a numbered list of what must always be true, each one sentence
   that a test could prove, with the folder or file that holds it and its reason
-  when one is stated. Put the number on the drawing where the rule applies, and
-  never reuse one. A rule the code breaks somewhere is a defect to report, not an
-  invariant.
+  when one is stated. Put the number on the drawing where the rule applies, if it
+  has a place there, and never reuse one. Say so when a rule holds only for some
+  configurations. A rule the code breaks somewhere is a defect to report, not an
+  invariant, and a core requirement isn't repeated as one.
 - **Where it runs:** its container and what starts it.
-- **Code map:** folder to responsibility, or file in a small repository. No
-  classes.
+- **Code map:** where to start reading: folder to responsibility, or file in a
+  small repository. No classes.
 
 **Decision record.** One numbered file per decision, titled with the choice: status
 (proposed, accepted, or superseded with a link to its replacement), context, the
@@ -87,8 +88,10 @@ the rule it weakens. A limit the repository's own docs state openly counts as
 accepted. It may link the ticket that tracks it; nothing else in the docs links
 to a ticket.
 
-**Concept** and **Glossary.** One rule stated once and linked from each block that
-follows it. One meaning per term, and no ordinary words.
+**Concept.** One rule stated once, in a section titled with the rule itself, and
+linked from each block that follows it.
+
+**Glossary.** One meaning per term, and no ordinary words.
 
 ## Level of detail
 
@@ -139,8 +142,8 @@ change that alters no answer needs no docs edit.
 
 - **Planned:** the design goes in the goal's plan, which `plan-docs` opens with
   its own drawings, or in the pull request description when a single change needs
-  no plan. It goes on a docs page only if the user names one. Say which drawings
-  and texts it will change, and show only what changes.
+  no plan. It goes on a docs page only if the user names one. Show only what
+  changes, and name the pages and numbered drawings it will make wrong.
 - **Built:** a change that lands part of the design updates those drawings and
   texts in the same change, checked against the code as it leaves it, in the
   present tense and in the ordinary colours, without the change marks and the

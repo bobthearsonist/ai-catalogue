@@ -42,19 +42,21 @@ the change before reading about it. Load `diagrams` before you draw them, and
 | D2 | Today and after, in one sequence | How will it behave differently? | Always |
 | D3 | Step graph | What can be built side by side, and what waits? | When the steps branch; a straight line is a list |
 
-Draw the path that was chosen, not the alternatives. Below the drawings, list the
-steps: what each one changes, which docs it updates, and a result someone can
-observe. When the work has a status board, link to it and leave states out of the
-plan.
+Draw the path that was chosen, not the alternatives, and settle open questions
+before you draw. Under the drawings:
+
+- **Requirements:** what the change must achieve or keep true that the drawings
+  don't show. Fewer than ten, one sentence each.
+- **Steps:** what each one changes, the docs pages and numbered drawings it makes
+  wrong, and a result someone can observe. A defect the goal has to deal with goes
+  in its step. When the work has a status board, link to it and leave states out.
+- **Open questions:** only what nobody can answer yet, each naming the step it
+  blocks. Mark the part it affects `[UNCONFIRMED]` in the drawing. An answer that
+  later steps build on replaces its question.
 
 The plan must let a new session resume the goal from it alone, show only the
 current state (edit in place; git has the history), and hold no findings or
-retrospective: route what you learn per `persistent-docs` when you learn it. An
-answer that later steps build on replaces its open question.
-
-Settle open questions before you draw. Keep one that nobody can answer as a
-question that names the step it blocks, and mark the part it affects
-`[UNCONFIRMED]` in the drawing.
+retrospective: route what you learn per `persistent-docs` when you learn it.
 
 ## Finishing
 

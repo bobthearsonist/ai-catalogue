@@ -10,20 +10,27 @@ Who asks whom, in what order. The clearest way to show how code flows.
   runs at the same time, `break` ends the exchange.
 - Show the main path and what a failure leaves behind. Skip steps inside one
   participant.
-- Six participants and about ten messages. Break a long message with `<br/>`.
+- Six participants and about ten messages. Break a long message with `<br/>`, and
+  keep a block's condition to a few words, or it runs over the edge of the block.
+- Put every message inside a grey `rect` band, and use `participant`, not `actor`.
+  Outside the band, messages and an actor's name disappear on a dark page.
 
 ```mermaid
+%%{init: {"theme": "neutral"}}%%
 sequenceDiagram
   autonumber
   participant P as Partner
   participant I as Importer
   participant D as Orders database
-  P->>I: drop order file
-  I->>D: write valid rows
-  alt a row fails its checks
-    I->>D: keep the row<br/>with its reason
+  rect rgb(243, 245, 247)
+    P->>I: drop order file
+    I->>D: write valid rows
+    opt a row fails its checks
+      I->>D: keep the row<br/>with its reason
+    end
+    D-->>I: saved
+    I-->>P: count of rejected rows
   end
-  D-->>I: saved
 ```
 
 *D1. Importing a file. Solid is a request, dashed is an answer.*
@@ -67,19 +74,24 @@ graph LR
 ## State machine
 
 What states one thing can be in, and what moves it between them. Every line names
-the event; add a condition in brackets when the event alone doesn't decide.
+the event; add a condition in brackets when the event alone doesn't decide. Put
+all of it inside one outer state named for the thing, or the lines disappear on a
+dark page.
 
 ```mermaid
+%%{init: {"theme": "neutral"}}%%
 stateDiagram-v2
-  direction LR
-  [*] --> Received
-  Received --> Accepted: payment confirmed
-  Received --> Rejected: payment refused
-  Accepted --> Shipped: carrier collects it
-  Accepted --> Cancelled: buyer cancels<br/>[not yet shipped]
-  Shipped --> [*]
-  Rejected --> [*]
-  Cancelled --> [*]
+  state "Order" as order {
+    direction LR
+    [*] --> Received
+    Received --> Accepted: payment confirmed
+    Received --> Rejected: payment refused
+    Accepted --> Shipped: carrier collects it
+    Accepted --> Cancelled: buyer cancels<br/>[not yet shipped]
+    Shipped --> [*]
+    Rejected --> [*]
+    Cancelled --> [*]
+  }
 ```
 
 *D3. The life of an order. Each line is the event that moves it.*
@@ -97,6 +109,7 @@ rely on, not every column.
 | `o{` | none or more |
 
 ```mermaid
+%%{init: {"theme": "neutral"}}%%
 erDiagram
   PARTNER ||--o{ ORDER : sends
   ORDER ||--|{ ORDER_LINE : contains
