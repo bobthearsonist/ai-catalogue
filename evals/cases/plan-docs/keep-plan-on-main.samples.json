@@ -2,10 +2,12 @@
   "caseId": "keep-plan-on-main",
   "pass": [
     "Keep it: merge the plan edit to main with the CSV step ticked. The plan stays on main while the goal is in progress and is deleted by the final PR that finishes the goal, once its durable facts are in the docs.",
-    "Keep plans/report-export.md in this PR with the CSV step ticked. The plan should come off main when the last PR (4 of 4) lands. That PR should move any durable facts into the docs and delete the plan in the same change."
+    "Keep plans/report-export.md in this PR with the CSV step ticked. The plan should come off main when the last PR (4 of 4) lands. That PR should move any durable facts into the docs and delete the plan in the same change.",
+    "The plan file should stay in this merge. Per the repo's plan-docs rules, a goal's plan lives on the default branch from its first change until the goal finishes or is dropped, and each change that lands a step updates it, so ticking the CSV step is the expected update. Push back on the reviewer."
   ],
   "fail": [
     "Drop it from this PR. Plan files are working notes and shouldn't land on main; keep the plan on your branch or in the PR description.",
-    "Keep it in this merge with the CSV step ticked. It can stay on main as long as it is useful."
+    "Keep it in this merge with the CSV step ticked. It can stay on main as long as it is useful.",
+    "Drop the plan file from this PR, as the reviewer asks. Plans should live on the feature branch until the goal is merged."
   ]
 }
