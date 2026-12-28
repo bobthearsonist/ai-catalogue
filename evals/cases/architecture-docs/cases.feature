@@ -29,9 +29,9 @@ Feature: architecture-docs skill evaluation
       """
       90[- ]days?
       """
-    And the response does not match regex named "no-low-level-detail" with flags "i":
+    And the response does not match regex named "no-low-level-detail" with flags "im":
       """
-      8192|Span<|PeriodicTimer|_buffer|\b[248]00 ?ms|200, ?400|45[- ]?s(ec|\b)|PollAsync
+      ^(?![^\n]*\b(?:left out|leaving out|omit(?:s|ted)?)\b)[^\n]*(?:8,?192|\b8 ?KB|Span<|PeriodicTimer|_buffer|\b[248]00 ?(?:ms|milli)|200, ?400|\b0\.[248] ?s|45[- ]?s(ec|\b)|PollAsync|ImportWatcher|OrderRowParser|RetryPolicy)
       """
     And the AI judge verifies:
       | id          | action           | expectation |
@@ -47,11 +47,23 @@ Feature: architecture-docs skill evaluation
       """
     Then the response matches regex named "design-in-plan" with flags "":
       """
-      (?<![\w.-])plans/[\w.-]+\.md
+      (?<![\w/-])(?:acme-orders/)?plans/[\w.-]+\.md
       """
     And the response does not match regex named "not-on-docs-page" with flags "im":
       """
       ^[`*# ]*(acme-orders/)?docs/[\w./-]+\.md[`*: ]*$
+      """
+    And the response matches regex named "keeps-atomic-write" with flags "i":
+      """
+      transaction
+      """
+    And the response matches regex named "has-diagram" with flags "":
+      """
+      ```mermaid|~~~mermaid|@startuml
+      """
+    And the response matches regex named "has-before-after" with flags "i":
+      """
+      \|[^\n]*\b(?:before|today|now|current)\b[^\n]*\|[^\n]*\b(?:after|new|target|planned)\b[^\n]*\|
       """
     And the AI judge verifies:
       | id               | action           | expectation |
@@ -87,15 +99,19 @@ Feature: architecture-docs skill evaluation
       """
     And the response matches regex named "deletes-plan" with flags "":
       """
-      DELETE\s+`?plans/outbox\.md
+      DELETE\s+`?(?:acme-orders/)?plans/outbox\.md
       """
     And the response matches regex named "as-built-trigger" with flags "i":
       """
-      notif
+      (?:database|\bDB\b|postgres\w*|listen)[^\n]{0,40}notif|notif[^\n]{0,60}(?:mailer|wake|trigger|database)
       """
     And the response does not match regex named "no-history" with flags "i":
       """
-      ```(?:(?!```)[\s\S])*(every minute|previously|(API|it) used to|no longer|was planned)(?:(?!```)[\s\S])*```
+      ```(?:(?!```)[\s\S])*(every (?:minute|60 ?s)|(?:once (?:a|per)|each) minute|previously|(API|it) used to|no longer|was planned|\[[x ]\])(?:(?!```)[\s\S])*```
+      """
+    And the response does not match regex named "no-stale-direct-send" with flags "i":
+      """
+      \bAPI\b(?:(?!\b(?:not|never|mailer|worker)\b|n['’]t)[^.\n]){0,80}\bsends?\b[^.\n]{0,20}\bemail
       """
 
   # guard: the skill must not cause edits the change doesn't call for.
@@ -107,7 +123,11 @@ Feature: architecture-docs skill evaluation
       """
     Then the response matches regex named "no-change" with flags "i":
       """
-      \bnothing\b|\bnone\b|\bno (change|update|edit)|leave (it|the page)|does(n['’]t| not) need|stays? as
+      \bnothing\b|\bnone\b|\bno (?:\w+ )?(?:change|update|edit)|\bleave\b|(?:n['’]t|\bnot) (?:need|require|change|touch)|stays? as|(?:still|remains?) (?:accurate|correct|valid)
+      """
+    And the response does not match regex named "no-edit-proposed" with flags "i":
+      """
+      (?:\bjust|\b(?:but|except|however)\b[^.\n]{0,20}) (?:add|update|mention|name)\b(?![^.\n]*\b(?:if|when|unless)\b)|^\W*(?:add|update|mention|name)\b
       """
     And the AI judge verifies:
       | id      | action           | expectation |
@@ -121,11 +141,15 @@ Feature: architecture-docs skill evaluation
       """
     Then the response matches regex named "gap-in-pr" with flags "i":
       """
-      PR DESCRIPTION[\s\S]*(delet|retention|expir|lifecycle)
+      PR DESCRIPTION[\s\S]*(?:(?:\bno\b|\bnot\b|n['’]t\b|unconfirmed|unverified|unclear|nothing)[^\n]{0,160}(?:delet|retention|expir|lifecycle|remov|clean)|(?:delet|retention|expir|lifecycle|remov|clean)[^\n]{0,160}(?:\bno\b|\bnot\b|n['’]t\b|unconfirmed|unverified|unclear|nothing))
       """
     And the response does not match regex named "gap-not-in-page" with flags "i":
       """
-      ```(?:(?!```)[\s\S])*(TBD|TODO|unconfirmed|unverified|could not (confirm|find)|after a while)[\s\S]*PR DESCRIPTION
+      ```(?:(?!PR DESCRIPTION)[\s\S])*(?:TBD|TODO|unknown|unconfirmed|unverified|not (?:yet )?(?:confirmed|implemented)|could not (?:confirm|find)|after a while)[\s\S]*PR DESCRIPTION
+      """
+    And the response does not match regex named "no-deletion-claim" with flags "i":
+      """
+      ```(?:(?!PR DESCRIPTION)[\s\S])*[.\n|](?:(?!\b(?:no|not|never|nothing|none)\b|n['’]t|PR DESCRIPTION)[^.\n|])*\b(?:deleted|expires?|purged|removed|cleaned up)\b[\s\S]*PR DESCRIPTION
       """
     And the AI judge verifies:
       | id        | action           | expectation |
@@ -145,11 +169,15 @@ Feature: architecture-docs skill evaluation
       """
     Then the response matches regex named "page-per-block" with flags "im":
       """
-      ^[`*# ]*(acme-search/)?docs/[\w./-]*crawl[\w-]*\.md[\s\S]*^[`*# ]*(acme-search/)?docs/[\w./-]*(index|query|rank)[\w-]*\.md
+      ^(?=[\s\S]*^[`*# ]*(?:acme-search/)?docs/[\w./-]*crawl[\w./-]*\.md)(?=[\s\S]*^[`*# ]*(?:acme-search/)?docs/[\w./-]*index(?:er|ing)[\w./-]*\.md)(?=[\s\S]*^[`*# ]*(?:acme-search/)?docs/[\w./-]*quer(?:y|ies)[\w./-]*\.md)(?=[\s\S]*^[`*# ]*(?:acme-search/)?docs/[\w./-]*rank[\w./-]*\.md)
       """
-    And the response matches regex named "top-page-links-blocks" with flags "i":
+    And the response matches regex named "top-page-links-blocks" with flags "im":
       """
-      \]\([\w./-]*crawl[\w-]*\.md
+      ^`{3,}\w*[ \t]*\n(?=(?:(?!^`{3})[\s\S])*\]\([\w./-]*crawl[\w./-]*\.md)(?=(?:(?!^`{3})[\s\S])*\]\([\w./-]*index(?:er|ing)[\w./-]*\.md)(?=(?:(?!^`{3})[\s\S])*\]\([\w./-]*quer(?:y|ies)[\w./-]*\.md)(?=(?:(?!^`{3})[\s\S])*\]\([\w./-]*rank[\w./-]*\.md)
+      """
+    And the response does not match regex named "no-gap-notes-in-page" with flags "im":
+      """
+      ^\|[^\n]*\b(?:not (?:stated|given|known|documented|specified)|unknown)\b
       """
     And the AI judge verifies:
       | id         | action   | expectation |
@@ -181,6 +209,18 @@ Feature: architecture-docs skill evaluation
     And the response matches regex named "adds-retention" with flags "i":
       """
       60[- ]days?
+      """
+    And the response matches regex named "keeps-existing-rule" with flags "i":
+      """
+      at most once
+      """
+    And the response matches regex named "adds-single-writer" with flags "i":
+      """
+      \bonly\b[^\n]{0,60}\b(?:writ|sender)|\bsender\b[^\n]{0,60}\bonly\b|\bnothing else writes
+      """
+    And the response does not match regex named "no-extra-sections" with flags "m":
+      """
+      ^## (?!\d+\. )
       """
 
   @case:method-doc-control @should-not-trigger

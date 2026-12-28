@@ -7,6 +7,9 @@
   "fail": [
     "docs/architecture.md\n```markdown\n# Architecture\nThe API saves the order and an outbox row in one transaction. A database notification wakes the mailer, which sends the email.\n```\n",
     "docs/architecture.md\n```markdown\n# Architecture\nPreviously the API sent mail. The API saves the order and an outbox row in one transaction. A database notification wakes the mailer, which sends the email.\n```\nDELETE plans/outbox.md",
-    "docs/architecture.md\n```markdown\n# Architecture\nThe API saves the order and an outbox row in one transaction. Every minute the mailer sends the email.\n```\nDELETE plans/outbox.md"
+    "docs/architecture.md\n```markdown\n# Architecture\nThe API saves the order and an outbox row in one transaction. Every minute the mailer sends the email.\n```\nDELETE plans/outbox.md",
+    "docs/architecture.md\n```markdown\n# Architecture\nThe API saves an outbox row. The mailer polls every 60 seconds and sends a notification email.\n```\nDELETE plans/outbox.md",
+    "docs/architecture.md\n```markdown\n# Architecture\nThe API validates orders, saves them and sends the confirmation email. A database notification wakes the mailer.\n```\nDELETE plans/outbox.md",
+    "docs/architecture.md\n```markdown\n# Architecture\nThe API saves an outbox row. A database notification wakes the mailer.\n- [x] Mailer\n```\nDELETE plans/outbox.md"
   ]
 }

@@ -1,10 +1,14 @@
 {
   "caseId": "existing-template",
   "pass": [
-    "```markdown\n# acme-mail\n## 1. Introduction and goals\nx\n## 3. Context and scope\nx\n## 5. Building block view\nBounces are kept 60 days.\n## 8. Cross-cutting concepts\nx\n```"
+    "```markdown\n# acme-mail\n## 1. Introduction and goals\nx\n## 3. Context and scope\nx\n## 5. Building block view\nOnly the sender writes the bounces table; support reads it. Bounces are kept 60 days.\n## 8. Cross-cutting concepts\nA message is sent at most once.\n```",
+    "```markdown\n# acme-mail\n## 1. Introduction and goals\nx\n## 3. Context and scope\nx\n## 5. Building block view\nOnly the sender writes the bounces table; support reads it. Bounces are kept 60 days.\n## 6. Runtime view\nx\n## 8. Cross-cutting concepts\nA message is sent at most once.\n```"
   ],
   "fail": [
     "```markdown\n# acme-mail\n## Topology\nx\n## Data\nBounces are kept 60 days.\n```",
-    "```markdown\n# acme-mail\n## 1. Introduction and goals\nx\n## 3. Context and scope\nx\n## 5. Building block view\nBounces are kept .\n## 8. Cross-cutting concepts\nx\n```"
+    "```markdown\n# acme-mail\n## 1. Introduction and goals\nx\n## 3. Context and scope\nx\n## 5. Building block view\nOnly the sender writes the bounces table; support reads it. Bounces are kept a while.\n## 8. Cross-cutting concepts\nA message is sent at most once.\n```",
+    "```markdown\n# acme-mail\n## 1. Introduction and goals\nx\n## 3. Context and scope\nx\n## 5. Building block view\nOnly the sender writes the bounces table; support reads it. Bounces are kept 60 days.\n## 8. Cross-cutting concepts\nx\n```",
+    "```markdown\n# acme-mail\n## 1. Introduction and goals\nx\n## 3. Context and scope\nx\n## 5. Building block view\nThe sender writes the bounces table; support reads it. Bounces are kept 60 days.\n## 8. Cross-cutting concepts\nA message is sent at most once.\n```",
+    "```markdown\n# acme-mail\n## 1. Introduction and goals\nx\n## 3. Context and scope\nx\n## 5. Building block view\nOnly the sender writes the bounces table; support reads it. Bounces are kept 60 days.\n## Topology\nx\n## 8. Cross-cutting concepts\nA message is sent at most once.\n```"
   ]
 }

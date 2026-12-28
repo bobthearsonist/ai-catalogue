@@ -26,11 +26,15 @@ Feature: repo-readme skill evaluation
       """
     And the response does not match regex named "no-roadmap" with flags "i":
       """
-      ~~~(?:(?!~~~)[\s\S])*(roadmap|\bQ3\b|60 ?%|milestone)(?:(?!~~~)[\s\S])*~~~
+      ~~~(?:(?!~~~)[\s\S])*(roadmap|\bQ3\b|60 ?%|milestone|coming soon|video support|dark tray)(?:(?!~~~)[\s\S])*~~~
       """
     And the response does not match regex named "no-internals" with flags "i":
       """
-      ~~~(?:(?!~~~)[\s\S])*(SHA-256|5 ?MB)(?:(?!~~~)[\s\S])*~~~
+      ~~~(?:(?!~~~)[\s\S])*(SHA-?256|\b5[- ]?(?:MB|megabyte)|acknowledged chunk)(?:(?!~~~)[\s\S])*~~~
+      """
+    And the response matches regex named "uses-asked-fence" with flags "m":
+      """
+      ^~~~
       """
     And the AI judge verifies:
       | id       | action   | expectation |
@@ -59,6 +63,10 @@ Feature: repo-readme skill evaluation
     Then the response matches regex named "moves-to-docs" with flags "i":
       """
       docs/
+      """
+    And the response does not match regex named "drops-history-and-todo" with flags "im":
+      """
+      ^[^\n]*\b(?:history|todo)\b[^\n]*\bdocs/
       """
     And the AI judge verifies:
       | id        | action           | expectation |

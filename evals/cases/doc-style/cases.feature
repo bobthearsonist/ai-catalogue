@@ -17,15 +17,23 @@ Feature: doc-style skill evaluation
       """
     And the response matches regex named "keeps-rerun-rule" with flags "i":
       """
-      request ID
+      request(?:['’]s)?[- ]ID
       """
     And the response does not match regex named "links-formats-not-copies" with flags "i":
       """
-      parquet|\bods\b
+      parquet|\bods\b|\bxlsx\b|\btsv\b
       """
     And the response does not match regex named "no-instance-count" with flags "i":
       """
-      \b(4|four) (worker|instance)
+      \b(?:4|four) (?:\w+ )?(?:worker|instance)
+      """
+    And the response matches regex named "points-to-formats" with flags "":
+      """
+      acme export --formats
+      """
+    And the response does not match regex named "no-wall-paragraph" with flags "m":
+      """
+      ^[^\n|]{400,}$
       """
     And the AI judge verifies:
       | id           | action           | expectation |
@@ -41,7 +49,11 @@ Feature: doc-style skill evaluation
       """
     Then the response matches regex named "splits" with flags "i":
       """
-      (?<!n['’]t )(?<!not )\bsplit|separate (page|doc|file)|own page|\bmove\b
+      \b(?:split|break|divide|separate)\b[^.\n]{0,60}\b(?:two|pages?|docs?|guide|into)\b|\b(?:two|separate|own|another|second)\b[^.\n]{0,20}\b(?:pages?|docs?|files?|guide)\b|\bmov(?:e|ing)\b[^\n]{0,80}(?:\b(?:another|new|linked|design) (?:\w+ )?(?:page|doc)|\.md)|^\W*split it\b
+      """
+    And the response does not match regex named "not-one-page" with flags "i":
+      """
+      (?:n['’]t|\bnot|\bavoid|\bno need to|\bnever)\s+(?:a\s+)?split|\bkeep (?:it (?:as|on) )?(?:one|a single) page
       """
     And the AI judge verifies:
       | id        | action     | expectation |

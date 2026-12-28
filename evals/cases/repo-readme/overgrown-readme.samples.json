@@ -4,6 +4,7 @@
     "| Section | Where |\n|---|---|\n| Introduction, Quick start, Folder overview | README |\n| Environment variables | docs/configuration.md |\n| History, TODO | remove |"
   ],
   "fail": [
-    "Add a table of contents and keep everything."
+    "Add a table of contents and keep everything.",
+    "| Section | Where |\n|---|---|\n| Introduction, Quick start, Folder overview | README |\n| Environment variables | docs/configuration.md |\n| History | docs/history.md |"
   ]
 }

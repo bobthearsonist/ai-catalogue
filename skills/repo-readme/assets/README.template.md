@@ -19,9 +19,8 @@ flowchart LR
 
 Needs <prerequisites>.
 
-```sh
-<shortest path to a visible result>
-```
+<Shortest path to a visible result: a `sh` block, or numbered steps when it runs
+through an app's interface.>
 
 ## Repo map
 
