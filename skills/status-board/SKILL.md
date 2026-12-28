@@ -73,9 +73,10 @@ used.
   deciding it.
 - Type a status only for what no tracker knows, with a `why`: `blocked`, `parked`
   (also for work that opens only if something else happens), `dropped`, or
-  `review` for work that is finished while its ticket hasn't been moved. Work
-  with no ticket at all may be typed `active` or `done`; for `done`, the `why`
-  names the evidence, or says whose word it is if you couldn't check.
+  `review` for work that is finished while its ticket hasn't been moved. Only
+  work that has no ticket or pull request may be typed `active` or `done`; for
+  `done`, the `why` names the evidence, or says whose word it is if you couldn't
+  check.
 - If a person's answer would unblock the work, add an ask instead of typing
   `blocked`.
 
@@ -99,7 +100,8 @@ notes. If there is one, update it in the same turn as the event:
 - Pass on what `refresh` and `summary` report: tickets behind the work, work the
   board is missing, and states it had to guess.
 - If `refresh` can't read something, the last known state stays and the card is
-  marked. Say so; don't type a status in its place.
+  marked. Say so and what would fix it, such as signing in. Don't type a status in
+  its place, even on the user's word.
 
 ## Where it lives
 
