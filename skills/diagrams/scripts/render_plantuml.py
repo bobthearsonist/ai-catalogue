@@ -15,6 +15,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import zlib
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -24,19 +25,28 @@ from urllib.error import URLError
 def render_via_cli(input_path: Path, output_path: Path) -> bool:
     """Try rendering with local PlantUML CLI."""
     plantuml_cmd = shutil.which("plantuml")
-    if plantuml_cmd:
-        result = subprocess.run(
-            [plantuml_cmd, "-tsvg", "-o", str(output_path.parent), str(input_path)],
-            capture_output=True, text=True, timeout=30
-        )
-        if result.returncode == 0:
-            # PlantUML names output based on input filename
-            expected = output_path.parent / f"{input_path.stem}.svg"
-            if expected != output_path and expected.exists():
-                expected.rename(output_path)
-            return True
-        print(f"PlantUML CLI error: {result.stderr}", file=sys.stderr)
-    return False
+    if not plantuml_cmd:
+        return False
+    # PlantUML names files after the diagram, so render into an empty folder
+    # to tell this run's output from files that were already there.
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            result = subprocess.run(
+                [plantuml_cmd, "-tsvg", "-o", tmp, str(input_path)],
+                capture_output=True, text=True, errors="replace", timeout=30
+            )
+        except subprocess.TimeoutExpired:
+            print("PlantUML CLI error: timed out after 30 seconds", file=sys.stderr)
+            return False
+        rendered = sorted(Path(tmp).glob("*.svg"))
+        if result.returncode != 0 or not rendered:
+            print(f"PlantUML CLI error: {result.stderr or 'no SVG written'}", file=sys.stderr)
+            return False
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(rendered[0], output_path)
+        for extra in rendered[1:]:
+            shutil.copyfile(extra, output_path.parent / extra.name)
+    return True
 
 
 def render_via_kroki(input_path: Path, output_path: Path) -> bool:
@@ -71,7 +81,7 @@ def analyze_svg(svg_path: Path) -> dict:
 
     text_elements = re.findall(r"<text[^>]*>(.*?)</text>", content, re.DOTALL)
     colors = set(re.findall(r'(?:fill|stroke)="(#[0-9a-fA-F]{3,8})"', content))
-    has_error = "error" in content.lower() or "syntax error" in content.lower()
+    has_error = "Syntax Error?" in content or "[From " in content
     rect_count = len(re.findall(r"<rect\b", content))
     path_count = len(re.findall(r"<path\b", content))
     ellipse_count = len(re.findall(r"<ellipse\b", content))
@@ -123,9 +133,15 @@ def main():
         rendered = render_via_kroki(input_path, output_path)
 
     if not rendered:
-        hint = "" if allow_online else (
-            " Use Mermaid, or pass --allow-online if the user approved sending the source to kroki.io."
-        )
+        if allow_online:
+            hint = ""
+        elif shutil.which("plantuml"):
+            hint = " Fix the PlantUML error above and render again."
+        else:
+            hint = (
+                " No local PlantUML found. Use Mermaid, or pass --allow-online"
+                " if the user approved sending the source to kroki.io."
+            )
         print(f"Error: Failed to render diagram.{hint}", file=sys.stderr)
         sys.exit(1)
 
