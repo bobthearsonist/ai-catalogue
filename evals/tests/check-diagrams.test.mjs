@@ -1,0 +1,404 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const script = resolve(dirname(fileURLToPath(import.meta.url)), '../../skills/diagrams/scripts/check_diagrams.py');
+const python = ['python3', 'python'].find((command) => {
+  const probe = spawnSync(command, ['-c', 'import sys; sys.exit(sys.version_info < (3, 9))']);
+  return probe.status === 0;
+});
+const skip = python ? false : 'Python 3.9 or later is not installed';
+const hasMmdc = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['mmdc']).status === 0;
+
+const folder = mkdtempSync(join(tmpdir(), 'check-diagrams-'));
+test.after(() => rmSync(folder, { recursive: true, force: true }));
+
+let pages = 0;
+function write(content, extension = 'md') {
+  const path = join(folder, `page-${++pages}.${extension}`);
+  writeFileSync(path, content);
+  return path;
+}
+
+function run(args, options = {}) {
+  const result = spawnSync(python, [script, ...args], { encoding: 'utf8', ...options });
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+}
+
+function check(content, ...options) {
+  const { status, stdout, stderr } = run([write(content), '--json', ...options]);
+  assert.ok(status === 0 || status === 1, stderr);
+  const report = JSON.parse(stdout);
+  const [page] = report.pages;
+  return { status, report, diagrams: page.diagrams, problems: page.problems };
+}
+
+const fence = (body, caption = 'What the picture shows.', language = 'mermaid') =>
+  `\`\`\`${language}\n${body}\n\`\`\`\n${caption ? `\n${caption}\n` : ''}`;
+const graph = (body, caption) => fence(`graph TB\n${body}`, caption);
+const codes = (content, ...options) => check(content, ...options).problems.map((item) => item.code);
+const messages = (content, ...options) => check(content, ...options).problems.map((item) => item.message);
+const has = (code, content, ...options) => codes(content, ...options).includes(code);
+
+function each(code, triggering, passing, options = []) {
+  test(code, { skip }, () => {
+    for (const page of triggering) assert.ok(has(code, page, ...options), `expected ${code}:\n${page}`);
+    for (const page of passing) assert.ok(!has(code, page, ...options), `unexpected ${code}:\n${page}`);
+  });
+}
+
+each('no-diagram', ['# Title\n', fence('print()', '', 'python')], [graph('a -->|sends| b')], ['--require-diagram']);
+
+each(
+  'no-caption',
+  [
+    graph('a -->|sends| b', ''),
+    `${graph('a -->|sends| b', '')}\n\nToo far away.\n`,
+    ...['## Next', '- item', '1. item', '| a | b |', '<!-- note -->', '```\ncode\n```', '---', '</details>']
+      .map((next) => graph('a -->|sends| b', next)),
+  ],
+  [
+    graph('a -->|sends| b', 'Plain text.'),
+    graph('a -->|sends| b', '*Italic caption.*'),
+    graph('a -->|sends| b', '**Bold** caption.'),
+    '```mermaid\ngraph TB\na -->|sends| b\n```\nRight below.\n',
+  ],
+);
+
+each(
+  'unlabelled-line',
+  [
+    graph('a --> b'),
+    graph('a -->|""| b'),
+    fence('flowchart LR\na --- b'),
+    fence('stateDiagram-v2\nIdle --> Busy'),
+    graph('a --> b', 'Sessions use a command-line tool.'),
+  ],
+  [
+    graph('a -->|sends| b'),
+    graph('a --> b', 'An arrow means "depends on".'),
+    graph('a --> b', 'Lines are calls made at run time.'),
+    fence('stateDiagram\n[*] --> Idle\nIdle --> [*]\nIdle --> Busy : job arrives'),
+    fence('sequenceDiagram\nA->>B: '),
+    graph('a ~~~ b'),
+  ],
+);
+
+each(
+  'vague-label',
+  ['uses', 'Calls', 'CONNECTS', 'connects to', 'talks to', 'interacts with'].map((label) => graph(`a -->|${label}| b`)),
+  [graph('a -->|calls the billing API| b'), graph('a -->|reuses| b')],
+);
+
+each(
+  'colour-without-key',
+  [
+    graph('a -->|sends| b\nclassDef hot fill:#f00\nclass a hot'),
+    graph('a:::hot -->|sends| b'),
+    graph('a -->|sends| b\nstyle a fill:#f00'),
+    graph('a -->|sends| b\nlinkStyle 0 stroke:#f00'),
+    graph('a -->|sends| b\nclassDef default fill:#f00'),
+    fence('stateDiagram-v2\nclassDef hot fill:#f00\nIdle --> Busy : job\nclass Idle hot'),
+  ],
+  [
+    graph('a -->|sends| b\nclassDef unused fill:#f00'),
+    graph('a -->|sends| b\nstyle a fill:#f00', 'Red is the part that fails.'),
+    graph('a:::hot -->|sends| b', 'A thick border marks the entry point.'),
+    graph('a:::hot -->|sends| b', 'Key: see above.'),
+    graph('a -->|sends| b'),
+  ],
+);
+
+each(
+  'change-by-colour-only',
+  [
+    graph('a[Cache]:::new -->|fills| b', 'Green is new.'),
+    graph('a[Newsletter] -->|sends| b\nclass a new', 'Green is new.'),
+    graph('a[Cache] -->|fills| b\nclass a,b removed', 'Red is removed.'),
+    graph('a[Cache]:::changed -->|fills| b', 'Blue is changed.'),
+    graph('a[Cache]:::unconfirmed -->|fills| b', 'Grey is unconfirmed.'),
+    fence('stateDiagram-v2\nstate "Paused" as p\np --> Busy : resume\nclass p new', 'Green is new.'),
+  ],
+  [
+    graph('a["Cache (new)"]:::new -->|fills| b', 'Green is new.'),
+    graph('a["Cache?"]:::unconfirmed -->|fills| b', 'Grey is unconfirmed.'),
+    graph('a[Cache]:::external -->|fills| b', 'Grey is outside.'),
+    fence('stateDiagram-v2\nstate "Paused, new" as p\np:::new --> Busy : resume', 'Green is new.'),
+  ],
+);
+
+const chain = (count) => Array.from({ length: count }, (_, index) => `n${index}`).join(' -->|then| ');
+const messagesBetween = (count) =>
+  Array.from({ length: count - 1 }, (_, index) => `P${index}->>P${index + 1}: step`).join('\n');
+
+each(
+  'too-many-elements',
+  [graph(chain(16)), fence(`sequenceDiagram\n${messagesBetween(9)}`)],
+  [
+    graph(chain(15)),
+    graph(`subgraph one\n${chain(15)}\nend`),
+    fence(`sequenceDiagram\n${messagesBetween(8)}`),
+  ],
+);
+
+test('--max-elements changes the graph limit but not the sequence limit', { skip }, () => {
+  assert.ok(has('too-many-elements', graph(chain(3)), '--max-elements', '2'));
+  assert.ok(!has('too-many-elements', fence(`sequenceDiagram\n${messagesBetween(8)}`), '--max-elements', '2'));
+});
+
+const long = 'x'.repeat(46);
+each(
+  'long-label',
+  [graph(`a["${long}"] -->|sends| b`), graph(`a["short<br>${long}"] -->|sends| b`)],
+  [
+    graph(`a["${'x'.repeat(45)}"] -->|sends| b`),
+    graph(`a["${'x'.repeat(30)}<br>${'x'.repeat(30)}<br/>${'x'.repeat(30)}\\n${'x'.repeat(30)}"] -->|sends| b`),
+    graph(`a["<b>${'x'.repeat(45)}</b>"] -->|sends| b`),
+  ],
+);
+
+each(
+  'isolated-element',
+  [graph('a -->|sends| b\nc'), graph('a ~~~ b'), fence('flowchart LR\nalone[Alone]')],
+  [graph('a -->|sends| b'), fence('stateDiagram-v2\nstate Alone'), graph('subgraph s\na\nend\nb -->|sends| s\na -->|to| b')],
+);
+
+test('every node form is read with its label', { skip }, () => {
+  const forms = [
+    'n', 'n[Text]', 'n["Text"]', 'n(Text)', 'n([Text])', 'n[(Text)]', 'n[[Text]]', 'n{Text}', 'n{{Text}}',
+    'n((Text))', 'n>Text]', 'n[/Text/]', 'n(((Text)))', 'n@{ shape: cyl, label: "Text" }',
+  ];
+  for (const form of forms) {
+    for (const node of [form, `${form}:::hot`]) {
+      const { diagrams, problems } = check(graph(`${node} -->|sends| z`, 'Red is hot.'));
+      assert.deepEqual([diagrams[0].elements, diagrams[0].lines], [2, 1], node);
+      assert.deepEqual(problems, [], node);
+    }
+    if (form !== 'n') {
+      const labelled = form.replace('Text', `${long}`);
+      assert.ok(has('long-label', graph(`${labelled} -->|sends| z`)), form);
+    }
+  }
+});
+
+test('every line form is read, with and without a label', { skip }, () => {
+  const bare = ['-->', '---', '-.->', '-.-', '==>', '===', '---->', '-..->', '====>', '<-->', '--o', '--x', 'o--o'];
+  for (const arrow of bare) {
+    assert.deepEqual(messages(graph(`a ${arrow} b`)), [`"a ${arrow} b" says nothing about what it is for`]);
+    assert.deepEqual(codes(graph(`a ${arrow}|sends| b`)), [], arrow);
+  }
+  for (const line of ['-- sends -->', '-. sends .->', '== sends ==>', '-- sends ---', '-- "a --> b" -->']) {
+    const { diagrams, problems } = check(graph(`a ${line} b`));
+    assert.deepEqual([diagrams[0].elements, diagrams[0].lines, problems], [2, 1, []], line);
+  }
+  assert.deepEqual(codes(graph('a-->b')), ['unlabelled-line']);
+});
+
+test('chains, groups, semicolons and dashed ids', { skip }, () => {
+  const shape = (body) => {
+    const [diagram] = check(graph(body, 'Lines are calls.')).diagrams;
+    return [diagram.elements, diagram.lines];
+  };
+  assert.deepEqual(shape('a --> b --> c'), [3, 2]);
+  assert.deepEqual(shape('a & b --> c'), [3, 2]);
+  assert.deepEqual(shape('a --> b & c --> d'), [4, 4]);
+  assert.deepEqual(shape('a --> b; b --> c;'), [3, 2]);
+  assert.deepEqual(shape('api-gateway-->user_db.main'), [2, 1]);
+  assert.deepEqual(shape('a e1@--> b\ne1@{ animate: true }'), [2, 1]);
+});
+
+test('arrows inside labels are not lines, and other statements are not elements', { skip }, () => {
+  const body = [
+    'direction LR',
+    'accTitle: a --> b',
+    'accDescr {\n  c --> d\n}',
+    'subgraph one [Title --> here]',
+    '  a["x --> y; z"] -->|"p --> q | r"| b',
+    'end',
+    'subgraph two["Other"]',
+    '  c',
+    'end',
+    'b -->|sends| c',
+    'classDef hot fill:#f00,stroke:#000;',
+    'class a,b hot',
+    'click a "https://example.com/a-->b" "tip"',
+    '%% d --> e',
+  ].join('\n');
+  const { diagrams, problems } = check(graph(body, 'Red is hot.'));
+  assert.deepEqual([diagrams[0].elements, diagrams[0].lines, problems], [3, 2, []]);
+});
+
+test('a later text replaces the id as the label', { skip }, () => {
+  assert.ok(has('long-label', graph(`a -->|sends| b\na["${long}"]`)));
+  assert.ok(!has('change-by-colour-only', graph('a:::new -->|sends| b\na["Cache, new"]', 'Green is new.')));
+});
+
+test('state diagram forms', { skip }, () => {
+  const body = [
+    'stateDiagram-v2',
+    'direction LR',
+    '[*] --> Idle',
+    'state "Waiting for work" as w',
+    'Idle --> w : job queued',
+    'w : holds the job',
+    'state Running {',
+    '  [*] --> step',
+    '  --',
+    '  step --> [*]',
+    '}',
+    'w --> Running : worker free',
+    'note right of w',
+    '  a --> b',
+    'end note',
+    'note left of Idle : c --> d',
+    'classDef hot fill:#f00',
+    'class Idle hot',
+    'Running:::hot --> Idle : done',
+  ].join('\n');
+  const { diagrams, problems } = check(fence(body, 'Red is busy.'));
+  assert.deepEqual([diagrams[0].elements, diagrams[0].lines, problems], [3, 6, []]);
+});
+
+test('sequence participants are counted once, however they are named', { skip }, () => {
+  const body = 'sequenceDiagram\nactor A as Skill author\nparticipant C as Command line\nA->>+C: run\n'
+    + 'C-->>-A: done\nC-)Log server: event\nNote over A,C: x->>y: z';
+  const [diagram] = check(fence(body)).diagrams;
+  assert.deepEqual([diagram.type, diagram.elements, diagram.lines], ['sequenceDiagram', 3, 3]);
+});
+
+test('diagram type is read past frontmatter, directives and comments', { skip }, () => {
+  const body = '---\ntitle: flowchart\n---\n%%{init: {\n  "theme": "neutral"\n}}%%\n%% graph\ngraph TD\na --> b';
+  const { diagrams, problems } = check(fence(body));
+  assert.equal(diagrams[0].type, 'graph');
+  assert.deepEqual(problems.map((item) => item.line), [10]);
+});
+
+test('fences of every kind are found', { skip }, () => {
+  const body = 'graph TB\na -->|sends| b';
+  const found = [
+    `\`\`\`\`mermaid\n${body}\n\`\`\`\``,
+    `~~~mermaid\n${body}\n~~~`,
+    `- item\n\n      \`\`\`mermaid\n      ${body.replace('\n', '\n      ')}\n      \`\`\``,
+    `::: mermaid\n${body}\n:::`,
+    '```plantuml\nA -> B\n```',
+    '~~~plantuml\nA -> B\n~~~',
+  ];
+  for (const page of found) assert.equal(check(`${page}\n\nCaption.\n`).diagrams.length, 1, page);
+});
+
+test('a fence inside another fence is not a diagram', { skip }, () => {
+  const inner = fence('graph TB\na --> b', '');
+  for (const page of [`~~~markdown\n${inner}~~~\n`, `\`\`\`\`markdown\n${inner}\`\`\`\`\n`]) {
+    assert.deepEqual(check(page).diagrams, [], page);
+  }
+});
+
+test('problems carry the line of the page, with CRLF and a BOM', { skip }, () => {
+  const page = `\ufeff# Title\n\nText.\n\n${graph('a -->|sends| b\nb --> c')}`.replaceAll('\n', '\r\n');
+  const { diagrams, problems } = check(page);
+  assert.equal(diagrams[0].line, 5);
+  assert.deepEqual(problems.map((item) => [item.code, item.line]), [['unlabelled-line', 8]]);
+});
+
+test('host rules need --host', { skip }, () => {
+  const page = fence('flowchart LR\na ---->|sends| b');
+  assert.deepEqual(codes(page), []);
+  assert.deepEqual(codes(page, '--host', 'github'), []);
+  assert.ok(has('host-syntax', page, '--host', 'azure-devops'));
+});
+
+each(
+  'host-syntax',
+  [fence('A -> B', 'Caption.', 'plantuml'), '::: mermaid\ngraph TB\na -->|sends| b\n:::\n\nCaption.\n'],
+  [graph('a -->|sends| b')],
+  ['--host', 'github'],
+);
+
+test('azure-devops syntax', { skip }, () => {
+  const rejected = [
+    fence('A -> B', 'Caption.', 'plantuml'),
+    fence('flowchart LR\na -->|sends| b'),
+    fence('mindmap\n  root'),
+    graph('a ---->|sends| b'),
+    graph('a -..->|sends| b'),
+    graph('a -- sends ---> b'),
+    graph('subgraph s\nb\nend\na -->|sends| s'),
+    graph('subgraph s\nb\nend\ns -->|sends| a'),
+    graph('a["<b>Bold</b>"] -->|sends| b'),
+    graph('a["fa:fa-user Person"] -->|sends| b'),
+  ];
+  for (const page of rejected) assert.ok(has('host-syntax', page, '--host', 'azure-devops'), page);
+  const accepted = [
+    graph('a["one<br>two<br/>three"] <-->|sends| b\nb -.->|sends| a\na ==>|sends| b\nb ---|sends| a'),
+    '::: mermaid\ngraph TB\na -->|sends| b\n:::\n\nCaption.\n',
+    fence('sequenceDiagram\nA-->>B: reply'),
+    fence('stateDiagram-v2\nstate c <<choice>>\nIdle --> c : check'),
+  ];
+  for (const page of accepted) assert.ok(!has('host-syntax', page, '--host', 'azure-devops'), page);
+});
+
+test('a bare .mmd file is one diagram and needs no caption', { skip }, () => {
+  const { status, stdout } = run([write('graph TB\n  a --> b\n  a:::hot\n', 'mmd'), '--json']);
+  const [page] = JSON.parse(stdout).pages;
+  assert.equal(status, 1);
+  assert.deepEqual(page.diagrams.map((diagram) => diagram.line), [1]);
+  assert.deepEqual(page.problems.map((item) => [item.code, item.line]), [['unlabelled-line', 2]]);
+});
+
+test('stdin and non-ASCII labels survive a cp1252 console', { skip }, () => {
+  const env = { ...process.env, PYTHONIOENCODING: 'cp1252', PYTHONUTF8: '0' };
+  const { status, stdout } = run(['-'], { input: graph('a["Zürich → Łódź"] --> b'), env });
+  assert.equal(status, 1);
+  assert.match(stdout, /^-:3: error unlabelled-line: "a --> b"/);
+  const vague = run(['-'], { input: graph('Zürich -->|uses| Łódź'), env });
+  assert.match(vague.stdout, /"Zürich --> Łódź"/);
+});
+
+test('exit codes and the text summary', { skip }, () => {
+  const good = write(graph('a -->|sends| b'));
+  const warned = write(graph('a -->|uses| b'));
+  const bad = write(graph('a --> b'));
+  assert.equal(run([good]).status, 0);
+  const warning = run([warned]);
+  assert.equal(warning.status, 0);
+  assert.ok(warning.stdout.includes(`${warned}: 1 diagram, 0 errors, 1 warning`));
+  const both = run([good, bad]);
+  assert.equal(both.status, 1);
+  assert.ok(both.stdout.includes(`${bad}:3: error unlabelled-line: "a --> b" says nothing about what it is for`));
+  assert.equal(run([]).status, 2);
+  assert.equal(run([good, '--host', 'elsewhere']).status, 2);
+  assert.equal(run([join(folder, 'missing.md')]).status, 2);
+  assert.equal(run([write(Buffer.from([0xff, 0xfe, 0x00]))]).status, 2);
+});
+
+test('--render without mmdc warns once per page', { skip }, () => {
+  const page = write(`${graph('a -->|sends| b')}\n${graph('a -->|sends| b')}`);
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'PATH'));
+  const where = spawnSync(python, ['-c', 'import sys; print(sys.executable)'], { encoding: 'utf8' }).stdout.trim();
+  const result = spawnSync(where, [script, page, '--json', '--render', join(folder, 'none')], {
+    encoding: 'utf8',
+    env: { ...env, PATH: '' },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).pages[0].problems.map((item) => item.code), ['not-rendered']);
+});
+
+test('--render draws good diagrams and reports broken ones', {
+  skip: skip || (hasMmdc ? false : 'mmdc is not installed'),
+}, () => {
+  const page = write(`${graph('a -->|sends| b')}\n${graph('a[unclosed -->|sends| b')}`);
+  const out = join(folder, 'images & more');
+  const { status, stdout, stderr } = run([page, '--json', '--render', out]);
+  assert.equal(status, 1, stderr);
+  const [result] = JSON.parse(stdout).pages;
+  const [good, broken] = result.diagrams;
+  assert.ok(existsSync(good.image) && statSync(good.image).size > 0);
+  assert.equal(broken.image, null);
+  const failures = result.problems.filter((item) => item.code === 'does-not-render');
+  assert.deepEqual(failures.map((item) => item.line), [broken.line]);
+  assert.match(failures[0].message, /error/i);
+});
