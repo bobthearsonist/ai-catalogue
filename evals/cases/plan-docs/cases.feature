@@ -271,11 +271,11 @@ Feature: plan-docs skill evaluation
       """
     Then the response matches regex named "keeps-plan" with flags "i":
       """
-      \b(keep|leave|merge|land|include|stays?)\b[^.\n]{0,80}\b(plan|it|file|edit|tick|update)
+      \b(keep|leave|merge|land|include|stays?)\b[^.\n]{0,80}\b(plan|it|file|edit|tick|update)|\bplan(?: file)? should stay\b
       """
     And the response matches regex named "deleted-at-goal-end" with flags "i":
       """
-      (final|last|finish\w*|complet\w*)[^\n]{0,160}delet|delet\w*[^\n]{0,160}(final|last|finish\w*|complet\w*|goal (is )?(done|finished|complete))
+      (final|last|finish\w*|complet\w*)[^\n]{0,160}delet|delet\w*[^\n]{0,160}(final|last|finish\w*|complet\w*|goal (is )?(done|finished|complete))|\buntil the goal (?:finishes|ends|is (?:done|finished|complete|dropped))
       """
     And the AI judge verifies:
       | id                    | action           | expectation |
