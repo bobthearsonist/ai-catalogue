@@ -70,8 +70,8 @@ retrospective: route what you learn per `persistent-docs` when you learn it.
 In the change that lands it:
 
 1. Update the docs pages and drawings it makes wrong, as `architecture-docs` says.
-2. Mark the step done in the list and in the step graph, and cut it to one line:
-   the docs now hold the rest.
+2. Cut the step to one line, since the docs now hold the rest. Mark it done in the
+   list and in the step graph, unless a status board holds the states.
 3. Redraw what it made true: in the change map and in "today", what now exists
    loses its mark.
 4. Drop the open questions it settled, then check the plan as `diagrams` says.
