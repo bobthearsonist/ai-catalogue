@@ -73,12 +73,12 @@ class Rules(unittest.TestCase):
         item = {"id": "A", "title": "a", "refs": [WI], "status": "review"}
         data = make(items=[item], read={WI: fact("todo")})
         self.assertIn("needs a why", model.problems(data)[0])
-        item["why"] = "ran clean on 22 Dec"
+        item["why"] = "the test run passed"
         self.assertEqual(model.problems(data), [])
         status = model.compute(data)["status"]
         self.assertEqual(status["A"], "review")
         self.assertEqual(model.lagging(data, status), [("A", "review", WI, "todo")])
-        self.assertIn("ran clean on 22 Dec", page.render(data))
+        self.assertIn("the test run passed", page.render(data))
         data["read"][WI] = fact("done")
         status = model.compute(data)["status"]
         self.assertEqual((status["A"], model.lagging(data, status)), ("done", []))
