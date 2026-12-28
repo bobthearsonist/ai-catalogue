@@ -1,0 +1,110 @@
+# Flow: what happens and where things go
+
+## Sequence
+
+Who asks whom, in what order. The clearest way to show how code flows.
+
+- Solid arrows are requests and dashed arrows are answers. `autonumber` lets the
+  text cite a step.
+- `alt` is one of several outcomes, `opt` may not happen, `loop` repeats, `par`
+  runs at the same time, `break` ends the exchange.
+- Show the main path and what a failure leaves behind. Skip steps inside one
+  participant.
+- Six participants and about ten messages. Break a long message with `<br/>`.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant P as Partner
+  participant I as Importer
+  participant D as Orders database
+  P->>I: drop order file
+  I->>D: write valid rows
+  alt a row fails its checks
+    I->>D: keep the row<br/>with its reason
+  end
+  D-->>I: saved
+```
+
+*D1. Importing a file. Solid is a request, dashed is an answer.*
+
+## Data flow
+
+Where the data goes, not who decides what. Useful for privacy, security and
+"where does this value come from".
+
+- A circle is a process, numbered; a cylinder is a store; a box or rounded box is
+  someone outside.
+- Every line has a process at one end, and names the data, not the action.
+- No decisions and no loops: those belong in a sequence or a flowchart.
+- Every store has data going in and coming out.
+- Draw a `subgraph` around what you trust when the question is about security.
+
+```mermaid
+%%{init: {"theme": "neutral"}}%%
+graph LR
+  partner["Partner"]:::outside
+  support(["Support"]):::outside
+  buyer(["Buyer"]):::outside
+  p1(("1<br/>Check rows")):::ours
+  p2(("2<br/>Answer queries")):::ours
+  p3(("3<br/>Report errors")):::ours
+  orders[("Orders")]:::ours
+  errors[("Rejected rows")]:::ours
+  partner -->|"order file"| p1
+  p1 -->|"valid rows"| orders
+  p1 -->|"rejected rows<br/>and reasons"| errors
+  orders -->|"order details"| p2
+  p2 -->|"order status"| buyer
+  errors -->|"reasons"| p3
+  p3 -->|"error report"| support
+  classDef ours fill:#dcebfb,stroke:#1f5fa8,stroke-width:2px,color:#0d2743
+  classDef outside fill:#f3f5f7,stroke:#8a949e,color:#22272c
+```
+
+*D2. Where an order file's data goes. Blue is ours, grey is outside.*
+
+## State machine
+
+What states one thing can be in, and what moves it between them. Every line names
+the event; add a condition in brackets when the event alone doesn't decide.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> Received
+  Received --> Accepted: payment confirmed
+  Received --> Rejected: payment refused
+  Accepted --> Shipped: carrier collects it
+  Accepted --> Cancelled: buyer cancels<br/>[not yet shipped]
+  Shipped --> [*]
+  Rejected --> [*]
+  Cancelled --> [*]
+```
+
+*D3. The life of an order. Each line is the event that moves it.*
+
+## ER
+
+What is stored and how it is related. Show keys and the fields that other parts
+rely on, not every column.
+
+| Ending | Means |
+|---|---|
+| `\|\|` | exactly one |
+| `o\|` | none or one |
+| `\|{` | one or more |
+| `o{` | none or more |
+
+```mermaid
+erDiagram
+  PARTNER ||--o{ ORDER : sends
+  ORDER ||--|{ ORDER_LINE : contains
+  ORDER {
+    string partner_id UK "unique with external_ref"
+    string external_ref UK
+    string status "see the state machine"
+  }
+```
+
+*D4. What Orders stores. Only the fields other parts rely on.*

@@ -1,277 +1,123 @@
 ---
 name: diagrams
 description: >-
-  Create presentation-quality visuals using PlantUML, Mermaid, and AntVis
-  Infographic with autonomous iteration. Use for technical diagrams (sequence,
-  class, ERD, C4, state machine, flowchart, architecture) AND presentational
-  infographics (summaries, timelines, comparisons, status overviews, SWOT,
-  charts, data layouts). Triggers on "diagram", "flowchart", "sequence diagram",
-  "architecture diagram", "PlantUML", "Mermaid", "visualize", "draw",
-  "chart the flow", "map out", "C4 diagram", "component diagram", "infographic",
-  "visual summary", "status overview", "timeline", "comparison visual", "SWOT",
-  "data layout", "process overview".
+  Use before drawing or changing any diagram, and when a page explains in words
+  what a picture would show better: how a system fits together, what a change
+  touches, how a request flows, where data goes, what states something moves
+  through, or the order of work. Picks the drawing for the question, gives every
+  drawing the same visual language, and checks that it renders and reads well.
+  Covers architecture, C4, sequence, data flow, flowchart, state, ER, deployment,
+  dependency, before-and-after and timeline diagrams in Mermaid or PlantUML.
+  Also routes infographics, SWOT, visual summaries and other presentational
+  visuals.
 ---
 
 # Diagrams
 
-Create, render, analyze, and iteratively refine diagrams until they are polished,
-human-consumable artifacts with meaningful colors, clear labels, and visual emphasis
-on the areas the diagram is meant to highlight.
+A drawing answers one question at a glance. If the reader has to study it, it is
+the wrong drawing, or two drawings in one.
 
-## Engine Selection
+## Pick it by the question
 
-Before starting the workflow, determine which engine to use.
+| The reader asks | Draw | It has to show |
+|---|---|---|
+| Who uses this, and what does it talk to? | System context | The system as one box, its users and its direct neighbours |
+| What runs, and what stores data? | Containers | Each application and store in its layer, and the protocol on each line |
+| What is inside this part? | Components | Its parts, and which may call which |
+| What happens, in what order? | Sequence | The main path, and what a failure leaves behind |
+| Where does the data go? | Data flow | Processes, stores and outsiders, with the data named on each line; no decisions |
+| What states can it be in? | State machine | The event that causes each move |
+| What is stored, and how is it related? | ER | The keys, and the fields other parts rely on |
+| What runs where? | Deployment | The nodes of one environment, and what runs on each |
+| What does this change touch? | Change map | What is new, changed and removed, with enough of the rest to place it |
+| How will it behave differently? | Today and after | Both in one sequence, with the same participants in the same order |
+| What do we build first? | Step graph | What waits for what, and what you can see when each step lands |
+| Which option, and why? | The chosen one, then the others | The same parts in the same places, so the difference stands out |
+| When did it happen, or will it? | Timeline | A real date axis, not a chain of boxes |
 
-### Decision Heuristic
+A flowchart suits decisions and little else; don't reach for one out of habit. Use
+a table for facts with no flow between them, such as options scored on several
+criteria.
 
-**Use PlantUML / Mermaid when:**
-- The output is a technical/structural diagram (sequence, ERD, class, C4, state machine)
-- The audience is developers working on the system
-- Precise notation and relationships matter more than visual polish
+Copy the example for the type you picked. Each one is known to render:
 
-**Use AntVis Infographic when:**
-- The output is presentational (summary, overview, timeline, comparison, SWOT, chart)
-- The audience is broader than developers (stakeholders, a wider team)
-- Visual appeal and information density matter more than structural precision
-- The content fits a list, hierarchy, sequence, comparison, or chart pattern
+- [structure.md](references/structure.md): context, containers, components,
+  deployment
+- [flow.md](references/flow.md): sequence, data flow, state, ER
+- [change.md](references/change.md): change map, today and after, step graph,
+  options, timeline
 
-**Either works for:** flowcharts, architecture overviews — choose based on audience.
+## One visual language
 
-### Infographic Path
+**Colour answers this drawing's question and nothing else.** The label always
+says it in words too, such as `[NEW]`, because colour alone is lost on many
+readers.
 
-When you choose AntVis Infographic, invoke the appropriate skill:
+| Drawing | Blue | Grey | Green | Amber | Red |
+|---|---|---|---|---|---|
+| Structure | ours | outside | | | |
+| Change map | | stays | new | changed | removed |
+| Today and after | | | after | today | |
+| Step graph | next | deferred | done | to do | blocked |
 
-| Task | Invoke Skill |
-|------|-------------|
-| Generate a complete infographic (default) | `infographic-creator` |
-| Generate just the DSL syntax for embedding | `infographic-syntax-creator` |
-| Design a custom layout not covered by templates | `infographic-structure-creator` |
-| Create a custom reusable component | `infographic-item-creator` |
-| Add new templates to the library | `infographic-template-updater` |
+In every other drawing, red marks what fails and the rest stays uncoloured.
 
-After invoking the infographic skill, return here for post-processing and output routing.
-
-### Post-Processing: Make HTML Self-Contained
-
-The infographic skills emit HTML that loads `@antv/infographic` from a CDN. A host that
-blocks external scripts, such as a note app or a sandboxed iframe, shows it blank.
-
-Run the inliner when the HTML will be embedded in such a host or opened offline. Skip it
-for browser preview:
-
-```bash
-python <skill_path>/scripts/inline-deps.py <path-to-generated.html>
+```text
+%%{init: {"theme": "neutral"}}%%
+classDef ours fill:#dcebfb,stroke:#1f5fa8,stroke-width:2px,color:#0d2743
+classDef outside fill:#f3f5f7,stroke:#8a949e,color:#22272c
+classDef new fill:#e3f4e7,stroke:#2e7d32,stroke-width:3px,stroke-dasharray:7 4,color:#12361a
+classDef changed fill:#fff0d9,stroke:#c77700,stroke-width:3px,color:#3d2600
+classDef removed fill:#fde4e2,stroke:#c62828,stroke-dasharray:2 4,color:#4a0f0b
+classDef group fill:#ffffff,stroke:#b8c0c8,color:#22272c
 ```
 
-The script downloads the CDN JS once (cached in `~/.cache/inline-deps/`) and inlines it.
-The result is about 870KB.
+- **Set a colour, pin the theme.** Any drawing with colour starts with the `init`
+  line above, because the page may be dark. With no colour, leave it out and let
+  the page choose.
+- **Shape says what a thing is:** `([..])` a person, a plain box an application,
+  `[(..)]` a store, `[[..]]` a queue, a `subgraph` a boundary or a layer.
+- **Line says how:** solid is a call, dotted is a message nobody waits for, and
+  thick is the one line the page is about.
 
-### Output Routing
+## Every drawing
 
-A caller or the user's own instructions may name a place; follow that first. Otherwise:
+- **One job, said under it.** Number the drawings in reading order and put the
+  job and the key in one line below each: `*D1. What changes. Green is new, amber
+  is changed, grey stays.*`
+- **Few.** Three answer most pages. Add one only for a question still open, and
+  drop one that repeats another.
+- **Fits a screen:** about nine elements and never more than fifteen, or six
+  participants. Split by question, not by size.
+- **Every line says what crosses it:** "reads unsent rows", not "uses".
+- **The same thing keeps its name, colour and place** in every drawing.
+- **Draw from the group** when the whole group does it, and from one member only
+  when that one does it alone.
+- **Show every system the reader would look for**, or say under the drawing what
+  you left out.
 
-| Context | Location | Format | Post-process? |
-|---------|----------|--------|---------------|
-| Architecture / project docs | See [File Organization](#file-organization) | Mermaid or PlantUML source; SVG for an infographic | No |
-| Ad-hoc / one-off request | Current working directory | HTML | No |
-| Presentation material | `docs/` or user-specified path | HTML + SVG | Yes if embedded |
+## Check it, then look at it
 
-SVG is the archival format (embeds in Markdown, editable). HTML is the interactive format
-(browser preview, built-in WYSIWYG editor, export button).
+1. Run `python <skill_path>/scripts/check_diagrams.py <page.md> --render <temp
+   folder>`. Add `--host github` or `--host azure-devops` when the page lives
+   there. Fix every error.
+2. Open each image and look for text that is cut off or overlaps, lines that run
+   through boxes, a main path that goes backwards, and colours the key doesn't
+   explain. Fix, render and look again.
+3. If nothing can render here, say so in your reply.
 
-To extract SVG from a rendered infographic: open the HTML in a browser, click the
-Export SVG button, or call `infographic.toDataURL({ type: 'svg' })` via DevTools.
+When you change a drawing someone already accepted, keep its layout and change
+only what was asked. Never drop a drawing without saying so.
 
----
+## Where it lives
 
-## Workflow
+Keep the source inline in the page, in a language its host renders. Only when the
+host renders neither Mermaid nor PlantUML, save the source and its `.svg` side by
+side and embed the SVG.
 
-```
-CREATE → RENDER → ANALYZE → IMPROVE → RE-RENDER → (repeat until quality met)
-```
-
-Execute this loop autonomously. Do NOT stop after the first draft. Iterate at least
-once after initial rendering to apply styling and emphasis.
-
-### Step 1: Understand Purpose
-
-Before writing any diagram code, determine:
-- **What** is being diagrammed (system, flow, data model, etc.)
-- **Who** will read it (developers, architects, stakeholders)
-- **What** should be highlighted (failure paths, key services, decision points)
-- **Tool choice** — see [styling-patterns.md](references/styling-patterns.md) for selection guide
-
-For the structure of a system, load [c4.md](references/c4.md): what each level of
-the C4 model shows, which diagrams to draw, and the notation every one needs.
-
-### Step 2: Create Initial Diagram
-
-Write diagram code to a file:
-- Mermaid: `.mmd` or `.md` (fenced code block)
-- PlantUML: `.puml`
-
-Include from the start:
-- Descriptive title
-- Labeled nodes and edges
-- Logical grouping of related elements
-
-### Step 3: Render
-
-#### Mermaid Rendering
-
-Use the VS Code tools below when you have them. Otherwise run
-`mmdc -i <page.md> -o <temp folder>/out.md` and look at the images. With
-neither, say in your reply that the diagram was not rendered.
-
-1. **Validate syntax** — use `mermaid-diagram-validator` tool
-   - Fix any reported errors before proceeding
-2. **Render diagram** — use `renderMermaidDiagram` or `mermaid-diagram-preview` tool
-   - This displays the rendered diagram
-
-If syntax docs are needed for a specific diagram type, use `get-syntax-docs-mermaid`.
-
-#### PlantUML Rendering
-
-1. Write diagram to a `.puml` file
-2. Run the render script:
-   ```
-   python <skill_path>/scripts/render_plantuml.py <input.puml> [output.svg]
-   ```
-   The script uses the local `plantuml` CLI. If it reports a PlantUML error, fix
-   the source and render again. If no CLI is installed, use Mermaid instead.
-   `--allow-online` sends the source to kroki.io, a third party, when the CLI is
-   missing or fails; pass it only when the user approved that for this diagram.
-   It prints a JSON analysis summary with labels, colors, shapes, and error detection.
-3. **Read the SVG output** to analyze the rendering:
-   - Check the JSON summary for `has_error`, `text_labels`, and `colors_used`
-   - If deeper analysis needed, read the SVG file directly — SVG is XML text containing
-     all visual elements (`<text>`, `<rect>`, `<path>`, etc.)
-4. Open the SVG for user viewing (use `open_simple_browser` with file URI or leave the
-   file for the user to open)
-
-### Step 4: Analyze & Self-Review
-
-After rendering, review the diagram against this checklist. Check each item and
-identify specific improvements:
-
-**Structure**
-- [ ] All key entities/components are present
-- [ ] Relationships are complete and correctly directed
-- [ ] Logical grouping separates concerns (subgraphs, packages)
-- [ ] Layout direction is intuitive (top-down for hierarchies, left-right for flows)
-
-**Labels**
-- [ ] Every node has a clear, concise label
-- [ ] Every edge/arrow has a label describing the relationship or data
-- [ ] Title is present and descriptive
-- [ ] Notes annotate non-obvious parts
-
-**Visual Emphasis**
-- [ ] Focus areas use bold borders or distinct colors (not just default gray)
-- [ ] Primary flow path is visually heavier than secondary paths
-- [ ] Optional or future elements use dashed lines
-- [ ] Error/failure paths use red/warm colors
-- [ ] Success paths use green/cool colors
-
-**Colors & Styling**
-- [ ] Colors are semantic, not decorative (each color means something)
-- [ ] At most 4-5 distinct colors (avoid rainbow)
-- [ ] Background colors are light, border/text colors are dark
-- [ ] Consistent styling within logical groups
-- [ ] Legend present if color coding isn't obvious
-
-**Readability**
-- [ ] Not too dense — sufficient whitespace between elements
-- [ ] No overlapping labels or elements
-- [ ] Font sizes are readable
-- [ ] Diagram fits a reasonable viewport without excessive scrolling
-
-### Step 5: Improve
-
-Apply improvements identified in the review. Common improvements:
-
-1. **Add colors** — Load [styling-patterns.md](references/styling-patterns.md) for
-   semantic color palettes and styling syntax
-2. **Add labels** to unlabeled edges
-3. **Group** related elements into subgraphs/packages
-4. **Emphasize** the focus area with bold/distinct styling
-5. **Add notes** for complex or non-obvious elements
-6. **Simplify** if too dense — split into multiple diagrams if needed
-
-### Step 6: Re-Render & Iterate
-
-Re-render and re-analyze. Repeat steps 3-5 until all checklist items pass.
-Typical iteration count: 2-3 rounds.
-
-**Stop iterating when:**
-- All checklist items pass
-- Colors are semantic and meaningful
-- Labels are complete
-- Focus area is visually prominent
-- Diagram is readable at a glance
-
-## PlantUML SVG Analysis Guide
-
-When reading SVG output from PlantUML to verify rendering:
-
-```
-Key elements to check in SVG text:
-- <text> elements     → verify all labels rendered correctly
-- fill="#..."          → verify colors applied as intended
-- "error"/"warning"   → PlantUML embeds errors in SVG output
-- <rect>, <ellipse>   → verify shapes match expected components
-- <line>, <path>      → verify connections are present
-```
-
-If the SVG contains error text or unexpected content, fix the PlantUML source and
-re-render.
-
-## File Organization
-
-On a documentation page, keep Mermaid or PlantUML source inline in a fenced code
-block, in a format the page's host renders. For an infographic, or when the host
-renders neither, save the source and its `.svg` side by side next to the page
-and embed the SVG.
-
-## Fast Path: Automated Visual Generation
-
-For visuals generated programmatically by another skill or automation, skip the
-iterative refinement loop. This path is single-pass, no human review.
-
-### When to use
-
-- The visual is generated from structured data (JSON nodes/edges), not a user description
-- The output is a working view, not a presentation artifact
-- The caller handles placement and embedding
-
-### Workflow
-
-```
-DATA → GENERATE → DONE
-```
-
-1. Receive structured data (nodes, edges, positions, classes)
-2. Generate the visual using the appropriate tool (Mermaid for inline)
-3. Return the file path and embed markup to the caller
-
-No analyze/improve loop. No rendering review. The data is already structured.
-
-### Mermaid fast-path
-
-For small inline diagrams (timelines, simple flowcharts) that live directly in a page
-as fenced code blocks rather than iframe-embedded HTML:
-
-1. Receive structured data
-2. Generate Mermaid syntax
-3. Return the fenced code block for the caller to insert
-
-```markdown
-```mermaid
-timeline
-    title Release Timeline
-    section Morning
-        Build : Verified clean build
-    section Afternoon
-        Rollout : Enabled for all users
-```
-```
+- **PlantUML:** load [plantuml.md](references/plantuml.md) when the repository
+  already uses it, or when Mermaid can't lay the drawing out.
+- **Infographics:** load [infographics.md](references/infographics.md) for a
+  summary, comparison, SWOT or data layout meant for presenting.
+- **Generated from data by another tool:** draw it once, return the source, and
+  skip the checking loop.
