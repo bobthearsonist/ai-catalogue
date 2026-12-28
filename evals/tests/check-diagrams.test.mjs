@@ -59,8 +59,7 @@ each(
   'no-caption',
   [
     graph('a -->|sends| b', ''),
-    `${graph('a -->|sends| b', '')}\n\nToo far away.\n`,
-    ...['## Next', '- item', '1. item', '| a | b |', '<!-- note -->', '```\ncode\n```', '---', '</details>']
+    ...['## Next', '- item', '1. item', '| a | b |', '```\ncode\n```', '---', '</details>']
       .map((next) => graph('a -->|sends| b', next)),
   ],
   [
@@ -68,6 +67,9 @@ each(
     graph('a -->|sends| b', '*Italic caption.*'),
     graph('a -->|sends| b', '**Bold** caption.'),
     '```mermaid\ngraph TB\na -->|sends| b\n```\nRight below.\n',
+    `${graph('a -->|sends| b', '')}\n\n\nStill the next thing a reader sees.\n`,
+    graph('a -->|sends| b', '<!-- prettier-ignore -->\n*D1. After a comment.*'),
+    graph('a -->|sends| b', '<sub>D1. In small print.</sub>'),
   ],
 );
 
@@ -201,12 +203,57 @@ each(
   ],
 );
 
-test('a bracket outside quotes is an error, because Mermaid cannot read it', { skip }, () => {
-  for (const body of ['a -->|gone [REMOVED]| b', 'a -- gone [REMOVED] --> b', 'a[Cache [NEW]] -->|sends| b', 'a[Cache (new)] -->|sends| b'])
-    assert.ok(has('does-not-render', graph(body)), body);
-  for (const body of ['a -->|"gone [REMOVED]"| b', 'a -- "gone [REMOVED]" --> b', 'a["Cache [NEW]"] -->|sends| b', 'a([Buyer]) -->|sends| b[(Store)]',
-    'a{{Six}} -->|sends| b[[Queue]]', 'a@{ shape: rect, label: "Cache [NEW]" } -->|sends| b'])
-    assert.ok(!has('does-not-render', graph(body)), body);
+// Each of these was drawn with mmdc: Mermaid rejects the first list and accepts the second.
+test('a bracket outside quotes is an error exactly where Mermaid rejects it', { skip }, () => {
+  const rejected = [
+    'a[Cache [NEW]] -->|sends| b', 'a[Foo (bar)] -->|x| b', 'a[Foo\\n(bar)] -->|x| b', 'a[Foo {bar}] -->|x| b', 'a[Foo ) bar] -->|x| b',
+    'a(Foo [bar]) -->|x| b', 'a{Foo (bar)?} -->|x| b', 'a[(Store (main))] -->|x| b', 'a([Foo (bar)]) -->|x| b', 'a{{Foo (bar)}} -->|x| b', 'a>Foo (bar)] -->|x| b',
+    'a -->|x (y)| b', 'a -->|gone [REMOVED]| b', 'a -->|x {y}| b',
+    'subgraph s[Foo (bar)]\na -->|x| b\nend', 'subgraph Foo (bar)\na -->|x| b\nend',
+  ];
+  const accepted = [
+    'a["Cache [NEW]"] -->|sends| b', 'a -->|"gone [REMOVED]"| b', 'a -- x (y) --> b', 'a -- gone [REMOVED] --> b', 'a -- "gone [REMOVED]" --> b',
+    'a([Buyer]) -->|sends| b[(Store)]', 'a{{Six}} -->|sends| b[[Queue]]', 'a@{ shape: rect, label: "Cache [NEW]" } -->|sends| b',
+    'subgraph s["Foo (bar)"]\na -->|x| b\nend', 'subgraph "Foo (bar)"\na -->|x| b\nend', 'subgraph s [Foo]\na -->|x| b\nend',
+  ];
+  for (const body of rejected) assert.ok(has('does-not-render', graph(body)), body);
+  for (const body of accepted) assert.ok(!has('does-not-render', graph(body)), body);
+});
+
+test('other text that Mermaid rejects is an error, and what it accepts is not', { skip }, () => {
+  const sequence = (body) => fence(`sequenceDiagram\n${body}`);
+  const rejected = [
+    graph('a -->|x| end'), graph('end --> a'), graph('a <-- b'), graph('a <--|x| b'), graph('a[Start -->|x| b'), graph('a[Start --> b\nc[Other] --> d'),
+    graph('a -- with --flag set --> b'), graph('a -- with --output set --> b'),
+    sequence('a->>b: one; two'), sequence('a->>b: List&lt;X&gt;'), sequence('Note over a,b: one; two'), sequence('alt one; two\na->>b: x\nend'),
+    fence(''), fence('grpah TB\na --> b'), fence('Graph TB\na --> b'), fence('sequencediagram\na->>b: x'),
+  ];
+  const accepted = [
+    graph('a -->|x| End'), graph('a -->|x| endpoint'), graph('subgraph s\na -->|x| b\nend\nc -->|x| a'), graph('a <-->|x| b'), graph('a[Start\nmore] -->|x| b'),
+    graph('a -- "with --flag set" --> b'), graph('a -- text --o b'),
+    sequence('a->>b: one#59; two'), sequence('a->>b: one; b-->>a: two'), sequence('a->>b: one;'), sequence('a->>b: the end'), sequence('a->>b: issue #12 now'),
+    fence('mindmap\n  root'), fence('newDiagram-beta\n  thing'),
+  ];
+  for (const page of rejected) assert.ok(has('does-not-render', page), page);
+  for (const page of accepted) assert.ok(!has('does-not-render', page), page);
+  assert.ok(has('unknown-type', accepted.at(-1)));
+  assert.equal(check(sequence('a->>b: one; b-->>a: two')).diagrams[0].lines, 2);
+});
+
+test('statements that carry no meaning for a reader raise nothing', { skip }, () => {
+  const states = (body) => fence(`${neutral}\nstateDiagram-v2\nstate "Parcel" as p {\n${body}\n}`);
+  const banded = (body) => fence(`${neutral}\nsequenceDiagram\n${body}`, 'D1. Grey is one request.');
+  for (const page of [
+    states('state f <<fork>>\nstate j <<join>>\n[*] --> f\nf --> A\nf --> B\nA --> j\nB --> j\nj --> [*]'),
+    states('state c <<choice>>\n[*] --> A\nA --> c\nc --> B: paid\nc --> C: refused'),
+    banded('rect rgb(243, 245, 247)\npar_over a,b\na->>b: x\nend\na->>b: y\nend'),
+    banded('accDescr {\na->>b means: x\n}\nrect rgb(243, 245, 247)\na->>b: y\nend'),
+    banded('participant a\nlinks a: {"a->>b": "u"}\nrect rgb(243, 245, 247)\na->>b: y\nend'),
+    graph('a -->|x| b\nlinkStyle default interpolate basis'),
+    graph('a -->|x| b\nclassDef default font-size:14px'),
+  ]) assert.deepEqual(codes(page), [], page);
+  assert.ok(has('unlabelled-line', states('state c <<choice>>\nA --> c\nc --> B')));
+  assert.ok(has('colour-without-key', graph('a -->|x| b\nlinkStyle 0 stroke:red')));
 });
 
 test('a statement where the type should be is an error, not a clean page', { skip }, () => {
@@ -416,12 +463,26 @@ test('fences of every kind are found', { skip }, () => {
   const found = [
     `\`\`\`\`mermaid\n${body}\n\`\`\`\``,
     `~~~mermaid\n${body}\n~~~`,
-    `- item\n\n      \`\`\`mermaid\n      ${body.replace('\n', '\n      ')}\n      \`\`\``,
+    `- item\n\n  \`\`\`mermaid\n  ${body.replace('\n', '\n  ')}\n  \`\`\``,
+    `1. item\n\n      \`\`\`mermaid\n      ${body.replace('\n', '\n      ')}\n      \`\`\``,
     `::: mermaid\n${body}\n:::`,
     '```plantuml\nA -> B\n```',
     '~~~plantuml\nA -> B\n~~~',
   ];
   for (const page of found) assert.equal(check(`${page}\n\nCaption.\n`).diagrams.length, 1, page);
+});
+
+test('a diagram the page only shows as text is not checked', { skip }, () => {
+  const body = 'graph TB\na --> b';
+  const indented = (width) => `\`\`\`mermaid\n${body}\n\`\`\``.replace(/^/gm, ' '.repeat(width));
+  for (const page of [`<!--\n${fence(body, '')}-->\n`, `Text.\n\n${indented(4)}\n`, `- item\n\n${indented(6)}\n`]) {
+    assert.deepEqual(check(page).diagrams, [], page);
+  }
+  assert.equal(check(`<!-- one line -->\n${fence(body)}`).diagrams.length, 1);
+});
+
+test('a fence that is never closed is named as such', { skip }, () => {
+  assert.deepEqual(codes('```mermaid\ngraph TB\na -->|sends| b\n'), ['unclosed-fence']);
 });
 
 test('a fence inside another fence is not a diagram', { skip }, () => {
@@ -533,6 +594,7 @@ test('--render draws good diagrams and reports broken ones', {
   assert.ok(existsSync(good.image) && statSync(good.image).size > 0);
   assert.equal(broken.image, null);
   const failures = result.problems.filter((item) => item.code === 'does-not-render');
-  assert.deepEqual(failures.map((item) => item.line), [broken.line]);
-  assert.match(failures[0].message, /error/i);
+  assert.equal(failures.length, 1, 'the source explains the failure, so the renderer does not repeat it');
+  assert.ok(failures[0].line > broken.line);
+  assert.match(failures[0].message, /never closed/);
 });

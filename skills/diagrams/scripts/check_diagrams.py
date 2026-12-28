@@ -12,6 +12,7 @@ Exit status: 0 no errors, 1 at least one error, 2 bad usage or unreadable file.
 """
 
 import argparse
+import difflib
 import json
 import os
 import re
@@ -36,13 +37,20 @@ CHARACTER, WRAP, BOX_PADDING, LABELLED_GAP, BARE_GAP = 7.5, 200, 30, 100, 30
 
 FENCE = re.compile(r"^([ \t]*)(`{3,}|~{3,})[ \t]*(.*)$")
 COLON_FENCE = re.compile(r"^([ \t]*):::[ \t]*mermaid[ \t]*$")
-NOT_PROSE = re.compile(r"^(#{1,6}(\s|$)|[-*+]\s|\d+[.)]\s|\||```|~~~|:::|<!--|</?[A-Za-z]|([-*_][ \t]*){3,}$)")
+INLINE_TAGS = r"</?(?:sub|sup|em|i|b|strong|small|span|p|center|figcaption)\b[^>]*>"
+NOT_PROSE = re.compile(r"^(#{1,6}(\s|$)|[-*+]\s|\d+[.)]\s|\||```|~~~|:::|</?[A-Za-z]|([-*_][ \t]*){3,}$)")
+LIST_ITEM = re.compile(r"\s*(?:[-*+]|\d+[.)])\s+")
 
 GRAPH_TYPES = ("graph", "flowchart", "flowchart-elk")
 STATE_TYPES = ("stateDiagram", "stateDiagram-v2")
 # Types and limits: https://learn.microsoft.com/azure/devops/project/wiki/markdown-guidance#work-with-mermaid-diagrams
 AZURE_TYPES = ("graph", "sequenceDiagram", "gantt", "classDiagram", "stateDiagram", "stateDiagram-v2", "journey",
                "pie", "requirementDiagram", "gitGraph", "erDiagram", "timeline")
+KNOWN_TYPES = AZURE_TYPES + (
+    "flowchart", "flowchart-elk", "classDiagram-v2", "requirement", "mindmap", "quadrantChart", "sankey", "sankey-beta",
+    "xychart", "xychart-beta", "block", "block-beta", "packet", "packet-beta", "architecture", "architecture-beta",
+    "kanban", "radar", "radar-beta", "treemap", "treemap-beta", "zenuml", "info", "C4Context", "C4Container",
+    "C4Component", "C4Dynamic", "C4Deployment")
 # These write titles, dates or legends straight onto the page, so only the page's own theme suits them.
 PAGE_THEME_TYPES = ("gantt", "timeline", "pie", "journey")
 LIGHT_THEMES = ("neutral", "default", "base")
@@ -64,6 +72,8 @@ KEY_WORDS = re.compile(
 NUMBERED_CAPTION = re.compile(r"^[*_\s]*(?:[A-Z]{1,3}|Fig(?:ure|\.)?)\s?\d+\s*[.:)]", re.IGNORECASE)
 PINNED_THEME = re.compile(r"""['"]?\btheme['"]?\s*:\s*['"]?([\w-]+)""")
 
+# What makes a style mean something to a reader, unlike a font size or a line's curve.
+VISIBLE_STYLE = re.compile(r"\b(fill|stroke[\w-]*|color|background)\s*:")
 # A single "-" may sit inside an id; "--" and "-." start a line instead.
 NODE_ID = re.compile(r"(?:(?!--|-\.)[^\s\[\](){}<>&|;:@\"`,=~])+")
 EDGE_ID = re.compile(r"[\w-]+@(?=[<ox]?(?:--|==|-\.|~~~))")
@@ -78,8 +88,11 @@ KEYWORD = re.compile(r"(style|classDef|class|linkStyle|click|subgraph|end|direct
 SEQUENCE_MESSAGE = re.compile(
     r"^(.+?)\s*(<<-->>|<<->>|-->>|->>|-->|->|--x|-x|--\)|-\))\s*[+-]?\s*([^:]+?)\s*:(.*)$")
 SEQUENCE_PARTICIPANT = re.compile(r"^(?:create\s+)?(?:participant|actor)\s+(.+?)(?:\s+as\s+(.+))?$")
-SEQUENCE_BLOCK = re.compile(r"^(alt|opt|loop|par|critical|break|rect|box)(?:\s+(.*))?$", re.IGNORECASE)
+SEQUENCE_BLOCK = re.compile(r"^(alt|opt|loop|par|par_over|critical|break|rect|box)(?:\s+(.*))?$", re.IGNORECASE)
 SEQUENCE_BRANCH = re.compile(r"^(?:else|and|option)\s+(.*)$", re.IGNORECASE)
+SEQUENCE_OTHER = re.compile(
+    r"^(end|autonumber|activate|deactivate|destroy|note|title|accTitle|accDescr|links?|properties|details)(\s|:|$)",
+    re.IGNORECASE)
 SEQUENCE_NOTE = re.compile(r"^note\s+(?:over|left\s+of|right\s+of)\s+([^:]+?)\s*:", re.IGNORECASE)
 
 STATE_NAME = r"(\[\*\]|[^\s:{}\[\]]+?)(?::::([\w-]+))?"
@@ -97,6 +110,7 @@ class Diagram:
     colon_fence: bool = False
     caption: str = ""
     captioned_above: bool = False
+    closed: bool = True
     type: str = ""
 
 
@@ -127,8 +141,10 @@ class Content:
     containers: set = field(default_factory=set)
     parents: dict = field(default_factory=dict)
     blocks: list = field(default_factory=list)
-    # Labels with a bracket outside quotes, as (line, label).
-    unquoted: list = field(default_factory=list)
+    # What Mermaid rejects, as (line, message).
+    broken: list = field(default_factory=list)
+    # Forks, joins and choices in a state diagram, by name.
+    pseudo: dict = field(default_factory=dict)
     # Lines of the links with no band or outer state behind them.
     bare_links: list = field(default_factory=list)
     styled: bool = False
@@ -144,7 +160,8 @@ class Content:
             return None
         label = clean_label(raw)
         if not raw.strip().startswith('"') and re.search(r"[\[\](){}]", raw):
-            self.unquoted.append((line, label))
+            self.broken.append((line, f"the label {label} has a bracket outside quotes, which Mermaid cannot read: "
+                                      'put the whole label in "quotes"'))
         return label
 
     def add_class(self, name, class_name):
@@ -164,16 +181,47 @@ def problem(line, severity, code, message):
 
 # --- Finding diagrams -------------------------------------------------------
 
+def indent_of(line):
+    line = line.expandtabs(4)
+    return len(line) - len(line.lstrip())
+
+
+def in_code_block(lines, index):
+    """Four spaces make a code block, unless they only line up with a list item above."""
+    indent = indent_of(lines[index])
+    for line in reversed(lines[:index]):
+        if indent < 4:
+            return False
+        if line.strip() and indent_of(line) < indent:
+            item = LIST_ITEM.match(line.expandtabs(4))
+            if item:
+                return indent - len(item[0]) >= 4
+            indent = indent_of(line)
+            if indent < 4:
+                return True
+    return indent >= 4
+
+
+def after_comment(lines, index):
+    """The index of the line after the HTML comment that starts on this line."""
+    while index < len(lines) and "-->" not in lines[index]:
+        index += 1
+    return index + 1
+
+
 def find_diagrams(lines):
     diagrams = []
     index = 0
     while index < len(lines):
+        if lines[index].lstrip().startswith("<!--"):
+            index = after_comment(lines, index)
+            continue
         colon = COLON_FENCE.match(lines[index])
         fence = None if colon else FENCE.match(lines[index])
         # A backtick in the info string makes it inline code, not a fence.
         if fence and fence[2][0] == "`" and "`" in fence[3]:
             fence = None
-        if not colon and not fence:
+        if not colon and not fence or in_code_block(lines, index):
             index += 1
             continue
         if colon:
@@ -189,7 +237,7 @@ def find_diagrams(lines):
             body = "\n".join(dedent(line, len(indent)) for line in lines[index + 1:end])
             above = next((line for line in reversed(lines[:index]) if line.strip()), "")
             diagrams.append(Diagram(index + 1, index + 2, body, language, bool(colon), caption_after(lines, end),
-                                    bool(NUMBERED_CAPTION.match(above.strip()))))
+                                    bool(NUMBERED_CAPTION.match(above.strip())), end < len(lines)))
         index = end + 1
     return diagrams
 
@@ -199,12 +247,19 @@ def dedent(line, width):
 
 
 def caption_after(lines, closing):
+    """The paragraph a reader sees right under the diagram."""
     index = closing + 1
-    if index < len(lines) and not lines[index].strip():
-        index += 1
     paragraph = []
-    while index < len(lines) and lines[index].strip() and not NOT_PROSE.match(lines[index].strip()):
-        paragraph.append(lines[index].strip())
+    while index < len(lines):
+        text = lines[index].strip()
+        if text.startswith("<!--") and not paragraph:
+            index = after_comment(lines, index)
+            continue
+        text = re.sub(INLINE_TAGS, "", text).strip()
+        if NOT_PROSE.match(text) or not text and paragraph:
+            break
+        if text:
+            paragraph.append(text)
         index += 1
     return " ".join(paragraph)
 
@@ -309,8 +364,16 @@ def read_node(text, index, graph, line, edge_ids):
     name, index = match[0], match.end()
     if name in edge_ids and text.startswith("@{", index):
         return None, statement_end(text, index)
+    if name == "end":
+        graph.broken.append((line, '"end" closes a subgraph, so Mermaid does not take it as the name of a box: '
+                                   'write "End" or another name'))
     raw, index = read_shape(text, index)
-    label = graph.read_label(raw, line)
+    unclosed = text[index:index + 1] in ("[", "(", "{") if raw is None else "\n" in raw and re.search(r"[\[({]", raw)
+    if unclosed and not (raw or "").strip().startswith('"'):
+        graph.broken.append((line, f'the bracket after "{name}" is never closed'))
+        label = None if raw is None else clean_label(raw)
+    else:
+        label = graph.read_label(raw, line)
     if text.startswith("@{", index):
         label, index = read_attributes(text, index)
     graph.add(name, line, label)
@@ -336,7 +399,12 @@ def read_group(text, index, graph, line_at, edge_ids):
 
 
 def read_link(text, index):
-    """Return (arrow, label as written, end) for the line starting at index, or None."""
+    """Return (arrow, label, end) for the line starting at index, or None.
+
+    A label between pipes is returned as written, for its quotes to be checked. Mermaid
+    reads brackets in "-- label -->" as they are, so that one is returned in quotes.
+    Dashes are the opposite: they end such a label, unless it is quoted.
+    """
     whole = WHOLE_LINK.match(text, index)
     if whole:
         arrow, label, end = whole[0], "", whole.end()
@@ -346,7 +414,11 @@ def read_link(text, index):
         if not closing:
             return None
         arrow = ("-" + closing[0]) if opening[1] == "-." else closing[0]
-        label, end = text[opening.end():closing.start()], closing.end()
+        written, end = text[opening.end():closing.start()], closing.end()
+        label = f'"{clean_label(written)}"'
+        if opening[1] == "--" and not written.strip().startswith('"') and (
+                "--" in written or closing[0][-1] in "xo" and re.match(r"\w+ .*--", text[end:])):
+            label = None
     piped = re.compile(r'\s*\|(\s*"[^"]*"\s*|[^|]*)\|').match(text, end)
     if piped:
         label, end = piped[1], piped.end()
@@ -357,19 +429,22 @@ def read_keyword(keyword, rest, graph, line, open_subgraphs):
     if keyword == "subgraph":
         named = re.match(r'\s*"?([^\["]*)', rest)
         name = named[1].strip() if named else ""
+        titled = re.match(r'[^\["]*\[(.*)\]$', rest.strip(), re.DOTALL)
+        graph.read_label(titled[1] if titled else rest, line)
         graph.containers.add(name)
         open_subgraphs.append(name)
-    elif keyword == "end" and open_subgraphs:
-        open_subgraphs.pop()
+    elif keyword == "end":
+        if rest.strip():
+            graph.broken.append((line, '"end" closes a subgraph, so Mermaid does not take it as the name of a box: '
+                                       'write "End" or another name'))
+        del open_subgraphs[-1:]
     elif keyword == "class":
         parts = rest.split()
         if len(parts) >= 2:
             for name in "".join(parts[:-1]).split(","):
                 graph.add_class(name, parts[-1])
-    elif keyword in ("style", "linkStyle"):
-        graph.styled = True
-    elif keyword == "classDef" and rest.split()[:1] == ["default"]:
-        graph.styled = True
+    elif keyword in ("style", "linkStyle") or keyword == "classDef" and rest.split()[:1] == ["default"]:
+        graph.styled = graph.styled or bool(VISIBLE_STYLE.search(rest))
 
 
 def read_graph(source, first_line):
@@ -417,8 +492,14 @@ def read_chain(source, index, graph, line_at, edge_ids):
             start = edge_id.end()
         link = read_link(source, start)
         if not link:
+            if re.match(r"<(--|==|-\.)", source[start:start + 3]):
+                graph.broken.append((line_at(start), "Mermaid has no arrow that points only left: swap the two ends"))
             break
         arrow, raw, end = link
+        if raw is None:
+            graph.broken.append((line_at(start), 'the text on this line contains "--", which Mermaid reads as the '
+                                                 'end of the text: put the text in "quotes"'))
+            break
         label = graph.read_label(raw, line_at(start))
         targets, index = read_group(source, skip_blank(source, end), graph, line_at, edge_ids)
         if not arrow.startswith("~"):
@@ -460,7 +541,7 @@ def read_state(source, first_line):
         elif text == "}":
             depth -= 1
         elif text.startswith("classDef default "):
-            graph.styled = True
+            graph.styled = graph.styled or bool(VISIBLE_STYLE.search(text))
     return graph
 
 
@@ -481,8 +562,10 @@ def read_state_statement(text, number, graph):
                     graph.add_class(name, class_name)
         graph.links.append(Link(source, target, "-->", (label or "").strip(), number))
     elif declared := STATE_DECLARATION.match(text):
-        label, name, class_name, _, opens = declared.groups()
+        label, name, class_name, stereotype, opens = declared.groups()
         graph.add(name, number, label)
+        if stereotype:
+            graph.pseudo[name] = stereotype.strip("<>").lower()
         if class_name:
             graph.add_class(name, class_name)
         if opens:
@@ -498,33 +581,55 @@ def read_state_statement(text, number, graph):
             graph.add_class(name, class_name)
 
 
+def sequence_statements(text):
+    """Split a line at its semicolons. Return the statements, or None when one ends inside a text."""
+    text = re.sub(r"#\w+;", "#", text).strip()
+    first, *others = [part.strip() for part in text.split(";")]
+    others = [part for part in others if part]
+    known = (SEQUENCE_PARTICIPANT, SEQUENCE_BLOCK, SEQUENCE_BRANCH, SEQUENCE_OTHER, SEQUENCE_MESSAGE)
+    return [first, *others] if all(any(form.match(part) for form in known) for part in others) else None
+
+
 def read_sequence(source, first_line):
     sequence = Content()
     open_blocks = []
-    for number, text in enumerate(source.split("\n"), first_line):
-        text = text.strip().rstrip(";")
-        if text.lower() == "end":
-            del open_blocks[-1:]
-        elif declared := SEQUENCE_PARTICIPANT.match(re.sub(r"@\{.*?\}", "", text)):
-            sequence.add(declared[1].strip(), number, declared[2] and declared[2].strip())
-        elif opened := SEQUENCE_BLOCK.match(text):
-            open_blocks.append(Block(opened[1].lower(), [(opened[2] or "", number)]))
-            sequence.blocks.append(open_blocks[-1])
-        elif (branch := SEQUENCE_BRANCH.match(text)) and open_blocks:
-            open_blocks[-1].conditions.append((branch[1], number))
-        elif note := SEQUENCE_NOTE.match(text):
-            for block in open_blocks:
-                block.names.update(name.strip() for name in note[1].split(","))
-        elif not re.match(r"(title|accTitle|accDescr)\b", text) and (message := SEQUENCE_MESSAGE.match(text)):
-            source_name, arrow, target, label = (part.strip() for part in message.groups())
-            sequence.add(source_name, number)
-            sequence.add(target, number)
-            sequence.links.append(Link(source_name, target, arrow, label, number))
-            for block in open_blocks:
-                block.names.update((source_name, target))
-            if not any(block.kind == "rect" for block in open_blocks):
-                sequence.bare_links.append(number)
+    in_description = False
+    for number, line in enumerate(source.split("\n"), first_line):
+        if in_description or re.match(r"\s*accDescr\s*\{", line):
+            in_description = "}" not in line
+            continue
+        statements = [line.strip()] if re.match(r"\s*(links?|properties|details)\s", line) else sequence_statements(line)
+        if statements is None:
+            sequence.broken.append((number, "a semicolon ends a Mermaid statement, so the rest of this text is lost: "
+                                            "use a comma, or write #59; (and #lt; or #gt; for a pointed bracket)"))
+            statements = [line.strip()]
+        for text in statements:
+            read_sequence_statement(text, number, sequence, open_blocks)
     return sequence
+
+
+def read_sequence_statement(text, number, sequence, open_blocks):
+    if text.lower() == "end":
+        del open_blocks[-1:]
+    elif declared := SEQUENCE_PARTICIPANT.match(re.sub(r"@\{.*?\}", "", text)):
+        sequence.add(declared[1].strip(), number, declared[2] and declared[2].strip())
+    elif opened := SEQUENCE_BLOCK.match(text):
+        open_blocks.append(Block(opened[1].lower(), [(opened[2] or "", number)]))
+        sequence.blocks.append(open_blocks[-1])
+    elif (branch := SEQUENCE_BRANCH.match(text)) and open_blocks:
+        open_blocks[-1].conditions.append((branch[1], number))
+    elif note := SEQUENCE_NOTE.match(text):
+        for block in open_blocks:
+            block.names.update(name.strip() for name in note[1].split(","))
+    elif not SEQUENCE_OTHER.match(text) and (message := SEQUENCE_MESSAGE.match(text)):
+        source_name, arrow, target, label = (part.strip() for part in message.groups())
+        sequence.add(source_name, number)
+        sequence.add(target, number)
+        sequence.links.append(Link(source_name, target, arrow, label, number))
+        for block in open_blocks:
+            block.names.update((source_name, target))
+        if not any(block.kind == "rect" for block in open_blocks):
+            sequence.bare_links.append(number)
 
 
 def read_content(diagram, source):
@@ -550,13 +655,20 @@ def check_caption(diagram, content):
                       "the diagram uses colour or styling and the caption does not say what it means")
 
 
+def joins_only(link, content):
+    """The start and end of a life cycle, and the bars of a fork, are drawn without a word."""
+    ends = (link.source, link.target)
+    return ("[*]" in ends or any(content.pseudo.get(end) in ("fork", "join") for end in ends)
+            or content.pseudo.get(link.target) == "choice")
+
+
 def check_links(diagram, content):
     needs_labels = diagram.type in GRAPH_TYPES + STATE_TYPES and not LINE_WORDS.search(diagram.caption)
     for link in content.links:
         if link.label.lower() in VAGUE_LABELS:
             yield problem(link.line, "warning", "vague-label",
                           f'"{link.label}" on "{link.source} {link.arrow} {link.target}" does not say what for')
-        elif needs_labels and not link.label and "[*]" not in (link.source, link.target):
+        elif needs_labels and not link.label and not joins_only(link, content):
             yield problem(link.line, "error", "unlabelled-line",
                           f'"{link.source} {link.arrow} {link.target}" says nothing about what it is for')
 
@@ -565,11 +677,29 @@ def label_lines(label):
     return [re.sub(r"<[^<>]*>|\*\*", "", part).strip() for part in re.split(r"<br\s*/?>|\\n|\n", label)]
 
 
-def check_quotes(content):
-    for line, label in content.unquoted:
-        yield problem(line, "error", "does-not-render",
-                      f'the label {label} has a bracket outside quotes, which Mermaid cannot read: '
-                      'put the whole label in "quotes"')
+def check_type(diagram, source):
+    """An unknown first word means nothing below it was read, so say so instead of passing the page."""
+    name = diagram.type
+    if name in KNOWN_TYPES:
+        return
+    close = difflib.get_close_matches(name.lower(), [known.lower() for known in KNOWN_TYPES], 1, 0.8)
+    if not source.strip():
+        reason = "the diagram is empty"
+    elif name in NOT_A_TYPE:
+        reason = f'it starts with "{name}", not with its type: put the type, such as graph TB, right after the init line'
+    elif close:
+        meant = next(known for known in KNOWN_TYPES if known.lower() == close[0])
+        reason = f'"{name}" is not a type Mermaid knows: write "{meant}"'
+    else:
+        yield problem(diagram.line, "warning", "unknown-type",
+                      f'"{name}" is not a type this check knows, so nothing in it was checked: render it to be sure')
+        return
+    yield problem(diagram.line, "error", "does-not-render", reason)
+
+
+def check_syntax(content):
+    for line, message in content.broken:
+        yield problem(line, "error", "does-not-render", message)
 
 
 def check_labels(content):
@@ -764,17 +894,17 @@ def check_diagram(diagram, args, bare):
         source = without_preamble(diagram.body)
         diagram.type = diagram_type(source)
         content = read_content(diagram, source)
-        if diagram.type in NOT_A_TYPE:
-            problems.append(problem(diagram.line, "error", "does-not-render",
-                                    f'it starts with "{diagram.type}", not with its type: put the type, such as '
-                                    "graph TB, right after the init line"))
+        problems.extend(check_type(diagram, source))
     else:
         diagram.type = "plantuml"
     # A bare .mmd file has nowhere to put a caption.
-    if not bare:
+    if not diagram.closed:
+        problems.append(problem(diagram.line, "warning", "unclosed-fence",
+                                "its fence is never closed, so the rest of the page is read as part of the diagram"))
+    elif not bare:
         problems.extend(check_caption(diagram, content))
     problems.extend(check_links(diagram, content))
-    problems.extend(check_quotes(content))
+    problems.extend(check_syntax(content))
     problems.extend(check_labels(content))
     problems.extend(check_conditions(content))
     problems.extend(check_changes(content))
@@ -842,9 +972,10 @@ def render(mmdc, body, image):
     return None
 
 
-def render_page(diagrams, entries, stem, folder):
+def render_page(diagrams, entries, found, stem, folder):
+    """Draw each diagram. The renderer has the last word on whether one draws, and the source explains why not."""
     mmdc = find_mmdc()
-    for number, (diagram, entry) in enumerate(zip(diagrams, entries), 1):
+    for number, (diagram, entry, own) in enumerate(zip(diagrams, entries, found), 1):
         if diagram.language != "mermaid":
             continue
         if not mmdc:
@@ -854,10 +985,12 @@ def render_page(diagrams, entries, stem, folder):
         if image.exists():
             image.unlink()
         failure = render(mmdc, diagram.body, image)
-        if failure:
-            yield problem(diagram.line, *failure)
-        else:
+        explained = any(item["code"] == "does-not-render" for item in own)
+        if not failure:
             entry["image"] = str(image)
+            own[:] = [item for item in own if item["code"] != "does-not-render"]
+        elif not (explained and failure[1] == "does-not-render"):
+            yield problem(diagram.line, *failure)
 
 
 # --- Command ----------------------------------------------------------------
@@ -874,17 +1007,14 @@ def is_bare(path):
 def check_page(path, text, args, stem):
     bare = is_bare(path)
     diagrams = [Diagram(1, 1, text, "mermaid")] if bare else find_diagrams(text.split("\n"))
-    entries, problems = [], []
-    for diagram in diagrams:
-        entry, found = check_diagram(diagram, args, bare)
-        entries.append(entry)
-        problems.extend(found)
-    problems.extend(check_numbering(diagrams))
-    problems.extend(check_same_look(diagrams))
+    checked = [check_diagram(diagram, args, bare) for diagram in diagrams]
+    entries, found = [entry for entry, _ in checked], [own for _, own in checked]
+    problems = [*check_numbering(diagrams), *check_same_look(diagrams)]
     if args.require_diagram and not diagrams:
         problems.append(problem(1, "error", "no-diagram", "the page has no diagram"))
     if args.render:
-        problems.extend(render_page(diagrams, entries, stem, args.render))
+        problems.extend(render_page(diagrams, entries, found, stem, args.render))
+    problems.extend(item for own in found for item in own)
     problems.sort(key=lambda item: item["line"])
     return {"path": path, "diagrams": entries, "problems": problems}
 
