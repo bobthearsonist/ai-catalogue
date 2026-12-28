@@ -101,7 +101,7 @@ def find(data, ident):
 
 
 def parse_value(text):
-    if text[:1] in "[{" or text in ("true", "false"):
+    if text.startswith(("[", "{")) or text in ("true", "false"):
         try:
             return json.loads(text)
         except ValueError as e:

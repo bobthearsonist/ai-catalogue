@@ -63,7 +63,9 @@ used.
   `parked` (also for work that opens only if something else happens), `dropped`,
   or `review` for work that is finished while its ticket hasn't been moved. Work
   with no ticket at all may be typed `active` or `done`; for `done`, the `why`
-  names the evidence.
+  names the evidence, or says whose word it is if you couldn't check.
+- If a person's answer would unblock the work, add an ask instead of typing
+  `blocked`.
 
 ## Keep it current without being asked
 
@@ -91,7 +93,7 @@ notes. If there is one, update it in the same turn as the event:
 ## Where it lives
 
 Keep the JSON and the page side by side where the user already reads about the
-effort, and ask once if that isn't clear. Give the user a link or path to the page. There
+effort. If that isn't clear, ask once, or put them beside the plan and say so. Give the user a link or path to the page. There
 is one board per effort: if another page shows the same status, propose replacing
 it instead of updating both.
 

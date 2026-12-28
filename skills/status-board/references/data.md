@@ -74,7 +74,7 @@ These are the defaults. Set only the ones that should read differently.
 "terms": {
   "whole": "The whole", "pieces": "pieces", "items": "items",
   "before": "Before the pieces", "anytime": "Any time", "later": "later",
-  "needs_you": "Decisions needed", "moving": "In flight", "ready": "Ready to start",
+  "needs_you": "Decisions needed", "moving": "In flight or blocked", "ready": "Ready to start",
   "sessions": "Sessions", "other_row": "other",
   "status": {
     "todo": "to do", "active": "in progress", "review": "in review", "done": "done",
