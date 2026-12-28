@@ -5,10 +5,9 @@ description: >-
   docs/architecture.md, a design doc or a technical overview of a system,
   service or feature, and when asked which docs a change, refactor or pull
   request affects. Leads with drawings of who uses the system, what runs and how
-  its main flow works, then parts, data, states and deployment where a question
-  is still open, as C4 and arc42 define them. Keeps the text short: requirements,
-  invariants, decisions, risks and terms. Also when a design doc is all words,
-  too vague to act on or too detailed to keep current.
+  its main flow works, as C4 and arc42 define them. Keeps the text short:
+  requirements, invariants, decisions, risks and terms. Also when a design doc
+  is all words, too vague or too detailed.
 ---
 
 # Architecture docs

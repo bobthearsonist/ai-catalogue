@@ -2,13 +2,12 @@
 name: plan-docs
 description: >-
   Use before creating, updating, closing or deleting an implementation plan, a
-  PLAN.md or any file under plans/, including when one step is finished. Also when
-  asked to design, plan, write up or start work that takes several pull requests or
-  commits, when asked to pick up where earlier work left off, what is left to do,
-  or which plans or goals are in flight or finished, and when a goal is dropped.
-  Shows the change in drawings: what is new or changed, how it behaves today and
-  after, and the order of the steps. Says where plans live, how they stay current
-  and when they are deleted. A single PR or commit needs no plan.
+  PLAN.md or any file under plans/, including when one step is finished or a
+  goal is dropped. Also when asked to design, plan, write up or start work that
+  takes several pull requests or commits, to pick up where earlier work left
+  off, what is left to do, or which plans or goals are in flight or finished.
+  Shows the change in drawings and says when a plan is deleted. A single PR or
+  commit needs no plan.
 ---
 
 # Plan docs

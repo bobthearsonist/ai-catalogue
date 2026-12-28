@@ -2,15 +2,12 @@
 name: diagrams
 description: >-
   Use before showing or explaining how a system fits together, what a change or
-  pull request touches, how behaviour differs before and after, what can happen to
-  something, where data goes, or what order work goes in and which tasks can run
-  side by side. This holds even when nobody says "diagram" and the answer is a
-  docs section, a plan or a pull request description. Also before drawing or
-  changing any diagram: architecture, C4, sequence, data flow, flowchart, state,
-  ER, deployment, dependency or timeline, in Mermaid or PlantUML. Picks the
-  drawing that answers the question, gives every drawing the same look, and checks
-  that it renders. Also routes infographics, SWOT, visual summaries and other
-  presentational visuals.
+  pull request touches, how behaviour differs before and after, what can happen
+  to something, where data goes, or what order work goes in and which tasks can
+  run side by side, even when nobody says "diagram" and the answer is a docs
+  section, plan or pull request description. Also before drawing or changing any
+  diagram (C4, sequence, data flow, state, ER, flowchart, timeline) or
+  infographic. Picks and checks the drawing.
 ---
 
 # Diagrams
