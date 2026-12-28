@@ -3,7 +3,7 @@
 
 Downloads remote JS once (caches in ~/.cache/inline-deps/) and replaces the
 script tag with an inlined <script>...</script>. Makes HTML self-contained
-so it renders inside Obsidian iframes (which block external CDN fetches via CSP).
+so it renders offline and in hosts whose CSP blocks external CDN fetches.
 
 Usage:
     python inline-deps.py <html-file>

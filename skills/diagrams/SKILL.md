@@ -31,17 +31,9 @@ Before starting the workflow, determine which engine to use.
 
 **Use AntVis Infographic when:**
 - The output is presentational (summary, overview, timeline, comparison, SWOT, chart)
-- The audience is broader than developers (stakeholders, future-you for knowledge capture)
+- The audience is broader than developers (stakeholders, a wider team)
 - Visual appeal and information density matter more than structural precision
 - The content fits a list, hierarchy, sequence, comparison, or chart pattern
-
-**Use visual-notes skill when:**
-- The output is a session knowledge artifact (concept map, daily overview, session whiteboard)
-- The visual is generated from session metadata, not user-authored content
-- The visual needs layout stability (nodes must not shift when updated)
-- The visual will be embedded in an Obsidian daily note via iframe
-
-When this applies, invoke the `visual-notes` skill instead of proceeding with the diagram workflow below.
 
 **Either works for:** flowcharts, architecture overviews — choose based on audience.
 
@@ -61,44 +53,31 @@ After invoking the infographic skill, return here for post-processing and output
 
 ### Post-Processing: Make HTML Self-Contained
 
-The infographic skills emit HTML that loads `@antv/infographic` from a CDN. Obsidian's
-iframe CSP blocks external CDN fetches, so the infographic won't render when embedded
-via `<iframe>` in a note. Browsers open the HTML fine — only Obsidian has this issue.
+The infographic skills emit HTML that loads `@antv/infographic` from a CDN. A host that
+blocks external scripts, such as a note app or a sandboxed iframe, shows it blank.
 
-**When to run this step:**
-- Always, if the HTML will be embedded in an Obsidian note
-- Skip if the HTML is only for browser preview or emailing
-
-Run the inliner on the generated HTML file:
+Run the inliner when the HTML will be embedded in such a host or opened offline. Skip it
+for browser preview:
 
 ```bash
 python <skill_path>/scripts/inline-deps.py <path-to-generated.html>
 ```
 
 The script downloads the CDN JS once (cached in `~/.cache/inline-deps/`) and inlines it.
-Result is ~870KB self-contained HTML that renders in Obsidian iframes.
+The result is about 870KB.
 
 ### Output Routing
 
-Place generated files based on context:
+A caller or the user's own instructions may name a place; follow that first. Otherwise:
 
 | Context | Location | Format | Post-process? |
 |---------|----------|--------|---------------|
-| Session summary / daily log | Obsidian vault (alongside the note) | HTML + SVG | Yes (for iframe embed) |
 | Architecture / project docs | See [File Organization](#file-organization) | Mermaid or PlantUML source; SVG for an infographic | No |
 | Ad-hoc / one-off request | Current working directory | HTML | No |
 | Presentation material | `docs/` or user-specified path | HTML + SVG | Yes if embedded |
 
-**Embedding in Obsidian:** use a native iframe with a `file://` URL. `![[file.html]]`
-does NOT render HTML in Obsidian — it creates an attachment link. Example:
-
-```markdown
-<iframe src="file:///C:/path/to/infographic.html" width="100%" height="600" style="border:none;"></iframe>
-```
-
-SVG is the archival format (renders natively in Obsidian via `![[file.svg]]`, embeds in
-Markdown, editable). HTML is the interactive format (browser preview, built-in WYSIWYG
-editor, export button).
+SVG is the archival format (embeds in Markdown, editable). HTML is the interactive format
+(browser preview, built-in WYSIWYG editor, export button).
 
 To extract SVG from a rendered infographic: open the HTML in a browser, click the
 Export SVG button, or call `infographic.toDataURL({ type: 'svg' })` via DevTools.
@@ -253,13 +232,13 @@ and embed the SVG.
 
 ## Fast Path: Automated Visual Generation
 
-For visuals generated programmatically (by `visual-notes` or other automation), skip the
+For visuals generated programmatically by another skill or automation, skip the
 iterative refinement loop. This path is single-pass, no human review.
 
 ### When to use
 
 - The visual is generated from structured data (JSON nodes/edges), not a user description
-- The output is a session whiteboard or daily overview, not a presentation artifact
+- The output is a working view, not a presentation artifact
 - The caller handles placement and embedding
 
 ### Workflow
@@ -269,14 +248,14 @@ DATA → GENERATE → DONE
 ```
 
 1. Receive structured data (nodes, edges, positions, classes)
-2. Generate the visual using the appropriate tool (Cytoscape.js for concept maps, Mermaid for inline)
+2. Generate the visual using the appropriate tool (Mermaid for inline)
 3. Return the file path and embed markup to the caller
 
 No analyze/improve loop. No rendering review. The data is already structured.
 
 ### Mermaid fast-path
 
-For small inline diagrams (timelines, simple flowcharts) that live directly in the note
+For small inline diagrams (timelines, simple flowcharts) that live directly in a page
 as fenced code blocks rather than iframe-embedded HTML:
 
 1. Receive structured data
@@ -286,11 +265,10 @@ as fenced code blocks rather than iframe-embedded HTML:
 ```markdown
 ```mermaid
 timeline
-    title Session Timeline
+    title Release Timeline
     section Morning
-        NuGet fix : Fixed credential provider path
         Build : Verified clean build
     section Afternoon
-        MCP debugging : Investigating tool timeout
+        Rollout : Enabled for all users
 ```
 ```
