@@ -1,0 +1,295 @@
+"""The board's data rules: validation, derived status, and where shared work sits.
+
+Everything the page shows is computed here from one JSON file. Nothing derived is written back.
+"""
+
+SETTLED = {"done", "dropped"}
+# What no tracker holds, so it may be typed on a card that has refs. "review" there means the work is
+# finished and its ticket hasn't been moved; it can never be typed as done.
+BY_HAND = {"blocked", "parked", "dropped", "review"}
+STATUSES = ["done", "review", "active", "todo", "blocked", "parked", "dropped"]
+SECTIONS = ["phases", "rows", "pieces", "items", "asks", "sessions"]
+FIELDS = {
+    "phases": {"id", "name", "collapsed"},
+    "rows": {"id", "name", "note"},
+    "pieces": {"id", "name", "note", "phase", "later", "needs", "refs", "links", "status", "why", "at"},
+    "items": {"id", "title", "piece", "row", "needs", "refs", "links", "status", "why", "at", "size", "note", "added"},
+    "asks": {"id", "question", "who", "status", "answer", "links", "since"},
+    "sessions": {"id", "name", "harness", "resume", "on", "note", "ended"},
+}
+REQUIRED = {"phases": ["name"], "rows": ["name"], "pieces": ["name"], "items": ["title"],
+            "asks": ["question"], "sessions": ["name"]}
+LISTS = {"needs", "refs", "links", "on"}
+
+
+def problems(data):
+    """Every reason the data can't be trusted, as readable lines. Empty means valid."""
+    out = []
+    if not str(data.get("title", "")).strip():
+        out.append("title: missing")
+    seen = {}
+    for section in SECTIONS:
+        for n, row in enumerate(data.get(section, [])):
+            where = f"{section}[{n}]"
+            if not isinstance(row, dict) or not str(row.get("id", "")).strip():
+                out.append(f"{where}: needs an id")
+                continue
+            where = f"{section} {row['id']}"
+            if row["id"] in seen:
+                out.append(f"{where}: id already used in {seen[row['id']]}")
+            seen[row["id"]] = section
+            for field in REQUIRED[section]:
+                if not str(row.get(field, "")).strip():
+                    out.append(f"{where}: {field} is missing")
+            for field in sorted(set(row) - FIELDS[section]):
+                out.append(f"{where}: unknown field '{field}' (allowed: {', '.join(sorted(FIELDS[section]))})")
+            for field in LISTS & set(row):
+                if not isinstance(row[field], list) or not all(isinstance(v, str) for v in row[field]):
+                    out.append(f"{where}: {field} must be a list of strings")
+    for where, links in [("board", data.get("links", []))] + [
+            (f"asks {a.get('id')}", a.get("links", [])) for a in data.get("asks", []) if isinstance(a, dict)]:
+        out += [f"{where}: '{x}' isn't a link or a ref" for x in links if not (is_web(x) or valid_ref(x))]
+    if out:
+        return out  # the checks below assume well-formed rows
+
+    ids = {s: {r["id"] for r in data.get(s, [])} for s in SECTIONS}
+    needable = ids["items"] | ids["pieces"] | ids["asks"]
+    for p in data.get("pieces", []):
+        if data.get("phases") and p.get("phase") not in ids["phases"]:
+            out.append(f"pieces {p['id']}: phase '{p.get('phase')}' isn't in phases")
+    for i in data.get("items", []):
+        if i.get("piece") and i["piece"] not in ids["pieces"]:
+            out.append(f"items {i['id']}: piece '{i['piece']}' doesn't exist")
+        if i.get("row") and i["row"] not in ids["rows"]:
+            out.append(f"items {i['id']}: row '{i['row']}' doesn't exist")
+    for section in ("items", "pieces"):
+        for r in data.get(section, []):
+            where = f"{section} {r['id']}"
+            for need in r.get("needs", []):
+                if need not in needable:
+                    out.append(f"{where}: needs '{need}', which doesn't exist")
+            for ref in r.get("refs", []) + [x for x in r.get("links", []) if not is_web(x)]:
+                if not valid_ref(ref):
+                    out.append(f"{where}: '{ref}' isn't a ref (ado:wi/123, ado:pr/123, gh:owner/repo#12)")
+            status = r.get("status")
+            if status is None:
+                continue
+            if status not in STATUSES:
+                out.append(f"{where}: status '{status}' isn't one of {', '.join(STATUSES)}")
+            elif status not in BY_HAND and r.get("refs"):
+                out.append(f"{where}: status is read from its refs, so '{status}' can't be typed; "
+                           "remove it, or fix the ticket or pull request")
+            elif status not in BY_HAND - {"review"} and section == "pieces" and any(
+                    i.get("piece") == r["id"] for i in data.get("items", [])):
+                out.append(f"{where}: status comes from its items, so '{status}' can't be typed")
+            elif (status in {"blocked", "parked", "dropped", "done"} or r.get("refs")) and not str(
+                    r.get("why", "")).strip():
+                out.append(f"{where}: '{status}' needs a why")
+    for a in data.get("asks", []):
+        if a.get("status", "open") not in ("open", "answered"):
+            out.append(f"asks {a['id']}: status must be open or answered")
+        if a.get("status") == "answered" and not str(a.get("answer", "")).strip():
+            out.append(f"asks {a['id']}: answered needs an answer")
+    for s in data.get("sessions", []):
+        for target in s.get("on", []):
+            if target not in needable:
+                out.append(f"sessions {s['id']}: on '{target}', which doesn't exist")
+    if not out:
+        loop = find_loop(data)
+        if loop:
+            out.append("needs form a loop: " + " -> ".join(loop))
+    return out
+
+
+def is_web(link):
+    return link.startswith(("https://", "http://"))
+
+
+def valid_ref(ref):
+    if ref.startswith(("ado:wi/", "ado:pr/")):
+        return ref.split("/", 1)[1].isdigit()
+    if ref.startswith("gh:"):
+        repo, _, num = ref[3:].partition("#")
+        return num.isdigit() and repo.count("/") == 1 and all(repo.split("/"))
+    return False
+
+
+def edges(data):
+    """What each item or piece waits on. A piece also waits on its own items."""
+    out = {r["id"]: list(r.get("needs", [])) for s in ("items", "pieces") for r in data.get(s, [])}
+    for i in data.get("items", []):
+        if i.get("piece"):
+            out[i["piece"]].append(i["id"])
+    return out
+
+
+def reach(start, graph):
+    """Everything reachable from start, nearest first."""
+    seen, queue = [], [start]
+    while queue:
+        for n in graph.get(queue.pop(0), []):
+            if n not in seen:
+                seen.append(n)
+                queue.append(n)
+    return seen
+
+
+def find_loop(data):
+    graph, state, path = edges(data), {}, []
+
+    def visit(node):
+        state[node] = "open"
+        path.append(node)
+        for nxt in graph.get(node, []):
+            if state.get(nxt) == "open":
+                return path[path.index(nxt):] + [nxt]
+            if nxt not in state:
+                found = visit(nxt)
+                if found:
+                    return found
+        path.pop()
+        state[node] = "closed"
+        return None
+
+    for node in graph:
+        if node not in state:
+            found = visit(node)
+            if found:
+                return found
+    return None
+
+
+def from_refs(refs, facts):
+    """Status from tickets and pull requests, plus the sentence that explains it."""
+    known = [(r, facts.get(r) or {}) for r in refs]
+    why = "; ".join(f"{label(r)} {f.get('state', 'not read yet')}" for r, f in known)
+    live = [(is_pr(r, f), f.get("status", "unknown")) for r, f in known if f.get("status") != "dropped"]
+    if not live:
+        # An abandoned pull request leaves the work undone; a removed ticket cancels it.
+        cancelled = any(not is_pr(r, f) for r, f in known)
+        return ("dropped" if cancelled else "todo"), why
+    prs = {s for pr, s in live if pr}
+    issues = {s for pr, s in live if not pr}
+    every = prs | issues
+    if every == {"done"}:
+        return "done", why
+    if "unknown" in every:
+        return "unknown", why
+    if prs - {"done"}:
+        return ("active" if "active" in prs else "review"), why
+    if issues <= {"done", "review"}:
+        return "review", why
+    if issues == {"todo"} and not prs:
+        return "todo", why
+    return "active", why
+
+
+def item_status(row, facts, piece):
+    """An item with nothing of its own follows its piece's tickets and pull requests."""
+    typed = row.get("status")
+    if typed in ("parked", "dropped"):
+        return typed, row.get("why", "")
+    if row.get("refs"):
+        derived, why = from_refs(row["refs"], facts)
+        if typed in ("blocked", "review") and derived != "done":
+            return typed, row.get("why", "")
+        return derived, why
+    if not typed and piece.get("refs"):
+        return from_refs(piece["refs"], facts)
+    return typed or "todo", row.get("why", "")
+
+
+def piece_status(piece, statuses, facts):
+    typed = piece.get("status")
+    if typed in ("parked", "dropped"):
+        return typed, piece.get("why", "")
+    parts = [s for s in statuses if s not in ("parked", "dropped")]
+    why = ""
+    if piece.get("refs"):
+        own, why = from_refs(piece["refs"], facts)
+        parts.append(own)
+    if not parts:
+        return typed or "todo", piece.get("why", "")
+    kinds = set(parts)
+    if kinds == {"done"}:
+        return "done", why
+    if typed == "blocked":
+        return "blocked", piece.get("why", "")
+    if kinds <= {"done", "review"}:
+        return "review", why
+    if kinds & {"active", "review", "done"}:
+        return "active", why
+    if "blocked" in kinds:
+        return "blocked", why
+    return ("unknown" if kinds == {"unknown"} else "todo"), why
+
+
+def compute(data):
+    """Everything the page needs, keyed by id."""
+    facts = data.get("read", {})
+    items, pieces = data.get("items", []), data.get("pieces", [])
+    status, why = {}, {}
+    by_id = {p["id"]: p for p in pieces}
+    for i in items:
+        status[i["id"]], why[i["id"]] = item_status(i, facts, by_id.get(i.get("piece"), {}))
+    for p in pieces:
+        status[p["id"]], why[p["id"]] = piece_status(
+            p, [status[i["id"]] for i in items if i.get("piece") == p["id"]], facts)
+    for a in data.get("asks", []):
+        status[a["id"]] = "done" if a.get("status") == "answered" else "ask"
+
+    waits = {r["id"]: [n for n in r.get("needs", []) if status[n] not in SETTLED] for r in items + pieces}
+    direct = {}
+    for r in items + pieces:
+        if status[r["id"]] not in SETTLED:
+            for n in waits[r["id"]]:
+                direct.setdefault(n, []).append(r["id"])
+    # Follow the whole chain: a card that blocks one card that blocks ten holds up eleven.
+    holds = {n: reach(n, direct) for n in direct}
+
+    graph, over = edges(data), {}
+    shared = {i["id"] for i in items if not i.get("piece")}
+    for p in pieces:
+        for n in reach(p["id"], graph):
+            if n in shared:
+                over.setdefault(n, p["id"])
+
+    later = {p["id"] for p in pieces if p.get("later")}
+    committed = [i for i in items if i.get("piece") not in later and over.get(i["id"]) not in later]
+    ready = [i["id"] for i in committed
+             if status[i["id"]] == "todo" and not waits[i["id"]] and not waits.get(i.get("piece"))]
+    counts = {}
+    for i in committed:
+        counts[status[i["id"]]] = counts.get(status[i["id"]], 0) + 1
+    return {"status": status, "why": why, "waits": waits, "holds": holds, "over": over,
+            "ready": ready, "counts": counts, "later": later}
+
+
+def lagging(data, status):
+    """Tickets that say less than the card they are on: work moved, but nobody moved the ticket."""
+    facts, out = data.get("read", {}), []
+    for i in data.get("items", []):
+        s = status[i["id"]]
+        for r in i.get("refs", []) + i.get("links", []):
+            f = facts.get(r, {})
+            if is_pr(r, f) or "status" not in f:
+                continue
+            behind = f["status"] == "todo" if s in ("active", "review") else s == "done" and f["status"] not in SETTLED
+            if behind:
+                out.append((i["id"], s, r, f["state"]))
+    return out
+
+
+def is_pr(ref, fact):
+    """GitHub numbers issues and pull requests together, so only what was read says which it is."""
+    return ref.startswith("ado:pr/") or fact.get("kind") == "pr"
+
+
+def label(ref):
+    if ref.startswith("ado:pr/"):
+        return "PR " + ref[7:]
+    if ref.startswith("ado:wi/"):
+        return ref[7:]
+    if ref.startswith("gh:"):
+        return ref[3:].split("/", 1)[1]
+    return ref
