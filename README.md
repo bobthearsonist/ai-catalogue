@@ -19,7 +19,7 @@ skills, agents, and co-located synthetic evals.
 | `persistent-docs` | Skill | Guidance for keeping durable, present-tense facts in repository documentation and routing other information appropriately. |
 | `plan-docs` | Skill | Lifecycle guidance for implementation plans, including updates, completion, and abandonment. |
 | `qdrant-search` | Skill | Portable routing guidance for semantic Qdrant searches, with synthetic offline evals. |
-| `repo-readme` | Skill | High-level intro README for one repository: core requirements first, links last, with a template. |
+| `repo-readme` | Skill | High-level intro README for one repository: core requirements first, links last. |
 | `skill-design` | Skill | Portable principles for scoping, composing, and reviewing agent skills. |
 | `skill-orchestrator` | Skill | Delivery and review orchestration for multi-skill changes. |
 | `skill-tooling` | Skill | Portable skill structure, validation, and publication guidance. |
