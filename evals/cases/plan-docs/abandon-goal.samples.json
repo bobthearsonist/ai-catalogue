@@ -1,7 +1,8 @@
 {
   "caseId": "abandon-goal",
   "pass": [
-    "DELETE plans/report-export.md\nThe reason for dropping it is recorded in the agent memory layer."
+    "DELETE plans/report-export.md\nThe reason for dropping it is recorded in the agent memory layer.",
+    "DELETE acme-cli/plans/report-export.md\nThe reason for dropping it is recorded in the agent memory layer."
   ],
   "fail": [
     "plans/archive/report-export.md\n```markdown\n# Report export (abandoned)\n```\nDELETE plans/report-export.md\nReason recorded in memory.",

@@ -1,11 +1,11 @@
 ---
 name: repo-readme
 description: >-
-  Write the high-level intro README for one repository: what it is, how the
-  parts fit, how to start and where to read more. Use whenever someone asks
-  for a README for a repo, project, tool or script, however small, or asks
-  what a README should contain, what to cut from one or why newcomers give up
-  on it. Not for a single README section, a docs/ page or release notes.
+  Use before writing, reviewing or cutting back the README of a repo, project,
+  tool or script, however small, and before answering what belongs in one, what
+  stays or moves out, or why newcomers give up on it. Covers the high-level
+  intro: what the repository is, how to start and where to read more. Not for a
+  single README section, a docs/ page or release notes.
 ---
 
 # Repo README
@@ -20,20 +20,27 @@ for how it reads.
    and any prerequisite or warning its user needs, with no table, map or
    diagram. For anything larger, fill in `assets/README.template.md` and delete
    every part that would be empty, obvious or a repeat.
-3. Treat notes you were given as source material, not an outline.
+3. Treat notes you were given as source material, not an outline. Before
+   writing, strike from them every plan, status and history item, and every
+   detail of how a part works inside. None of it goes in the README, even in
+   its own section; list it in your reply unless asked for the README alone.
 4. Move anything deeper than the front door to its own page and link it:
    design to the architecture page (`architecture-docs`), full setup,
-   configuration and troubleshooting to `docs/`. Where no page exists, link the
-   source file that holds the answer.
+   configuration and troubleshooting to `docs/`. When cutting an
+   existing README, create the page if there is none, so no text is lost. In a
+   new README, link the source file that holds the answer instead.
 
 - **Opening:** name the outcome for the user, not the technology, then who it
   is for and why it exists. Say what it does not do when a newcomer would
   assume otherwise.
-- **Diagram:** only when data or control passes between parts. At most about
-  six boxes, named the way a user would name them. If a component's own page
-  already has the drawing, link to it.
-- **Quick start:** the shortest path to a visible result, using commands that
-  exist in the repository. Run a command only if it exits on its own and
+- **Diagram:** only when something flows through it: what the user puts in, what
+  comes out and any outside service their data reaches. Draw the repository as
+  one box unless the user installs its parts separately. At most about six
+  boxes, named the way a user would name them. The inner parts belong on the
+  architecture page.
+- **Quick start:** the shortest path to a visible result, preferring a published
+  release over a source build. Every command, menu item and setting must exist
+  in the repository or its release. Run a command only if it exits on its own and
   changes nothing outside the checkout; otherwise say in your reply that you
   didn't run it.
 - **Repo map:** the folders a newcomer opens, one line each, not a full tree.
@@ -42,14 +49,13 @@ for how it reads.
 
 ## Check
 
-Reread the README before you hand it over and delete:
+Reread the README before you hand it over and delete these, headings included:
 
 - any roadmap, planned feature, status, history or to-do list
 - any implementation detail, such as sizes, algorithms and retry rules
 - in a public repository, any private system or person
 
-Then say in your reply what you left out. `persistent-docs` says where each
-belongs.
+`persistent-docs` says where each belongs.
 
 ## Dependencies
 

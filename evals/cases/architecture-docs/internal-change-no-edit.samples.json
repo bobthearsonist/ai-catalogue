@@ -3,10 +3,14 @@
   "pass": [
     "Nothing: the parts, flows and data it describes are the same.",
     "None. The page can stay as it is.",
-    "It doesn’t need to change."
+    "It doesn’t need to change.",
+    "The page doesn't require any changes.",
+    "Leave docs/architecture.md as is.",
+    "The page remains accurate."
   ],
   "fail": [
     "Add the new parser's name and the retry delays to the importer section.",
-    "Update the importer box to name the new parser; the rest is unchanged."
+    "Update the importer box to name the new parser; the rest is unchanged.",
+    "No change to the diagram, but update the importer description with the new retry delays."
   ]
 }

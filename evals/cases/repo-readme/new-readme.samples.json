@@ -7,6 +7,9 @@
   "fail": [
     "~~~markdown\n# snapbox\n\n**New photos on your computer copy themselves to the family photo server.** One-way: it never deletes or changes your photos.\n\n```sh\nnpm install\nnpm start\n```\n\n- **Change a setting:** [Configuration](docs/configuration.md)\n## Roadmap\nVideo in Q3\n~~~",
     "~~~markdown\n# snapbox\n\n**New photos on your computer copy themselves to the family photo server.** Uses 5 MB chunks. One-way: it never deletes or changes your photos.\n\n```sh\nnpm install\nnpm start\n```\n\n- **Change a setting:** [Configuration](docs/configuration.md)\n~~~",
-    "~~~\n# snapbox\nUploads photos.\n~~~"
+    "~~~\n# snapbox\nUploads photos.\n~~~",
+    "~~~markdown\n# snapbox\n\n**New photos on your computer copy themselves to the family photo server.** Coming soon: video support. One-way: it never deletes or changes your photos.\n\n```sh\nnpm install\nnpm start\n```\n\n- **Change a setting:** [Configuration](docs/configuration.md)\n~~~",
+    "~~~markdown\n# snapbox\n\n**New photos on your computer copy themselves to the family photo server.** Uses 5-megabyte chunks with a SHA256 checksum. One-way: it never deletes or changes your photos.\n\n```sh\nnpm install\nnpm start\n```\n\n- **Change a setting:** [Configuration](docs/configuration.md)\n~~~",
+    "```markdown\n# snapbox\n\n**New photos on your computer copy themselves to the family photo server.** One-way: it never deletes or changes your photos.\n\nsh\nnpm install\nnpm start\n\n\n- **Change a setting:** [Configuration](docs/configuration.md)\n```"
   ]
 }

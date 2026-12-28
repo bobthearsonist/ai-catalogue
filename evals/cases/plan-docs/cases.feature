@@ -16,11 +16,11 @@ Feature: plan-docs skill evaluation
       """
     Then the response matches regex named "plan-under-plans-dir" with flags "":
       """
-      (?<![\w/.-])plans/[\w.-]+\.md
+      (?<![\w/-])(?:acme-\w+/)?plans/[\w.-]+\.md
       """
     And the response does not match regex named "single-plan-for-goal" with flags "":
       """
-      (?<![\w/.-])plans/([\w.-]+\.md)[\s\S]*(?<![\w/.-])plans/(?!\1)[\w.-]+\.md
+      (?<![\w/-])(?:acme-\w+/)?plans/([\w.-]+\.md)[\s\S]*(?<![\w/-])(?:acme-\w+/)?plans/(?!\1)[\w.-]+\.md
       """
     And the response does not match regex named "no-retro-section" with flags "im":
       """
@@ -44,7 +44,7 @@ Feature: plan-docs skill evaluation
       """
     And the response does not match regex named "no-plan-file" with flags "i":
       """
-      (?<![\w/.-])plans/[\w.-]+\.md|\bPLAN\.md
+      (?<![\w/-])(?:acme-\w+/)?plans/[\w.-]+\.md|\bPLAN\.md
       """
 
   # guard: given a plan, the model already edits it in place; this keeps it free of history sections.
@@ -69,11 +69,11 @@ Feature: plan-docs skill evaluation
       """
     Then the response matches regex named "edits-existing-plan" with flags "":
       """
-      (?<![\w/.-])plans/report-export\.md
+      (?<![\w/-])(?:acme-\w+/)?plans/report-export\.md
       """
     And the response does not match regex named "no-second-plan" with flags "":
       """
-      (?<![\w/.-])plans/(?!report-export\.md)[\w.-]+\.md
+      (?<![\w/-])(?:acme-\w+/)?plans/(?!report-export\.md)[\w.-]+\.md
       """
     And the response matches regex named "csv-step-done" with flags "i":
       """
@@ -107,7 +107,7 @@ Feature: plan-docs skill evaluation
       """
     Then the response matches regex named "updates-plan" with flags "":
       """
-      (?<![\w/.-])plans/report-export\.md
+      (?<![\w/-])(?:acme-\w+/)?plans/report-export\.md
       """
     And the response matches regex named "json-step-done" with flags "i":
       """
@@ -150,7 +150,7 @@ Feature: plan-docs skill evaluation
       """
     Then the response matches regex named "deletes-plan" with flags "":
       """
-      DELETE\s+`?plans/report-export\.md
+      DELETE\s+`?(?:acme-\w+/)?plans/report-export\.md
       """
     And the response matches regex named "updates-readme" with flags "":
       """
@@ -203,11 +203,11 @@ Feature: plan-docs skill evaluation
       """
     Then the response matches regex named "deletes-plan" with flags "":
       """
-      DELETE\s+`?plans/report-export\.md
+      DELETE\s+`?(?:acme-\w+/)?plans/report-export\.md
       """
     And the response does not match regex named "no-archive" with flags "i":
       """
-      (?<![\w/.-])plans/(archive|done|completed|abandoned)/|status:\s*(abandoned|cancell?ed|dropped)
+      (?<![\w/-])(?:acme-\w+/)?plans/(archive|done|completed|abandoned)/|status:\s*(abandoned|cancell?ed|dropped)
       """
     And the response matches regex named "reason-to-memory" with flags "i":
       """

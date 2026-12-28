@@ -21,7 +21,7 @@ export AI_EVALS_ROOT="${AI_EVALS_ROOT:-../ai/evals}"
 ENGINE="$AI_EVALS_ROOT/node_modules/@bobthearsonist/ai-evals/local/cli.mjs"
 node "$ENGINE" validate --config evals/plan-docs-evals.json --suite plan-docs
 node "$ENGINE" run --config evals/plan-docs-evals.json --suite plan-docs --runs 2 --dry-run
-node --test evals/tests/plan-docs.test.mjs
+node --test evals/tests/documentation-skills.test.mjs
 ```
 
 A live run adds `--model ALIAS --approve-sessions N` with the count the dry run

@@ -1,14 +1,13 @@
 ---
 name: plan-docs
 description: >-
-  Where implementation plans live, how they are kept current while a goal is
-  being built, and how they are closed and deleted when it finishes. Use when
-  starting work that will land as several pull requests or commits, when
-  writing, updating or finishing an implementation plan, a PLAN.md or a file
-  under plans/, when one step of a multi-PR goal lands, when asked to pick up
-  where earlier work left off or what is left to do, when a goal is dropped,
-  or when asked which plans or goals are in flight. A single PR or commit
-  needs no plan.
+  Use before creating, updating, closing or deleting an implementation plan, a
+  PLAN.md or any file under plans/, including when one step is finished. Also
+  when starting work that will land as several pull requests or commits, when
+  asked to pick up where earlier work left off, what is left to do, or which
+  plans or goals are in flight or finished, and when a goal is dropped. Covers
+  where plans live, how they stay current and when they are deleted. A single
+  PR or commit needs no plan.
 ---
 
 # Plan docs
@@ -24,7 +23,7 @@ is dropped, so treat every plan you find as live work without opening it.
 
 - `plans/<goal-slug>.md` in the repository the goal's final change lands in.
   Move a plan found elsewhere there when you next edit it. No repository: ask
-  the user.
+  the user or, when nobody can answer, return the plan in your reply.
 - Commit it before the goal's first change and with every change after; it
   stays on the default branch until the goal ends.
 - Nothing persistent (docs, code comments, memory entries) links to it.
@@ -36,8 +35,9 @@ plan alone, show only the current state (edit in place; git has the history),
 and hold no findings or retrospective: route what you learn per
 `persistent-docs` when you learn it.
 
-When the plan describes a design, load `architecture-docs` before writing that
-part.
+The exception is a design: load `architecture-docs` before writing that part and
+use its shape. Keep what you couldn't confirm as an open question that names
+the step it blocks.
 
 ## Finishing
 
@@ -45,7 +45,8 @@ In the goal's final change, never a follow-up:
 
 1. Decide each open question or move it to a ticket.
 2. Move facts that still constrain the system into the docs per
-   `persistent-docs`; the rest goes with the plan.
+   `persistent-docs`, and any design still only in the plan per
+   `architecture-docs`; the rest goes with the plan.
 3. Delete the plan and anything pointing at it, such as a memory entry.
 
 Don't mark a plan complete or archive it.
