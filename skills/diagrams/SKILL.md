@@ -1,16 +1,16 @@
 ---
 name: diagrams
 description: >-
-  Use when someone wants to see, show, explain or make obvious how a system fits
-  together, what a change or pull request touches, how behaviour differs before
-  and after, what can happen to something, where data goes, or which work can run
-  side by side. Use it before writing a docs section, plan or pull request
-  description about any of these, and before drawing or changing any diagram:
-  architecture, C4, sequence, data flow, flowchart, state, ER, deployment,
-  dependency or timeline, in Mermaid or PlantUML. Picks the drawing that answers
-  the question, gives every drawing the same look, and checks that it renders.
-  Also routes infographics, SWOT, visual summaries and other presentational
-  visuals.
+  Use before showing or explaining how a system fits together, what a change or
+  pull request touches, how behaviour differs before and after, what can happen to
+  something, where data goes, or what order work goes in and which tasks can run
+  side by side. This holds even when nobody says "diagram" and the answer is a
+  docs section, a plan or a pull request description. Also before drawing or
+  changing any diagram: architecture, C4, sequence, data flow, flowchart, state,
+  ER, deployment, dependency or timeline, in Mermaid or PlantUML. Picks the
+  drawing that answers the question, gives every drawing the same look, and checks
+  that it renders. Also routes infographics, SWOT, visual summaries and other
+  presentational visuals.
 ---
 
 # Diagrams
@@ -80,11 +80,11 @@ graph TB
 
 - **Keep that order:** `init`, the type, the content, then only the classes you use.
   A class above the type line stops the drawing from rendering.
-- **Start every drawing with that `init` line**, so all of a page's drawings look
-  alike, on a light page and on a dark one. Two types also need a panel behind
-  them, or their lines disappear on a dark page: a sequence puts its messages in a
-  `rect` band, and a state machine sits inside one outer state. Leave the line off
-  a gantt, timeline, pie or journey.
+- **Start every drawing with that `init` line**, the second and third on a page
+  too, so that they all look alike, on a light page and on a dark one. Two types
+  also need a panel behind them, or their lines disappear on a dark page: a
+  sequence puts its messages in a `rect` band, and a state machine sits inside one
+  outer state. Leave the line off a gantt, timeline, pie or journey.
 - **Shape says what a thing is:** `([..])` a person, a plain box an application,
   `[(..)]` a store, `[[..]]` a queue, a `subgraph` a boundary or a layer.
 - **Line says how:** solid is a call, dotted is a message nobody waits for, and
