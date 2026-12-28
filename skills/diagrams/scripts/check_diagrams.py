@@ -40,6 +40,7 @@ NOT_PROSE = re.compile(r"^(#{1,6}(\s|$)|[-*+]\s|\d+[.)]\s|\||```|~~~|:::|<!--|</
 
 GRAPH_TYPES = ("graph", "flowchart", "flowchart-elk")
 STATE_TYPES = ("stateDiagram", "stateDiagram-v2")
+# Types and limits: https://learn.microsoft.com/azure/devops/project/wiki/markdown-guidance#work-with-mermaid-diagrams
 AZURE_TYPES = ("graph", "sequenceDiagram", "gantt", "classDiagram", "stateDiagram", "stateDiagram-v2", "journey",
                "pie", "requirementDiagram", "gitGraph", "erDiagram", "timeline")
 # These write titles, dates or legends straight onto the page, so only the page's own theme suits them.
