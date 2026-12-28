@@ -186,6 +186,19 @@ class Placement(unittest.TestCase):
             c = model.compute(data)
             self.assertEqual((c["over"], c["ready"]), ({"S": "P2"}, ["S"]), change)
 
+    def test_unread_work_is_never_ready(self):
+        for ref in (WI, PR, "gh:o/r#1"):
+            data = make(pieces=[{"id": "P", "name": "p", "refs": [ref]}], items=[{"id": "a", "title": "a", "piece": "P"}])
+            c = model.compute(data)
+            self.assertEqual((c["status"]["P"], c["ready"]), ("unknown", []), ref)
+
+    def test_cancelled_work_is_neither_offered_nor_counted_as_left_to_do(self):
+        data = make(pieces=[{"id": "P", "name": "p", "status": "dropped", "why": "cancelled"}],
+                    items=[{"id": "S", "title": "s"}, {"id": "a", "title": "a", "piece": "P", "needs": ["S"]},
+                           {"id": "b", "title": "b", "status": "done", "why": "seen"}])
+        c = model.compute(data)
+        self.assertEqual((c["ready"], c["counts"]), ([], {"dropped": 2, "done": 1}))
+
     def test_cards_of_a_stopped_piece_are_never_ready(self):
         for status in ("blocked", "parked", "dropped"):
             data = make(pieces=[{"id": "P", "name": "p", "status": status, "why": "x"}],
@@ -199,6 +212,25 @@ class Lagging(unittest.TestCase):
                     items=[{"id": "A", "title": "a", "piece": "P", "refs": ["gh:o/r#1", "gh:o/r#2"]}],
                     read={WI: fact("todo"), "gh:o/r#1": fact("todo", kind="issue"), "gh:o/r#2": fact("review", kind="pr")})
         self.assertEqual(model.lagging(data, model.compute(data)["status"]), [("P", "active", WI, "todo")])
+
+
+    def lag(self, item, **read):
+        names = {"issue": "gh:o/r#1", "pr": "gh:o/r#2", "wi": WI}
+        data = make(items=[{"id": "A", "title": "a", **item}],
+                    read={names[k]: fact(v, kind=k) for k, v in read.items()})
+        self.assertEqual(model.problems(data), [])
+        return [ref for _i, _s, ref, _state in model.lagging(data, model.compute(data)["status"])]
+
+    def test_a_github_issue_left_open_after_the_work_landed_is_named(self):
+        both = {"refs": ["gh:o/r#1", "gh:o/r#2"]}
+        self.assertEqual(self.lag(both, issue="todo", pr="done"), ["gh:o/r#1"])
+        self.assertEqual(self.lag(both, issue="todo", pr="review"), [])
+        self.assertEqual(self.lag({"refs": ["gh:o/r#1"], "status": "review", "why": "tried it"}, issue="todo"), ["gh:o/r#1"])
+
+    def test_a_wider_ticket_still_open_is_not_behind(self):
+        done = {"status": "done", "why": "seen", "links": [WI]}
+        self.assertEqual(self.lag(done, wi="active"), [])
+        self.assertEqual(self.lag(done, wi="todo"), [WI])
 
 
 class Readers(unittest.TestCase):
@@ -242,6 +274,14 @@ class Readers(unittest.TestCase):
                               ("Built", "review"), ("Odd", "unknown")):
             got = self.read([WI], {"workitems?": item(state), "/states": kinds}, cfg)[WI]
             self.assertEqual((got["status"], got.get("guessed", False)), (status, state == "Built"), state)
+
+    def test_a_failed_state_lookup_only_affects_that_state(self):
+        def item(num, state):
+            return {"id": num, "fields": {"System.State": state, "System.Title": "t", "System.WorkItemType": "Risk"}}
+        lost = sources.urllib.error.HTTPError("u", 404, "no", None, None)
+        got = self.read(["ado:wi/1", "ado:wi/2"],
+                        {"workitems?": {"value": [item(1, "Closed"), item(2, "Waiting")]}, "/states": lost})
+        self.assertEqual([got["ado:wi/1"]["status"], got["ado:wi/2"]["status"]], ["done", "unknown"])
 
     def test_github_states(self):
         def issue(**more):
@@ -439,6 +479,24 @@ class Commands(unittest.TestCase):
         self.assertIn("21: Forgotten", out)
         self.assertNotIn("22", out)
         self.assertNotIn("23", out)
+
+    def test_work_the_board_may_be_missing_but_could_not_read_is_reported(self):
+        self.run_ok("add", "items", json.dumps({"id": "A", "title": "a", "refs": [PR]}))
+        self.run_ok("set", "board", f'links=["{WI}"]')
+        facts = {PR: fact("done"), WI: fact("active"), "ado:wi/21": {"error": "HTTP 503"}}
+        with mock.patch.object(sources, "read_all", side_effect=lambda refs, _s: {r: facts[r] for r in refs}), \
+                mock.patch.object(sources, "belonging", return_value=["ado:wi/21"]):
+            code, out = self.run_board("refresh")
+        self.assertEqual(code, 1)
+        self.assertIn("21: HTTP 503", out)
+
+    def test_every_fault_the_tool_names_can_be_fixed_with_the_tool(self):
+        self.path.write_text(json.dumps({"title": "T", "owner": "x", "items": [
+            {"title": "no id"}, {"id": 55, "title": "a"}, {"id": "B", "title": "b", "needs": ["GONE"]}]}), encoding="utf-8")
+        with mock.patch("sys.stdin", io.StringIO(json.dumps(
+                {"board": {"owner": None}, "55": {"id": "A"}, "B": {"needs": None}, "None": {"id": "C"}}))):
+            self.run_ok("set", "-")
+        self.run_ok("check")
 
     def test_an_empty_value_clears_the_field(self):
         self.run_ok("add", "items", '{"id":"A","title":"a","note":"old"}')

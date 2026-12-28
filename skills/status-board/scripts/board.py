@@ -118,7 +118,7 @@ def save(path, data):
 def find(data, ident):
     for section in model.SECTIONS:
         for row in data.get(section, []):
-            if row["id"] == ident:
+            if isinstance(row, dict) and str(row.get("id")) == ident:  # also finds an id saved as a number
                 return section, row
     raise Refused(f"no '{ident}' on the board")
 
@@ -193,7 +193,7 @@ def cmd_set(path, args):
 
 def change(data, ident, changes):
     if ident == "board":
-        unknown = set(changes) - model.TOP
+        unknown = {f for f, v in changes.items() if f not in model.TOP and (v not in ("", None) or f not in data)}
         if unknown:
             raise Refused(f"unknown board field: {', '.join(sorted(unknown))} (allowed: {', '.join(sorted(model.TOP))})")
         row, section = data, "board"
@@ -237,8 +237,9 @@ def left_out(data):
     known = model.tracked(data) | set(data.get("left_out", []))
     found = [r for r in sources.belonging(data.get("links", []), data.get("sources", {})) if r not in known]
     facts = sources.read_all(found, data.get("sources", {})) if found else {}
-    return [f"{model.label(r)}: {f['title']} ({f['state']})" for r, f in facts.items()
-            if f.get("status", "dropped") != "dropped"]
+    return ([f"{model.label(r)}: {f['title']} ({f['state']})" for r, f in facts.items()
+             if f.get("status", "dropped") != "dropped"],
+            [f"{model.label(r)}: {f['error']}" for r, f in facts.items() if "error" in f])
 
 
 def cmd_refresh(path, _args):
@@ -273,7 +274,8 @@ def cmd_refresh(path, _args):
             f"{state} ({'no meaning' if status == 'unknown' else 'read as ' + status})" for state, status in unsure)
               + f". Meanings: {', '.join(model.MEANINGS)}")
     try:
-        extra = left_out(data)
+        extra, unread = left_out(data)
+        failed += unread
     except Exception as e:  # noqa: BLE001 - this is a check on top of the refresh, which has already been saved
         failed.append(f"work under the effort's tickets: {e}")
         extra = []
