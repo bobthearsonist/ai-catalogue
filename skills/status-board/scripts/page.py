@@ -1,17 +1,15 @@
-"""Draw the board as one self-contained HTML page. All layout is HTML and CSS; the only script shows its age."""
+"""Draw the board as one self-contained HTML page.
+
+All layout is HTML and CSS. The one script shows how old the states are and opens a collapsed phase when a link
+points into it.
+"""
 import datetime
 import html
 import re
 
 import model
+import words
 
-TERMS = {
-    "whole": "The whole", "pieces": "pieces", "items": "items", "anytime": "Any time",
-    "later": "later", "needs_you": "Decisions needed", "moving": "In flight or blocked", "ready": "Ready to start",
-    "sessions": "Sessions", "other_row": "other",
-}
-LABELS = {"done": "done", "review": "in review", "active": "in progress", "todo": "to do", "blocked": "blocked",
-          "parked": "parked", "dropped": "dropped", "unknown": "not read"}
 GLYPHS = {"done": "✓", "review": "◔", "active": "▶", "todo": "○", "blocked": "✕", "parked": "‖", "dropped": "–",
           "unknown": "?"}
 ORDER = ["done", "review", "active", "blocked", "unknown", "todo", "parked", "dropped"]
@@ -43,11 +41,11 @@ class Page:
         self.d = data
         self.c = model.compute(data)
         self.facts = data.get("read", {})
-        self.terms = {**TERMS, **data.get("terms", {})}
-        self.terms.setdefault("before", f'Before the {self.terms["pieces"]}')
-        self.labels = {**LABELS, **data.get("terms", {}).get("status", {})}
+        self.terms = words.terms(data)
+        self.labels = words.labels(data)
         self.names = {r["id"]: r.get("title") or r.get("name") or r.get("question")
                       for s in ("items", "pieces", "asks") for r in data.get(s, [])}
+        self.drawn = {r["id"] for s in ("items", "pieces") for r in data.get(s, [])}
 
     # Small parts
 
@@ -56,12 +54,13 @@ class Page:
             host = ref.split("/")[2]
             return f'<a class="ref" href="{esc(ref)}" title="{esc(ref)}">{esc(host)}</a>'
         fact = self.facts.get(ref, {})
-        state = fact.get("status", "unknown")
+        state = fact.get("status") if fact.get("status") in words.LABELS else "unknown"
         note = f'{fact.get("title", "not read yet")} · {fact.get("state", "state unknown")}'
         if fact.get("error"):
             note += f' · last read failed: {fact["error"]}'
         tail = f' {esc(fact["state"])}{self.age(fact)}' if state_text and fact.get("state") else ""
-        body = f'<i class="dot s-{state}"></i>{esc(model.label(ref))}{tail}{" ⚠" if fact.get("error") else ""}'
+        said = "" if tail else f'<span class="sr"> {esc(self.labels[state])}</span>'
+        body = f'<i class="dot s-{state}"></i>{esc(model.label(ref))}{said}{tail}{" ⚠" if fact.get("error") else ""}'
         url = fact.get("url", "")
         if url.startswith("https://"):
             return f'<a class="ref" href="{esc(url)}" title="{esc(note)}">{body}</a>'
@@ -79,6 +78,8 @@ class Page:
         return f'<div class="refs">{"".join(self.ref(r) for r in found)}</div>' if found else ""
 
     def jump(self, ident):
+        if self.c["status"].get(ident) == "done" and ident not in self.drawn:
+            return esc(ident)  # an answered ask is no longer on the page
         return f'<a href="#{anchor(ident)}" title="{esc(self.names.get(ident, ""))}">{esc(ident)}</a>'
 
     def jumps(self, idents, most=3):
@@ -100,7 +101,7 @@ class Page:
             extra.append(f'<b>added {esc(when(item["added"]))}</b>')
         if extra:
             lines.append(f'<div class="meta">{" · ".join(extra)}</div>')
-        cls = " ready" if i in c["ready"] else " waits" if status == "todo" else ""
+        cls = " waits" if status == "todo" and i not in c["ready"] else ""
         tip = c["why"][i] or ("nothing in its way" if i in c["ready"] else "")
         return (f'<div class="card s-{status}{cls}" id="{anchor(i)}" title="{esc(tip)}">'
                 f'<div class="top"><b>{text(i)}</b><span>{GLYPHS[status]} {esc(self.labels[status])}</span></div>'
@@ -130,16 +131,16 @@ class Page:
                 f'<p class="fresh" data-stale="{esc(d.get("stale_after_hours", 24))}">{fresh}'
                 f'{f" · <b>{failed} could not be read</b>" if failed else ""}'
                 f'{" · board changed " + esc(when(d["changed"])) if d.get("changed") else ""}<span id="age"></span></p>'
-                f'<div class="bar" aria-label="{done}% of {esc(self.terms["items"])} done">{bar}</div></header>')
+                f'<div class="bar" role="group" aria-label="{done}% of {esc(self.terms["items"])} done">{bar}</div></header>')
 
     def summary(self):
         c, t = self.c, self.terms
-        asks = sorted((a for a in self.d.get("asks", []) if c["status"][a["id"]] == "ask"),
-                      key=lambda a: -len(c["holds"].get(a["id"], [])))
         rows = []
-        for a in asks:
+        for a in c["asks"]:
             held = c["holds"].get(a["id"], [])
-            tail = f' <span class="meta">holds up {self.jumps(held)}</span>' if held else ""
+            small = ([f"holds up {self.jumps(held)}"] if held else []) + (
+                [f"asked {esc(when(a['since']))}"] if a.get("since") else [])
+            tail = f' <span class="meta">{" · ".join(small)}</span>' if small else ""
             links = "".join(self.ref(x) for x in a.get("links", []))
             who = f'<b>{esc(a["id"])}{" · " + esc(a["who"]) if a.get("who") else ""}:</b> '
             rows.append(f'<li id="{anchor(a["id"])}">{who}{esc(a["question"])}{tail} {links}</li>')
@@ -150,10 +151,9 @@ class Page:
                   + (f' <span class="meta">waits on {self.jumps(c["waits"][i["id"]])}</span>' if c["waits"][i["id"]] else "")
                   + "</li>"
                   for i in moving]
-        ready = sorted(c["ready"], key=lambda i: -len(c["holds"].get(i, [])))
         start = [f'<li>{self.jump(i)} {esc(self.names[i])}'
                  + (f' <span class="meta">holds up {len(c["holds"][i])}</span>' if c["holds"].get(i) else "")
-                 + "</li>" for i in ready]
+                 + "</li>" for i in c["ready"]]
         return (f'<section class="now">{self.panel(t["needs_you"], rows, "you")}'
                 f'{self.panel(t["moving"], flight)}{self.panel(t["ready"], start)}</section>')
 
@@ -226,7 +226,7 @@ class Page:
         parts = [self.c["status"][x["id"]] for x in self.d.get("items", []) if x.get("piece") == i]
         number = [x["id"] for x in self.d["pieces"]].index(i) + 1
         waiting = [x for x in above[i] if self.c["status"][x["id"]] not in model.SETTLED]
-        bits = [f'<div class="num">{number} · {text(p["name"])}</div>']
+        bits = [f'<h3 class="num">{number} · {text(p["name"])}</h3>']
         if p.get("note"):
             bits.append(f'<div>{esc(p["note"])}</div>')
         bits.append(f'<div class="state">{GLYPHS[status]} {esc(self.labels[status])}'
@@ -278,7 +278,7 @@ class Page:
         return (f'<!doctype html>\n<!-- Generated from the JSON file beside it. Edits here are overwritten. -->\n'
                 f'<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
                 f'<title>{esc(self.d["title"])}</title><style>{CSS}</style></head><body>'
-                f'{self.header()}{self.summary()}{self.body()}{self.footer()}<script>{AGE}</script></body></html>\n')
+                f'<main>{self.header()}{self.summary()}{self.body()}{self.footer()}</main><script>{AGE}</script></body></html>\n')
 
 
 def render(data):
@@ -326,7 +326,7 @@ a{color:inherit}.fresh,.meta{color:var(--soft)}.meta{font-size:11px}.stale{color
 .lane{grid-column:2/-1;flex-flow:row wrap;margin-top:6px;border-radius:8px}.lane .card{flex:1 1 170px;max-width:300px}
 .col{display:grid;grid-template-rows:subgrid;border-radius:10px;min-width:0}.col>:last-child{border-radius:0 0 10px 10px}
 .head{color:#fff;border-radius:10px 10px 0 0;padding:9px 7px;text-align:center;font-size:11px;line-height:1.35;overflow-wrap:anywhere;display:flex;flex-direction:column;justify-content:center;gap:2px}
-.num{font-size:13px;font-weight:700}.state{font-weight:600}.warn{color:#ffe082}.head .refs{justify-content:center}
+.num{font-size:13px;font-weight:700;margin:0}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.state{font-weight:600}.warn{color:#ffe082}.head .refs{justify-content:center}
 .h-done .head{background:var(--h-done)}.h-review .head{background:var(--h-review)}.h-active .head{background:var(--h-active)}
 .h-todo .head{background:var(--h-todo)}.h-blocked .head{background:var(--h-blocked)}.h-parked .head,.h-dropped .head,.h-unknown .head,.later .head{background:var(--h-parked)}
 .lift{transform:translateY(-10px);box-shadow:0 0 0 3px var(--h-active),0 8px 16px #0004;z-index:2}
@@ -337,7 +337,7 @@ a{color:inherit}.fresh,.meta{color:var(--soft)}.meta{font-size:11px}.stale{color
 .why{font-weight:600;font-size:10.5px}.s-dropped .what{text-decoration:line-through}
 .waits{background:color-mix(in srgb,var(--todo) 38%,var(--bg));color:var(--ink);border-style:dashed;border-color:color-mix(in srgb,var(--todo-i) 45%,transparent)}
 .pill.waits{border:1px dashed}.card:target,.panel li:target{outline:3px solid var(--h-active);outline-offset:1px}
-.refs{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.ref{display:inline-flex;align-items:center;gap:4px;border-radius:9px;padding:0 7px;font-size:10.5px;font-weight:600;line-height:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);text-decoration:none;white-space:nowrap}
+.refs{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.ref{position:relative;display:inline-flex;align-items:center;gap:4px;border-radius:9px;padding:0 7px;font-size:10.5px;font-weight:600;line-height:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);text-decoration:none;white-space:nowrap}
 a.ref:hover,a.ref:focus-visible{text-decoration:underline}.dot{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1px #0003}
 .dot.s-done{background:#2e7d32}.dot.s-review{background:#7a63d6}.dot.s-active{background:#1e88e5}.dot.s-todo{background:#e0a800}
 .key{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}

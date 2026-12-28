@@ -8,15 +8,16 @@ across the whole file. Keep ids short: they are printed on cards.
 | Field | Meaning |
 |---|---|
 | `title`, `goal` | The effort, and what is true when it is finished |
-| `links` | Refs or URLs shown under the title |
+| `links` | The effort's own tickets, or URLs, shown under the title |
 | `terms` | Words to show instead of the defaults, below |
+| `left_out` | Refs under those tickets that are deliberately not on the board, so `refresh` stops naming them |
 | `sources` | How to read trackers, below |
 | `stale_after_hours` | When the page warns that states are old. Default 24 |
 
-Set these with `board.py set BOARD.json board field=value`. `read`, `read_at` and
-`changed` are written by the tool.
+Set these with `board.py set BOARD.json board field=value`. The tool writes `read`,
+`read_at` and `changed` here, and `at` on a card or piece whose status you type.
 
-## Rows of data
+## Sections
 
 | Section | Required | Optional |
 |---|---|---|
@@ -27,7 +28,9 @@ Set these with `board.py set BOARD.json board field=value`. `read`, `read_at` an
 | `phases` | `id`, `name` | `collapsed` |
 | `sessions` | `id`, `name` | `harness`, `resume` (command), `on` (ids), `note`, `ended` (date) |
 
-Order in the file is the order on the page, so `pieces` are in delivery order.
+Order in the file is the order on the page, so `pieces` are in delivery order. `move`
+changes it. An ask's `answer` stays in the file as the record; the page shows only
+open asks.
 
 ## Refs
 
@@ -47,24 +50,28 @@ Order in the file is the order on the page, so `pieces` are in delivery order.
 }
 ```
 
-`states` gives a meaning (`todo`, `active`, `review`, `done` or `dropped`) to work
-item states the tool doesn't know. `refresh` names any that are missing. Ask what
-an unfamiliar state means before you map it.
+`org` must be an Azure DevOps address, because your sign-in is sent to it.
+
+`states` gives a meaning (`todo`, `active`, `review`, `blocked`, `done` or
+`dropped`) to work item states the tool doesn't know. Without one, the tool falls
+back on Azure DevOps' own broad category, and `refresh` lists the states it read
+that way. A finished state that still awaits acceptance often comes out as
+`active`: find out what it means, then map it.
 
 ## Status
 
-| Status | From refs | Typed |
-|---|---|---|
-| `todo` | Nothing started | Default when there are no refs |
-| `active` | A draft, or work part-way | No refs only |
-| `review` | In review, or finished and awaiting acceptance | With refs, only for work that is finished while its ticket wasn't moved, with `why`. Gives way when the refs are all done |
-| `done` | Every ref finished | No refs only, with `why` |
-| `blocked` | Never | With `why`. Gives way when the refs are all done |
-| `parked`, `dropped` | `dropped` when its ticket was removed | With `why` |
-| not read | A ref has never been read | Never |
+| Status | From refs |
+|---|---|
+| `todo` | Nothing started. Also the default without refs |
+| `active` | A draft, or work part-way |
+| `review` | In review, or finished and awaiting acceptance |
+| `done` | Every ref finished |
+| `blocked` | Its ticket's own state says so |
+| `dropped` | Its ticket was removed |
+| not read | A ref has never been read |
 
-A piece's status comes from its items and its own refs, except a typed `blocked`,
-`parked` or `dropped`.
+A typed `blocked` or `review` gives way when the refs are all done. A piece's status
+comes from its items and its own refs, unless one is typed.
 
 ## Terms
 
@@ -88,18 +95,23 @@ These are the defaults. Set only the ones that should read differently.
 ## Example
 
 ```bash
-B=checkout/board.json
-python scripts/board.py init $B --title "Checkout rewrite" --goal "Every checkout page uses the new payments service"
-python scripts/board.py set  $B board 'sources={"ado":{"org":"https://dev.azure.com/example","project":"Shop"}}'
-python scripts/board.py add  $B pieces '[{"id":"P1","name":"Cart"},{"id":"P2","name":"Payment"}]'
-python scripts/board.py add  $B asks '{"id":"Q1","who":"Sam","question":"Which provider goes first?"}'
-python scripts/board.py add  $B items '[
+S="<this skill's folder>/scripts/board.py"; B=/path/to/notes/checkout.json
+python "$S" init "$B" --title "Checkout rewrite" --goal "Every checkout page uses the new payments service"
+python "$S" set  "$B" board 'links=["ado:wi/50"]' 'sources={"ado":{"org":"https://dev.azure.com/example","project":"Shop"}}'
+python "$S" add  "$B" pieces '[{"id":"P1","name":"Cart"},{"id":"P2","name":"Payment"}]'
+python "$S" add  "$B" asks '{"id":"Q1","who":"Sam","question":"Which provider goes first?"}'
+python "$S" add  "$B" items '[
   {"id":"LIB","title":"Shared payments client","refs":["ado:pr/101"]},
   {"id":"CART","title":"Totals from the service","piece":"P1","needs":["LIB"],"refs":["ado:wi/55"]},
   {"id":"FORM","title":"Card form","piece":"P2","needs":["LIB","Q1"]},
   {"id":"LOGS","title":"Delete the old log tables"}]'
-python scripts/board.py refresh $B
+python "$S" refresh "$B"
+echo '{"FORM": {"size": "M"}, "LOGS": {"note": "any time"}}' | python "$S" set "$B" -
 ```
+
+These are bash commands. In Windows PowerShell 5.1, set
+`$OutputEncoding = [Text.Encoding]::UTF8` and pipe the JSON in with `-`, because it
+strips the quotes from arguments.
 
 `LIB` is drawn above Cart, the first piece that needs it. `LOGS` goes in the "any
 time" lane. `FORM` waits on Sam.
