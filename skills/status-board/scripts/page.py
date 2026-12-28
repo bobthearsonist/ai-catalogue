@@ -7,7 +7,7 @@ import model
 
 TERMS = {
     "whole": "The whole", "pieces": "pieces", "items": "items", "anytime": "Any time",
-    "later": "later", "needs_you": "Decisions needed", "moving": "In flight", "ready": "Ready to start",
+    "later": "later", "needs_you": "Decisions needed", "moving": "In flight or blocked", "ready": "Ready to start",
     "sessions": "Sessions", "other_row": "other",
 }
 LABELS = {"done": "done", "review": "in review", "active": "in progress", "todo": "to do", "blocked": "blocked",
@@ -90,7 +90,7 @@ class Page:
         i, c = item["id"], self.c
         status, held = c["status"][i], c["holds"].get(i, [])
         lines = []
-        if item.get("why") and c["why"][i] == item["why"] and status != "done":
+        if item.get("why") and c["why"][i] == item["why"]:
             lines.append(f'<div class="why">{esc(c["why"][i])}</div>')
         if c["waits"][i] and status not in model.SETTLED:
             lines.append(f'<div class="meta">waits on {self.jumps(c["waits"][i])}</div>')

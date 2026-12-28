@@ -145,6 +145,10 @@ class Placement(unittest.TestCase):
 
 
 class PageOutput(unittest.TestCase):
+    def test_evidence_for_typed_done_is_visible(self):
+        out = page.render(make(items=[{"id": "A", "title": "a", "status": "done", "why": "Sam says so"}]))
+        self.assertIn('<div class="why">Sam says so</div>', out)
+
     def test_text_is_escaped_and_every_item_is_drawn_once(self):
         data = json.loads(json.dumps(Placement.data))
         data["items"][0]["title"] = "<script>alert(1)</script>"
@@ -203,6 +207,12 @@ class Commands(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("ghost", out)
         self.assertEqual(self.path.read_bytes(), before)
+
+    def test_an_empty_value_clears_the_field(self):
+        self.run_ok("add", "items", '{"id":"A","title":"a","note":"old"}')
+        self.run_ok("set", "A", "note=", "size=S")
+        self.assertEqual(json.loads(self.path.read_text(encoding="utf-8"))["items"],
+                         [{"id": "A", "title": "a", "size": "S"}])
 
     def test_many_changes_at_once_land_together_or_not_at_all(self):
         self.run_ok("add", "items", '[{"id":"A","title":"a","note":"old"},{"id":"B","title":"b"}]')
