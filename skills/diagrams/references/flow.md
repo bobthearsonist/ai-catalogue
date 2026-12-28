@@ -97,6 +97,25 @@ stateDiagram-v2
 
 *D3. The life of an order. Each line is the event that moves it.*
 
+## Flowchart
+
+What decides the outcome, when the rules matter more than who applies them. A
+diamond holds a question, and every line out of it carries an answer. When the
+question is who asks whom, draw a sequence.
+
+```mermaid
+%%{init: {"theme": "neutral"}}%%
+graph TB
+  row(["A row arrives"]) -->|"is read"| known{"Is the partner known?"}
+  known -->|"no"| reject["Keep the row<br/>with its reason"]:::fails
+  known -->|"yes"| seen{"Was this order<br/>imported before?"}
+  seen -->|"yes"| update["Update the order"]
+  seen -->|"no"| add["Add the order"]
+  classDef fails fill:#fde4e2,stroke:#c62828,stroke-width:3px,color:#4a0f0b
+```
+
+*D4. What happens to one row. Red is a rejected row.*
+
 ## ER
 
 What is stored and how it is related. Show keys and the fields that other parts
@@ -121,4 +140,4 @@ erDiagram
   }
 ```
 
-*D4. What Orders stores. Only the fields other parts rely on.*
+*D5. What Orders stores. Only the fields other parts rely on.*
