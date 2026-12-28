@@ -26,8 +26,9 @@ is dropped, so treat every plan you find as live work without opening it.
 - `plans/<goal-slug>.md` in the repository the goal's final change lands in.
   Move a plan found elsewhere there when you next edit it. No repository: ask
   the user or, when nobody can answer, return the plan in your reply.
-- Commit it before the goal's first change and with every change after; it
-  stays on the default branch until the goal ends.
+- Commit it before the goal's first change and with every change after, through
+  the repository's normal review; it stays on the default branch until the goal
+  ends.
 - Nothing persistent (docs, code comments, memory entries) links to it.
 
 ## Content
@@ -65,14 +66,26 @@ The plan must let a new session resume the goal from it alone, show only the
 current state (edit in place; git has the history), and hold no findings or
 retrospective: route what you learn per `persistent-docs` when you learn it.
 
+## When a step lands
+
+In the change that lands it:
+
+1. Update the docs pages and drawings it makes wrong, as `architecture-docs` says.
+2. Mark the step done in the list and in the step graph, and cut it to one line:
+   the docs now hold the rest.
+3. Redraw what it made true: in the change map and in "today", what now exists
+   loses its mark.
+4. Drop the open questions it settled, then check the plan as `diagrams` says.
+
 ## Finishing
 
 In the goal's final change, never a follow-up:
 
 1. Decide each open question or move it to a ticket.
 2. Move facts that still constrain the system into the docs per
-   `persistent-docs`, and any design still only in the plan per
-   `architecture-docs`; the rest goes with the plan.
+   `persistent-docs`. Move any design still only in the plan, per
+   `architecture-docs`, onto the page the repository has, or onto one new page that
+   holds just that design. The rest goes with the plan.
 3. Delete the plan and anything pointing at it, such as a memory entry.
 
 Don't mark a plan complete or archive it.

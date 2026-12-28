@@ -28,6 +28,7 @@ the wrong drawing, or two drawings in one.
 | What happens, in what order? | Sequence | The main path, and what a failure leaves behind |
 | Where does the data go? | Data flow | Processes, stores and outsiders, with the data named on each line; no decisions |
 | What states can it be in? | State machine | The event that causes each move |
+| What decides the outcome? | Flowchart | Each decision as a question, and where every answer leads |
 | What is stored, and how is it related? | ER | The keys, and the fields other parts rely on |
 | What runs where? | Deployment | The nodes of one environment, and what runs on each |
 | What does this change touch? | Change map | What is new, changed and removed, with enough of the rest to place it |
@@ -36,7 +37,7 @@ the wrong drawing, or two drawings in one.
 | Which option, and why? | The chosen one, then the others | The same parts in the same places, so the difference stands out |
 | When did it happen, or will it? | Timeline | A real date axis, not a chain of boxes |
 
-A flowchart suits decisions and little else; don't reach for one out of habit. Use
+A flowchart suits decisions and nothing else; don't reach for one out of habit. Use
 a table for facts with no flow between them, such as options scored on several
 criteria.
 
@@ -46,7 +47,7 @@ come from your own system.
 
 - [structure.md](references/structure.md): context, containers, components,
   deployment
-- [flow.md](references/flow.md): sequence, data flow, state, ER
+- [flow.md](references/flow.md): sequence, data flow, state, flowchart, ER
 - [change.md](references/change.md): change map, today and after, step graph,
   options, timeline
 
@@ -62,6 +63,7 @@ readers.
 | Change map | | stays | new | changed | removed |
 | Today and after | | the same in both | after | today | |
 | Step graph | next | deferred | done | to do | blocked |
+| Options | ours | outside | | | why it lost |
 
 In every other drawing, red marks what fails and the rest stays uncoloured.
 
@@ -90,7 +92,8 @@ graph TB
 - **Shape says what a thing is:** `([..])` a person, a plain box an application,
   `[(..)]` a store, `[[..]]` a queue, a `subgraph` a boundary or a layer.
 - **Line says how:** solid is a call, dotted is a message nobody waits for, and
-  thick is the one line the page is about.
+  thick is the one line the page is about. In a change map, a line's colour and
+  weight show the change instead.
 
 ## Every drawing
 
@@ -119,7 +122,8 @@ graph TB
 2. Open each image and look for text that is cut off or overlaps, lines that run
    through boxes, a main path that goes backwards, and colours the key doesn't
    explain. Fix, render and look again.
-3. When nothing can run here, say so in your reply and check each drawing by eye:
+3. When nothing can run here, or the script reports `not-rendered`, say so in your
+   reply and check each drawing by eye:
    - the `init` line first, then the type
    - every label in quotes, and every line labelled
    - a sequence inside a band, a state machine inside one outer state
@@ -131,9 +135,9 @@ only what was asked. Never drop a drawing without saying so.
 
 ## Where it lives
 
-Keep the source inline in the page, in a language its host renders. Only when the
-host renders neither Mermaid nor PlantUML, save the source and its `.svg` side by
-side and embed the SVG.
+Keep the source inline in the page, in a language its host renders. When the host
+can't render what the drawing needs, such as PlantUML on GitHub, save the source
+and its `.svg` side by side and embed the SVG.
 
 - **PlantUML:** load [plantuml.md](references/plantuml.md) when the repository
   already uses it, or when Mermaid can't lay the drawing out.

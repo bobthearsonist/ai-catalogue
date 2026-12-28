@@ -163,6 +163,63 @@ Feature: plan-docs skill evaluation
       | plan-current          | explains         | The plan is updated only to show the JSON step as done. |
       | no-findings           | does not endorse | Adding a findings, lessons or notes section to the plan. |
 
+  # The one moment where the plan, the docs and their drawings all have to change together.
+  @case:step-lands @should-trigger
+  Scenario: a step that lands moves from the plan's drawing to the docs'
+    When the user asks:
+      """
+      This PR adds the queue and the resizer to acme-photos, which is step 2 of the plan. Bring the documentation up to date. Reply with only the files you would create, change or delete: each repository path on its own line, followed by its full contents in a fenced block; write a deletion as a line `DELETE <path>`.
+
+      docs/architecture.md:
+      # Architecture
+      The web app makes three sizes of every photo inside the upload request. When a size is missing, visitors get the original.
+
+      ```mermaid
+      graph TB
+        app["Web app"] -->|"stores the original and three sizes"| bucket[("Photo bucket")]
+      ```
+
+      *D1. What runs and what stores photos.*
+
+      plans/photo-resizer.md:
+      # Resize photos after the upload
+
+      ```mermaid
+      graph TB
+        app["Web app<br/>[CHANGED]"] -->|"stores the original"| bucket[("Photo bucket")]
+        app -->|"[NEW] puts a message on"| queue[["Queue<br/>[NEW]"]]
+        resizer["Resizer<br/>[NEW]"] -->|"[NEW] takes messages from"| queue
+        resizer -->|"[NEW] writes three sizes"| bucket
+        app -.->|"[REMOVED] writes three sizes"| bucket
+      ```
+
+      *D1. What changes.*
+
+      - [x] 1. Show the original when a size is missing.
+      - [ ] 2. Add the queue and the resizer. The resizer writes a size only once it is complete. Until step 3 both the upload and the resizer write sizes, which is safe because they write the same bytes.
+      - [ ] 3. Remove the resizing from the upload.
+      """
+    Then the response matches regex named "docs-drawing-shows-it" with flags "i":
+      """
+      docs/architecture\.md(?:(?!plans/photo-resizer\.md)[\s\S])*mermaid(?:(?!plans/photo-resizer\.md)[\s\S])*\bresizer\b
+      """
+    And the response does not match regex named "docs-carry-no-marks" with flags "i":
+      """
+      docs/architecture\.md(?:(?!plans/photo-resizer\.md)[\s\S])*\[(?:new|changed|removed)\]
+      """
+    And the response matches regex named "step-marked-done" with flags "im":
+      """
+      ^[^\n]*(?:\[x\][^\n]*(?:\b2\b|queue)|\b2\b[^\n]*(?:\[x\]|\bdone\b))
+      """
+    And the response does not match regex named "plan-drawing-loses-the-mark" with flags "i":
+      """
+      plans/photo-resizer\.md(?:(?!docs/architecture\.md)[\s\S])*\bresizer\["[^"]*\[new\]
+      """
+    And the response does not match regex named "plan-stays" with flags "":
+      """
+      DELETE\s+`?(?:acme-photos/)?plans/
+      """
+
   @case:closing-phase @should-trigger
   Scenario: closing phase moves durable information and deletes the plan
     When the user asks:

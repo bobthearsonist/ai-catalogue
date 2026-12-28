@@ -8,7 +8,8 @@ dropped: one plan per goal under `plans/`, edited in place, never holding
 findings, and deleted by the pull request that finishes the goal once its
 durable facts are in the persistent docs. One case checks that a plan which
 changes the design opens with drawings: what changes, and the flow today and
-after. A one-line typo fix is the negative control: it needs no plan.
+after. Another lands a step, so a part has to move from the plan's drawing to the
+docs' drawing in one change. A one-line typo fix is the negative control: it needs no plan.
 
 The skills in `skillDependencies` are staged in both
 arms; ablation removes only `plan-docs`.

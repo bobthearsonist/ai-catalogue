@@ -93,9 +93,10 @@ Needs <prerequisites>.
   unless the user installs its parts separately, with at most about six boxes in
   all, named the way a user would name them. The inner parts belong on the
   architecture page. Leave the drawing out when nothing flows through.
-- **Core requirements:** fewer than ten, on why it exists and what it does, not
-  how. Take them from the code, docs and tests, and list any you had to infer in
-  your reply.
+- **Core requirements:** fewer than ten things it must do, each one sentence that a
+  user could check, with no "how". Take them from the code, docs and tests. When
+  only the code shows one, include it and name it in your reply, so that the owner
+  can say whether it was meant.
 - **At a glance:** only facts that the requirements don't already state.
 - **Quick start:** prefer a published release over a source build. Every command,
   menu item and setting must exist in the repository or its release. Run a
