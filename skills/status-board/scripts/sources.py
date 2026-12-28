@@ -16,8 +16,14 @@ STATES = {
     "active": "active", "in progress": "active", "doing": "active", "committed": "active",
     "resolved": "review", "in review": "review",
     "closed": "done", "done": "done", "completed": "done",
-    "removed": "dropped", "cut": "dropped",
+    "removed": "dropped", "cut": "dropped", "blocked": "blocked",
 }
+# Azure DevOps files every state, custom ones included, under one of these.
+CATEGORIES = {"Proposed": "todo", "InProgress": "active", "Resolved": "review", "Completed": "done",
+              "Removed": "dropped"}
+HINTS = {401: "sign-in refused; run az login or renew AZURE_DEVOPS_EXT_PAT",
+         403: "sign-in refused; run az login or renew AZURE_DEVOPS_EXT_PAT",
+         404: "not found, or you can't read it"}
 
 
 def run(*cmd):
@@ -34,17 +40,23 @@ def ado_auth():
     pat = os.environ.get("AZURE_DEVOPS_EXT_PAT")
     if pat:
         return "Basic " + base64.b64encode(f":{pat}".encode()).decode()
-    return "Bearer " + run("az", "account", "get-access-token", "--resource", ADO_RESOURCE,
-                           "--query", "accessToken", "-o", "tsv").strip()
+    token = run("az", "account", "get-access-token", "--resource", ADO_RESOURCE,
+                "--query", "accessToken", "-o", "tsv").split()
+    if len(token) != 1:  # never repeat the output: part of it may be the token
+        raise RuntimeError("az didn't return a usable token; run az login")
+    return "Bearer " + token[0]
 
 
-def read_ado(refs, cfg):
+def ado_client(cfg):
+    """A function that GETs JSON, plus the organization and project addresses."""
     org, project = cfg.get("org", "").rstrip("/"), cfg.get("project", "")
-    if not org.startswith("https://") or not project:
-        raise RuntimeError("sources.ado needs org (https URL) and project")
+    host = urllib.parse.urlsplit(org).hostname or ""
+    # A board is a shared file, so it must not be able to send the user's token somewhere else.
+    if not project or not org.startswith("https://") or not (
+            host == "dev.azure.com" or host.endswith(".visualstudio.com")):
+        raise RuntimeError("sources.ado needs project, and org as https://dev.azure.com/NAME "
+                           "or https://NAME.visualstudio.com")
     auth = ado_auth()
-    states = {**STATES, **{k.lower(): v for k, v in cfg.get("states", {}).items()}}
-    base = f"{org}/{urllib.parse.quote(project)}"
 
     def get(url):
         req = urllib.request.Request(url, headers={"Authorization": auth, "Accept": "application/json"})
@@ -54,6 +66,24 @@ def read_ado(refs, cfg):
             return json.loads(body)
         except ValueError:
             raise RuntimeError("Azure DevOps answered with a sign-in page; run az login")
+
+    return get, org, f"{org}/{urllib.parse.quote(project)}"
+
+
+def read_ado(refs, cfg):
+    get, org, base = ado_client(cfg)
+    states = {**STATES, **{k.lower(): v for k, v in cfg.get("states", {}).items()}}
+    categories = {}
+
+    def meaning(kind, state):
+        """What a state means, and whether that is only the tracker's own broad category."""
+        if state.lower() in states:
+            return states[state.lower()], False
+        if kind not in categories:
+            found = get(f"{base}/_apis/wit/workitemtypes/{urllib.parse.quote(kind)}/states?api-version=7.1")
+            categories[kind] = {s["name"]: CATEGORIES.get(s["category"]) for s in found["value"]}
+        category = categories[kind].get(state)
+        return category or "unknown", bool(category)
 
     def work_items(chunk):
         ids = ",".join(r.split("/")[1] for r in chunk)
@@ -68,8 +98,11 @@ def read_ado(refs, cfg):
                 continue
             f = found[num]
             state = f["System.State"]
+            status, guessed = meaning(f["System.WorkItemType"], state)
             out[ref] = {"kind": f["System.WorkItemType"].lower(), "state": state, "title": f["System.Title"],
-                        "status": states.get(state.lower(), "unknown"), "url": f"{base}/_workitems/edit/{num}"}
+                        "status": status, "url": f"{base}/_workitems/edit/{num}"}
+            if guessed:
+                out[ref]["guessed"] = True
         return out
 
     def pull_request(ref):
@@ -104,7 +137,8 @@ def read_github(refs, _cfg):
         fact = {"title": issue["title"], "url": issue["html_url"]}
         if "pull_request" not in issue:
             state = "Closed" if issue["state"] == "closed" else "Open"
-            status = "todo" if state == "Open" else "dropped" if issue.get("state_reason") == "not_planned" else "done"
+            unwanted = issue.get("state_reason") in ("not_planned", "duplicate")
+            status = "todo" if state == "Open" else "dropped" if unwanted else "done"
             return {ref: {**fact, "kind": "issue", "state": state, "status": status}}
         if issue["pull_request"].get("merged_at"):
             state, status = "Merged", "done"
@@ -126,7 +160,7 @@ def gather(jobs):
         try:
             return fn(arg)
         except urllib.error.HTTPError as e:
-            error = f"HTTP {e.code}"
+            error = HINTS.get(e.code, f"HTTP {e.code}")
         except Exception as e:  # noqa: BLE001 - any failed read must surface on the card, not stop the others
             error = str(e) or type(e).__name__
         return {r: {"error": error} for r in (arg if isinstance(arg, list) else [arg])}
@@ -136,6 +170,24 @@ def gather(jobs):
         for part in pool.map(attempt, jobs):
             out.update(part)
     return out
+
+
+def belonging(links, sources):
+    """Child tickets and linked pull requests of the effort's own Azure DevOps tickets, one level down."""
+    ids = [x.split("/")[1] for x in links if x.startswith("ado:wi/")]
+    if not ids:
+        return []
+    get, org, _base = ado_client(sources.get("ado", {}))
+    found = set()
+    for item in get(f"{org}/_apis/wit/workitems?ids={','.join(ids)}&$expand=relations&errorPolicy=omit"
+                    "&api-version=7.1")["value"]:
+        for link in (item or {}).get("relations") or []:
+            last = urllib.parse.unquote(link["url"]).split("/")[-1]
+            if link["rel"] == "System.LinkTypes.Hierarchy-Forward":
+                found.add("ado:wi/" + last)
+            elif link["url"].startswith("vstfs:///Git/PullRequestId/"):
+                found.add("ado:pr/" + last)
+    return sorted(found)
 
 
 def read_all(refs, sources):

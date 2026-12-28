@@ -5,6 +5,8 @@
   board.py add     BOARD.json SECTION '{"id": "...", ...}' ...   (or - to read a JSON object or list from stdin)
   board.py set     BOARD.json ID field=value ...                 (field= clears it; lists and objects as JSON)
   board.py set     BOARD.json -                                  (many at once: {"ID": {"field": value}} on stdin)
+  board.py remove  BOARD.json ID                                 (added by mistake; use status=dropped for cancelled work)
+  board.py move    BOARD.json ID OTHER                           (put it before OTHER, in the same section)
   board.py refresh BOARD.json                                    (read tickets and pull requests, then render)
   board.py check | summary | render BOARD.json
 
@@ -19,12 +21,13 @@ import pathlib
 import sys
 import time
 
+if sys.version_info < (3, 9):
+    sys.exit("board.py needs Python 3.9 or later")
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import model  # noqa: E402
 import page  # noqa: E402
 import sources  # noqa: E402
-
-TOP = {"title", "goal", "links", "terms", "sources", "stale_after_hours"}
+import words  # noqa: E402
 
 
 class Refused(Exception):
@@ -50,6 +53,8 @@ def locked(path):
                     lock.unlink()
                     continue
             if time.monotonic() > deadline:
+                if not lock.exists():
+                    raise Refused(f"can't write in {path.parent}")
                 raise Refused(f"another session is writing the board; delete {lock} if none is")
             time.sleep(0.05)
     try:
@@ -61,7 +66,7 @@ def locked(path):
 
 def replace(path, text):
     temp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
-    temp.write_text(text, encoding="utf-8", newline="\n")
+    temp.write_bytes(text.encode("utf-8"))
     for attempt in range(40):
         try:
             os.replace(temp, path)
@@ -75,20 +80,38 @@ def replace(path, text):
 
 def load(path):
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise Refused(f"{path} doesn't exist; create it with init")
     except ValueError as e:
         raise Refused(f"{path} isn't valid JSON: {e}")
+    if isinstance(data, dict):
+        for section in model.SECTIONS:
+            data.setdefault(section, [])
+    return data
+
+
+def load_valid(path):
+    data = load(path)
+    bad = model.problems(data)
+    if bad:
+        raise Refused("fix the board first, with set or remove:\n  " + "\n  ".join(bad))
+    return data
 
 
 def save(path, data):
     bad = model.problems(data)
     if bad:
         raise Refused("nothing was written:\n  " + "\n  ".join(bad))
+    named = model.tracked(data)
+    data["read"] = {r: f for r, f in data.get("read", {}).items() if r in named}
+    drawn = page.render(data)  # first, so data the page can't draw is never saved
     replace(path, json.dumps(data, indent=1, ensure_ascii=False) + "\n")
     out = path.with_suffix(".html")
-    replace(out, page.render(data))
+    try:
+        replace(out, drawn)
+    except PermissionError:
+        raise Refused(f"the data was saved, but {out} is open in another program; close it, then run render")
     return out
 
 
@@ -110,8 +133,12 @@ def parse_value(text):
 
 
 def cmd_init(path, args):
-    if path.exists():
-        raise Refused(f"{path} already exists")
+    if path.suffix != ".json":
+        raise Refused("name the data file BOARD.json; the page is drawn beside it as BOARD.html")
+    for old in (path, path.with_suffix(".html")):
+        if old.exists():
+            raise Refused(f"{old} already exists")
+    path.parent.mkdir(parents=True, exist_ok=True)
     data = {"title": args.title, "goal": args.goal or "", "terms": {}, "sources": {}, "changed": now(), "read": {}}
     data.update({s: [] for s in model.SECTIONS})
     print(save(path, data))
@@ -153,7 +180,7 @@ def cmd_set(path, args):
         edits = {args.id: changes}
     with locked(path):
         data = load(path)
-        before = model.compute(data)["status"]
+        before = {} if model.problems(data) else model.compute(data)["status"]  # a broken board can still be repaired
         for ident, changes in edits.items():
             change(data, ident, changes)
         data["changed"] = now()
@@ -166,9 +193,9 @@ def cmd_set(path, args):
 
 def change(data, ident, changes):
     if ident == "board":
-        unknown = set(changes) - TOP
+        unknown = set(changes) - model.TOP
         if unknown:
-            raise Refused(f"unknown board field: {', '.join(sorted(unknown))} (allowed: {', '.join(sorted(TOP))})")
+            raise Refused(f"unknown board field: {', '.join(sorted(unknown))} (allowed: {', '.join(sorted(model.TOP))})")
         row, section = data, "board"
     else:
         section, row = find(data, ident)
@@ -181,10 +208,42 @@ def change(data, ident, changes):
         row["at"] = now()
 
 
+def cmd_remove(path, args):
+    with locked(path):
+        data = load(path)
+        section, row = find(data, args.id)
+        data[section].remove(row)
+        data["changed"] = now()
+        save(path, data)
+    print(f"{args.id}: removed from {section}")
+
+
+def cmd_move(path, args):
+    with locked(path):
+        data = load(path)
+        section, row = find(data, args.id)
+        beside, other = find(data, args.other)
+        if section != beside or row is other:
+            raise Refused(f"'{args.id}' and '{args.other}' must be two rows of the same section")
+        data[section].remove(row)
+        data[section].insert(data[section].index(other), row)
+        data["changed"] = now()
+        save(path, data)
+    print(f"{args.id}: now before {args.other}")
+
+
+def left_out(data):
+    """Work under the effort's own tickets that the board never mentions."""
+    known = model.tracked(data) | set(data.get("left_out", []))
+    found = [r for r in sources.belonging(data.get("links", []), data.get("sources", {})) if r not in known]
+    facts = sources.read_all(found, data.get("sources", {})) if found else {}
+    return [f"{model.label(r)}: {f['title']} ({f['state']})" for r, f in facts.items()
+            if f.get("status", "dropped") != "dropped"]
+
+
 def cmd_refresh(path, _args):
-    data = load(path)
-    rows = [data] + [row for s in ("items", "pieces", "asks") for row in data.get(s, [])]
-    refs = sorted({r for row in rows for r in row.get("refs", []) + row.get("links", []) if not model.is_web(r)})
+    data = load_valid(path)
+    refs = sorted(model.tracked(data))
     if not refs:
         print("no tickets or pull requests on the board")
         return
@@ -207,10 +266,20 @@ def cmd_refresh(path, _args):
     changed = [f"  {k}: {old.get(k)} -> {v}" for k, v in new.items() if old.get(k) != v]
     print(f"read {len(facts) - len(failed)} of {len(facts)}; {len(changed)} changed")
     print("\n".join(changed) if changed else "", end="\n" if changed else "")
-    unmapped = sorted({f["state"] for f in facts.values() if f.get("status") == "unknown"})
-    if unmapped:
-        print(f"no meaning set for: {', '.join(unmapped)}. Map them in sources.ado.states "
-              f"to one of todo, active, review, done, dropped")
+    unsure = sorted({(f["state"], f["status"]) for f in facts.values()
+                     if f.get("status") == "unknown" or f.get("guessed")})
+    if unsure:
+        print("states to confirm in sources.ado.states: " + ", ".join(
+            f"{state} ({'no meaning' if status == 'unknown' else 'read as ' + status})" for state, status in unsure)
+              + f". Meanings: {', '.join(model.MEANINGS)}")
+    try:
+        extra = left_out(data)
+    except Exception as e:  # noqa: BLE001 - this is a check on top of the refresh, which has already been saved
+        failed.append(f"work under the effort's tickets: {e}")
+        extra = []
+    if extra:
+        print("under this effort's tickets but not on the board (add them, or list them in the board's left_out):\n  "
+              + "\n  ".join(extra))
     if failed:
         raise Refused("couldn't read:\n  " + "\n  ".join(failed))
 
@@ -228,34 +297,40 @@ def cmd_render(path, _args):
 
 
 def cmd_summary(path, _args):
-    data = load(path)
-    c = model.compute(data)
+    data = load_valid(path)
+    c, say = model.compute(data), words.labels(data)
     names = {i["id"]: i["title"] for i in data["items"]}
-    print(f"{data['title']}: " + ", ".join(f"{n} {s}" for s, n in c["counts"].items()))
+
+    def held(ident):
+        n = len(c["holds"].get(ident, []))
+        return f" (holds up {n})" if n else ""
+
+    counts = ", ".join(f"{n} {say[s]}" for s, n in c["counts"].items())
+    print(f"{data['title']}: {counts or 'no cards yet'}")
     print(f"states read: {data.get('read_at', 'never')}")
     for p in data["pieces"]:
-        print(f"piece {p['id']} ({p['name']}): {c['status'][p['id']]}")
-    for a in data["asks"]:
-        if c["status"][a["id"]] == "ask":
-            print(f"decision for {a.get('who', '(no one named)')}: {a['id']}: {a['question']} "
-                  f"(holds up {len(c['holds'].get(a['id'], []))})")
+        print(f"{p['name']} [{p['id']}]: {say[c['status'][p['id']]]}")
+    for a in c["asks"]:
+        print(f"decision for {a.get('who', '(no one named)')}: {a['id']}: {a['question']}{held(a['id'])}")
     for s in ("blocked", "active", "review", "unknown"):
         for i in names:
             if c["status"][i] == s:
-                held = f" (can't finish before {', '.join(c['waits'][i])})" if c["waits"][i] else ""
-                print(f"{s}: {i}: {names[i]}{held}")
+                until = f" (can't finish before {', '.join(c['waits'][i])})" if c["waits"][i] else ""
+                print(f"{say[s]}: {i}: {names[i]}{until}")
     for i in c["ready"]:
-        print(f"ready to start: {i}: {names[i]}")
+        print(f"ready to start: {i}: {names[i]}{held(i)}")
     for i, s, ref, state in model.lagging(data, c["status"]):
-        print(f"ticket behind the work: {model.label(ref)} is {state}, but {i} is {s}")
+        print(f"ticket behind the work: {model.label(ref)} is {state}, but {i} is {say[s]}")
 
 
 def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
+    if hasattr(sys.stdin, "reconfigure"):
+        sys.stdin.reconfigure(encoding="utf-8-sig")  # PowerShell can start piped text with a byte order mark
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)
-    for name in ("init", "add", "set", "refresh", "check", "summary", "render"):
+    for name in ("init", "add", "set", "remove", "move", "refresh", "check", "summary", "render"):
         p = sub.add_parser(name)
         p.add_argument("board", type=pathlib.Path)
         if name == "init":
@@ -264,8 +339,11 @@ def main(argv=None):
         if name == "add":
             p.add_argument("section", choices=model.SECTIONS)
             p.add_argument("json", nargs="+")
-        if name == "set":
+        if name in ("set", "remove", "move"):
             p.add_argument("id")
+        if name == "move":
+            p.add_argument("other")
+        if name == "set":
             p.add_argument("changes", nargs="*", metavar="field=value")
     args = parser.parse_args(argv)
     try:

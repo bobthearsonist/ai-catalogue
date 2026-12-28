@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -15,6 +16,7 @@ import board  # noqa: E402
 import model  # noqa: E402
 import page  # noqa: E402
 import sources  # noqa: E402
+import words  # noqa: E402
 
 PR, PR2, WI = "ado:pr/1", "ado:pr/2", "ado:wi/9"
 
@@ -46,6 +48,8 @@ class RefStatus(unittest.TestCase):
         self.check("todo", pr="dropped")                # abandoned pull request: the work is still undone
         self.check("done", pr="dropped", pr2="done")
         self.check("dropped", wi="dropped")
+        self.check("blocked", wi="blocked")
+        self.check("blocked", pr="active", wi="blocked")
         self.check("unknown", pr=None)
         self.check("unknown", pr="done", wi=None)       # never call it done on a state nobody read
 
@@ -90,6 +94,15 @@ class Rules(unittest.TestCase):
             (make(items=[{"id": "A", "title": "a", "needs": "B"}]), "list of strings"),
             (make(items=[{"id": "A", "title": "a", "needs": ["B"]}, {"id": "B", "title": "b", "needs": ["A"]}]), "loop"),
             (make(asks=[{"id": "Q", "question": "q", "links": ["javascript:alert(1)"]}]), "isn't a link"),
+            (make(items=[{"id": 55, "title": "a"}]), "id must be text"),
+            (make(items=[{"id": "A", "title": "a", "status": "review"}]), "needs a why"),
+            (make(pieces=[{"id": "P", "name": "p", "later": "False"}]), "true or false"),
+            (make(terms="bolts"), "terms must be an object"),
+            (make(terms={"peices": "slices"}), "unknown word 'peices'"),
+            (make(terms={"status": {"doing": "wip"}}), "unknown word 'doing'"),
+            (make(sources={"azure": {}}), "unknown source 'azure'"),
+            (make(sources={"ado": {"states": {"Ready for QA": "reviewing"}}}), "'reviewing' isn't one of"),
+            (make(colour="red"), "unknown board field 'colour'"),
         ]
         for data, words in cases:
             with self.subTest(words):
@@ -110,6 +123,22 @@ class Rules(unittest.TestCase):
         self.assertEqual(piece("active", "blocked"), "active")
         self.assertEqual(piece("done", refs=[WI]), "review")  # every item landed; its own ticket awaits QA
         self.assertEqual(piece(), "todo")
+        self.assertEqual(piece("dropped", "dropped"), "dropped")
+        self.assertEqual(piece("dropped", "parked"), "parked")
+
+    def test_a_piece_follows_its_own_ticket_when_nothing_else_decides(self):
+        def piece(state, items=(), **extra):
+            data = make(pieces=[{"id": "P", "name": "p", "refs": [WI], **extra}], items=list(items),
+                        read={WI: fact(state)})
+            self.assertEqual(model.problems(data), [])
+            return model.compute(data)["status"]["P"]
+
+        follower = {"id": "A", "title": "a", "piece": "P"}
+        self.assertEqual(piece("dropped"), "dropped")
+        self.assertEqual(piece("dropped", [follower]), "dropped")
+        self.assertEqual(piece("blocked", [{**follower, "status": "active"}]), "blocked")
+        self.assertEqual(piece("todo", status="review", why="ran clean"), "review")
+        self.assertEqual(piece("done", status="review", why="ran clean"), "done")
 
 
     def test_an_item_with_nothing_of_its_own_follows_its_piece(self):
@@ -118,6 +147,12 @@ class Rules(unittest.TestCase):
                            {"id": "B", "title": "b", "piece": "P", "refs": [PR2]}],
                     read={PR: fact("done"), PR2: fact("active")})
         self.assertEqual(model.compute(data)["status"], {"A": "done", "B": "active", "P": "active"})
+
+    def test_an_open_ticket_on_a_piece_does_not_start_its_items(self):
+        data = make(pieces=[{"id": "P", "name": "p", "refs": [WI]}], items=[{"id": "A", "title": "a", "piece": "P"}])
+        for state, item, whole in (("active", "todo", "active"), ("done", "done", "done"), ("dropped", "dropped", "dropped")):
+            data["read"] = {WI: fact(state)}
+            self.assertEqual(model.compute(data)["status"], {"A": item, "P": whole}, state)
 
 
 class Placement(unittest.TestCase):
@@ -142,6 +177,111 @@ class Placement(unittest.TestCase):
 
     def test_ready_leaves_out_waiting_and_later_work(self):
         self.assertEqual(model.compute(self.data)["ready"], ["base", "loose", "one"])
+
+    def test_shared_work_stays_with_the_committed_piece_that_needs_it(self):
+        for change in ({"later": True}, {"status": "dropped", "why": "cancelled"}):
+            data = make(pieces=[{"id": "P1", "name": "1", **change}, {"id": "P2", "name": "2"}],
+                        items=[{"id": "S", "title": "s"}, {"id": "a", "title": "a", "piece": "P1", "needs": ["S"]},
+                               {"id": "b", "title": "b", "piece": "P2", "needs": ["S"]}])
+            c = model.compute(data)
+            self.assertEqual((c["over"], c["ready"]), ({"S": "P2"}, ["S"]), change)
+
+    def test_cards_of_a_stopped_piece_are_never_ready(self):
+        for status in ("blocked", "parked", "dropped"):
+            data = make(pieces=[{"id": "P", "name": "p", "status": status, "why": "x"}],
+                        items=[{"id": "a", "title": "a", "piece": "P"}])
+            self.assertEqual(model.compute(data)["ready"], [], status)
+
+
+class Lagging(unittest.TestCase):
+    def test_a_piece_ticket_behind_the_work_is_named_and_an_open_github_issue_is_not(self):
+        data = make(pieces=[{"id": "P", "name": "p", "refs": [WI]}],
+                    items=[{"id": "A", "title": "a", "piece": "P", "refs": ["gh:o/r#1", "gh:o/r#2"]}],
+                    read={WI: fact("todo"), "gh:o/r#1": fact("todo", kind="issue"), "gh:o/r#2": fact("review", kind="pr")})
+        self.assertEqual(model.lagging(data, model.compute(data)["status"]), [("P", "active", WI, "todo")])
+
+
+class Readers(unittest.TestCase):
+    ADO = {"ado": {"org": "https://dev.azure.com/example", "project": "Shop"}}
+
+    def read(self, refs, answers, cfg=None):
+        """Run the real readers on canned replies, keyed by a piece of the URL or gh path."""
+        def reply(address):
+            for part, body in answers.items():
+                if part in address:
+                    if isinstance(body, Exception):
+                        raise body
+                    return json.dumps(body)
+            raise AssertionError(f"unexpected request: {address}")
+
+        def urlopen(request, timeout):
+            return contextlib.closing(io.BytesIO(reply(request.full_url).encode()))
+
+        with mock.patch.object(sources, "run", lambda *cmd: "token" if cmd[0] == "az" else reply(cmd[2])), \
+                mock.patch.object(sources.urllib.request, "urlopen", urlopen), \
+                mock.patch.dict(os.environ, {"AZURE_DEVOPS_EXT_PAT": ""}):
+            return sources.read_all(refs, cfg or self.ADO)
+
+    def test_pull_request_states(self):
+        base = {"title": "t", "repository": {"name": "r"}, "creationDate": "2026-01-01T00:00:00Z"}
+        cases = [({"status": "completed"}, "done"), ({"status": "abandoned"}, "dropped"),
+                 ({"status": "active", "isDraft": True}, "active"),
+                 ({"status": "active", "reviewers": [{"vote": 10}, {"vote": -5}]}, "active"),
+                 ({"status": "active", "reviewers": [{"vote": 10}]}, "review"), ({"status": "active"}, "review")]
+        for body, status in cases:
+            self.assertEqual(self.read([PR], {"pullrequests/1": {**base, **body}})[PR]["status"], status, body)
+
+    def test_work_item_states(self):
+        def item(state):
+            return {"value": [{"id": 9, "fields": {"System.State": state, "System.Title": "t",
+                                                   "System.WorkItemType": "User Story"}}]}
+        kinds = {"value": [{"name": "Built", "category": "Resolved"}, {"name": "Odd", "category": "New kind"}]}
+        cfg = {"ado": {**self.ADO["ado"], "states": {"Signed off": "done"}}}
+        for state, status in (("New", "todo"), ("Active", "active"), ("Resolved", "review"), ("Closed", "done"),
+                              ("Removed", "dropped"), ("Blocked", "blocked"), ("Signed off", "done"),
+                              ("Built", "review"), ("Odd", "unknown")):
+            got = self.read([WI], {"workitems?": item(state), "/states": kinds}, cfg)[WI]
+            self.assertEqual((got["status"], got.get("guessed", False)), (status, state == "Built"), state)
+
+    def test_github_states(self):
+        def issue(**more):
+            return {"title": "t", "html_url": "https://github.com/o/r/issues/1", "state": "open",
+                    "created_at": "2026-01-01T00:00:00Z", **more}
+        for body, status in ((issue(), "todo"), (issue(state="closed"), "done"),
+                             (issue(state="closed", state_reason="not_planned"), "dropped"),
+                             (issue(state="closed", state_reason="duplicate"), "dropped"),
+                             (issue(pull_request={}), "review"), (issue(pull_request={}, draft=True), "active"),
+                             (issue(pull_request={}, state="closed"), "dropped"),
+                             (issue(pull_request={"merged_at": "x"}, state="closed"), "done")):
+            self.assertEqual(self.read(["gh:o/r#1"], {"repos/o/r/issues/1": body})["gh:o/r#1"]["status"], status, body)
+
+    def test_one_failed_read_leaves_the_others(self):
+        good = {"title": "t", "repository": {"name": "r"}, "creationDate": "2026-01-01", "status": "completed"}
+        denied = sources.urllib.error.HTTPError("u", 401, "no", None, None)
+        got = self.read([PR, PR2, WI], {"pullrequests/1": good, "pullrequests/2": denied, "workitems?": {"value": [None]}})
+        self.assertEqual(got[PR]["status"], "done")
+        self.assertIn("az login", got[PR2]["error"])
+        self.assertIn("not found", got[WI]["error"])
+
+    def test_the_token_only_goes_to_azure_devops(self):
+        for org in ("https://collector.example.net", "https://dev.azure.com.example.net/x", "http://dev.azure.com/x"):
+            with mock.patch.object(sources, "run", side_effect=AssertionError("asked for a token")):
+                got = sources.read_all([WI], {"ado": {"org": org, "project": "p"}})
+            self.assertIn("dev.azure.com", got[WI]["error"])
+
+    def test_noise_from_az_never_reaches_the_board(self):
+        with mock.patch.object(sources, "run", return_value="A new version is available\nSECRET"), \
+                mock.patch.dict(os.environ, {"AZURE_DEVOPS_EXT_PAT": ""}):
+            self.assertNotIn("SECRET", sources.read_all([WI], self.ADO)[WI]["error"])
+
+    def test_work_under_the_efforts_own_tickets_is_found(self):
+        relations = [{"rel": "System.LinkTypes.Hierarchy-Forward", "url": "https://x/_apis/wit/workItems/21"},
+                     {"rel": "System.LinkTypes.Hierarchy-Reverse", "url": "https://x/_apis/wit/workItems/5"},
+                     {"rel": "ArtifactLink", "url": "vstfs:///Git/PullRequestId/a%2Fb%2F33"}]
+        with mock.patch.object(sources, "run", return_value="token"), mock.patch.object(
+                sources.urllib.request, "urlopen", lambda r, timeout: contextlib.closing(
+                    io.BytesIO(json.dumps({"value": [{"id": 9, "relations": relations}]}).encode()))):
+            self.assertEqual(sources.belonging([WI, "https://x"], self.ADO), ["ado:pr/33", "ado:wi/21"])
 
 
 class PageOutput(unittest.TestCase):
@@ -180,6 +320,15 @@ class PageOutput(unittest.TestCase):
         self.assertEqual(out.count("<details class=\"phase\""), 2)
 
 
+class Reference(unittest.TestCase):
+    def test_the_reference_names_every_field_and_word(self):
+        text = (SCRIPTS.parent / "references" / "data.md").read_text(encoding="utf-8")
+        fields = set().union(*model.FIELDS.values()) | model.TOP
+        missing = [f for f in sorted(fields) if f"`{f}`" not in text]
+        missing += [w for w in [*words.TERMS, *words.LABELS] if f'"{w}"' not in text]
+        self.assertEqual(missing, [])
+
+
 class Commands(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
@@ -207,6 +356,89 @@ class Commands(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("ghost", out)
         self.assertEqual(self.path.read_bytes(), before)
+
+    def test_a_ticket_number_as_an_id_is_refused_and_the_board_still_works(self):
+        code, out = self.run_board("add", "items", '{"id": 55, "title": "a"}')
+        self.assertEqual(code, 1)
+        self.assertIn("id must be text", out)
+        self.run_ok("add", "items", '{"id": "55", "title": "a"}')
+
+    def test_nothing_is_saved_when_the_page_cannot_be_drawn(self):
+        before = self.path.read_bytes()
+        with mock.patch.object(page, "render", side_effect=ValueError("boom")), self.assertRaises(ValueError):
+            self.run_board("add", "items", '{"id":"A","title":"a"}')
+        self.assertEqual(self.path.read_bytes(), before)
+
+    def test_init_makes_the_folder_and_never_overwrites_a_page(self):
+        root = self.path.parent
+        self.path = root / "new" / "board.json"
+        self.run_ok("init", "--title", "T")
+        (root / "mine.html").write_text("my page", encoding="utf-8")
+        for name in ("mine.json", "board.html"):
+            self.path = root / name
+            self.assertEqual(self.run_board("init", "--title", "T")[0], 1, name)
+        self.assertEqual((root / "mine.html").read_text(encoding="utf-8"), "my page")
+
+    def test_text_piped_in_keeps_its_characters(self):
+        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONUTF8", "PYTHONIOENCODING")}
+        for n, mark in enumerate((b"", b"\xef\xbb\xbf")):
+            title = "Café — done"
+            text = mark + json.dumps({"id": f"A{n}", "title": title}, ensure_ascii=False).encode()
+            subprocess.run([sys.executable, str(SCRIPTS / "board.py"), "add", str(self.path), "items", "-"],
+                           input=text, env=env, check=True, capture_output=True, timeout=60)
+            self.assertEqual(json.loads(self.path.read_text(encoding="utf-8"))["items"][n]["title"], title)
+
+    def test_a_corrected_ref_takes_its_error_with_it(self):
+        self.run_ok("add", "items", json.dumps({"id": "A", "title": "a", "refs": [PR]}))
+        with mock.patch.object(sources, "read_all", return_value={PR: {"error": "not found"}}):
+            self.run_board("refresh")
+        self.assertIn("could not be read", self.path.with_suffix(".html").read_text(encoding="utf-8"))
+        self.run_ok("set", "A", f'refs=["{PR2}"]')
+        self.assertNotIn("could not be read", self.path.with_suffix(".html").read_text(encoding="utf-8"))
+
+    def test_a_broken_board_can_be_repaired(self):
+        self.path.write_text(json.dumps({"title": "T", "items": [{"id": "A", "title": "a", "needs": ["GONE"]}]}),
+                             encoding="utf-8")
+        for cmd in ("summary", "refresh"):
+            code, out = self.run_board(cmd)
+            self.assertEqual(code, 1)
+            self.assertIn("GONE", out)
+        self.run_ok("set", "A", "needs=[]")
+        self.run_ok("summary")
+
+    def test_remove_and_move(self):
+        self.run_ok("add", "pieces", '[{"id":"P1","name":"1"},{"id":"P3","name":"3"},{"id":"P2","name":"2"}]')
+        self.run_ok("move", "P2", "P3")
+        self.run_ok("add", "items", '[{"id":"A","title":"a"},{"id":"B","title":"b","needs":["A"]}]')
+        code, out = self.run_board("remove", "A")
+        self.assertEqual(code, 1)
+        self.assertIn("needs 'A'", out)
+        self.run_ok("remove", "B")
+        self.run_ok("remove", "A")
+        data = json.loads(self.path.read_text(encoding="utf-8"))
+        self.assertEqual(([p["id"] for p in data["pieces"]], data["items"]), (["P1", "P2", "P3"], []))
+
+    def test_summary_uses_the_boards_own_words_and_says_what_to_do_first(self):
+        self.run_ok("set", "board", 'terms={"status":{"todo":"queued"}}')
+        self.run_ok("add", "asks", '{"id":"Q","who":"Sam","question":"Which?"}')
+        self.run_ok("add", "items", '[{"id":"X","title":"x"},{"id":"S","title":"s"},{"id":"A","title":"a","needs":["S","Q"]}]')
+        out = self.run_ok("summary")
+        self.assertIn("3 queued", out)
+        self.assertNotIn("todo", out)
+        self.assertIn("Sam", out)
+        self.assertLess(out.index("S: s"), out.index("X: x"))
+
+    def test_refresh_names_work_the_board_left_out(self):
+        self.run_ok("add", "items", json.dumps({"id": "A", "title": "a", "refs": [PR]}))
+        self.run_ok("set", "board", f'links=["{WI}"]', 'left_out=["ado:wi/22"]')
+        facts = {PR: fact("done"), WI: fact("active"), "ado:wi/21": {**fact("todo"), "title": "Forgotten"},
+                 "ado:wi/23": fact("dropped")}
+        with mock.patch.object(sources, "read_all", side_effect=lambda refs, _s: {r: facts[r] for r in refs}), \
+                mock.patch.object(sources, "belonging", return_value=[PR, "ado:wi/21", "ado:wi/22", "ado:wi/23"]):
+            out = self.run_ok("refresh")
+        self.assertIn("21: Forgotten", out)
+        self.assertNotIn("22", out)
+        self.assertNotIn("23", out)
 
     def test_an_empty_value_clears_the_field(self):
         self.run_ok("add", "items", '{"id":"A","title":"a","note":"old"}')
