@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,7 +39,9 @@ function check(content, ...options) {
 
 const fence = (body, caption = 'What the picture shows.', language = 'mermaid') =>
   `\`\`\`${language}\n${body}\n\`\`\`\n${caption ? `\n${caption}\n` : ''}`;
+const neutral = '%%{init: {"theme": "neutral"}}%%';
 const graph = (body, caption) => fence(`graph TB\n${body}`, caption);
+const coloured = (body, caption = 'Red is hot.') => fence(`${neutral}\ngraph TB\n${body}`, caption);
 const codes = (content, ...options) => check(content, ...options).problems.map((item) => item.code);
 const messages = (content, ...options) => check(content, ...options).problems.map((item) => item.message);
 const has = (code, content, ...options) => codes(content, ...options).includes(code);
@@ -137,17 +139,59 @@ const messagesBetween = (count) =>
 
 each(
   'too-many-elements',
-  [graph(chain(16)), fence(`sequenceDiagram\n${messagesBetween(9)}`)],
+  [graph(chain(16)), fence(`sequenceDiagram\n${messagesBetween(7)}`)],
   [
     graph(chain(15)),
     graph(`subgraph one\n${chain(15)}\nend`),
-    fence(`sequenceDiagram\n${messagesBetween(8)}`),
+    fence(`sequenceDiagram\n${messagesBetween(6)}`),
   ],
 );
 
+const band = 'rect rgb(255, 240, 217)\n  a->>b: ask\nend';
+
+each(
+  'unreadable-on-dark',
+  [
+    fence('graph TB\na:::hot -->|sends| b\nclassDef hot fill:#fde4e2', 'Red fails.'),
+    fence(`sequenceDiagram\n${band}`, 'Today, in amber.'),
+    fence(`${neutral}\nsequenceDiagram\nactor a\nparticipant b\n${band}`, 'Today, in amber.'),
+    fence(`${neutral}\nsequenceDiagram\na->>b: ask`),
+    fence(`${neutral}\nstateDiagram-v2\na --> b: paid`),
+    fence('---\nconfig:\n  theme: neutral\n---\nstateDiagram-v2\na --> b: paid'),
+  ],
+  [
+    graph('a -->|sends| b'),
+    fence(`${neutral}\ngraph TB\na:::hot -->|sends| b\nclassDef hot fill:#fde4e2`, 'Red fails.'),
+    fence(`${neutral}\nsequenceDiagram\nparticipant a\nparticipant b\n${band}`, 'Today, in amber.'),
+    fence('---\nconfig:\n  theme: neutral\n---\ngraph TB\na:::hot -->|sends| b', 'Red fails.'),
+    fence('sequenceDiagram\nactor a\na->>b: ask'),
+    fence('stateDiagram-v2\na --> b: paid'),
+  ],
+);
+
+each(
+  'unnumbered-diagram',
+  [graph('a -->|sends| b', '*D1. Sending.*') + graph('b -->|stores| c', '*Storing.*')],
+  [
+    graph('a -->|sends| b', 'Only one diagram.'),
+    graph('a -->|sends| b', '*D1. Sending.*') + graph('b -->|stores| c', '**D2.** Storing.'),
+    graph('a -->|sends| b', 'Figure 1: sending.') + graph('b -->|stores| c', 'Figure 2: storing.'),
+  ],
+);
+
+test('the examples the skill tells people to copy pass on every host', { skip }, () => {
+  const examples = resolve(dirname(script), '../references');
+  const paths = readdirSync(examples).filter((name) => name.endsWith('.md')).map((name) => join(examples, name));
+  for (const host of ['github', 'azure-devops']) {
+    const { status, stdout } = run([...paths, '--host', host]);
+    assert.equal(status, 0, stdout);
+    assert.doesNotMatch(stdout, /: warning /);
+  }
+});
+
 test('--max-elements changes the graph limit but not the sequence limit', { skip }, () => {
   assert.ok(has('too-many-elements', graph(chain(3)), '--max-elements', '2'));
-  assert.ok(!has('too-many-elements', fence(`sequenceDiagram\n${messagesBetween(8)}`), '--max-elements', '2'));
+  assert.ok(!has('too-many-elements', fence(`sequenceDiagram\n${messagesBetween(6)}`), '--max-elements', '2'));
 });
 
 const long = 'x'.repeat(46);
@@ -174,7 +218,7 @@ test('every node form is read with its label', { skip }, () => {
   ];
   for (const form of forms) {
     for (const node of [form, `${form}:::hot`]) {
-      const { diagrams, problems } = check(graph(`${node} -->|sends| z`, 'Red is hot.'));
+      const { diagrams, problems } = check(coloured(`${node} -->|sends| z`));
       assert.deepEqual([diagrams[0].elements, diagrams[0].lines], [2, 1], node);
       assert.deepEqual(problems, [], node);
     }
@@ -228,7 +272,7 @@ test('arrows inside labels are not lines, and other statements are not elements'
     'click a "https://example.com/a-->b" "tip"',
     '%% d --> e',
   ].join('\n');
-  const { diagrams, problems } = check(graph(body, 'Red is hot.'));
+  const { diagrams, problems } = check(coloured(body));
   assert.deepEqual([diagrams[0].elements, diagrams[0].lines, problems], [3, 2, []]);
 });
 
@@ -260,7 +304,9 @@ test('state diagram forms', { skip }, () => {
     'Running:::hot --> Idle : done',
   ].join('\n');
   const { diagrams, problems } = check(fence(body, 'Red is busy.'));
-  assert.deepEqual([diagrams[0].elements, diagrams[0].lines, problems], [3, 6, []]);
+  // Colours are always flagged on a state diagram; this test is about reading its forms.
+  const found = problems.map((item) => item.code);
+  assert.deepEqual([diagrams[0].elements, diagrams[0].lines, found], [3, 6, ['unreadable-on-dark']]);
 });
 
 test('sequence participants are counted once, however they are named', { skip }, () => {
@@ -342,11 +388,11 @@ test('azure-devops syntax', { skip }, () => {
 });
 
 test('a bare .mmd file is one diagram and needs no caption', { skip }, () => {
-  const { status, stdout } = run([write('graph TB\n  a --> b\n  a:::hot\n', 'mmd'), '--json']);
+  const { status, stdout } = run([write(`${neutral}\ngraph TB\n  a --> b\n  a:::hot\n`, 'mmd'), '--json']);
   const [page] = JSON.parse(stdout).pages;
   assert.equal(status, 1);
   assert.deepEqual(page.diagrams.map((diagram) => diagram.line), [1]);
-  assert.deepEqual(page.problems.map((item) => [item.code, item.line]), [['unlabelled-line', 2]]);
+  assert.deepEqual(page.problems.map((item) => [item.code, item.line]), [['unlabelled-line', 3]]);
 });
 
 test('stdin and non-ASCII labels survive a cp1252 console', { skip }, () => {
@@ -376,7 +422,7 @@ test('exit codes and the text summary', { skip }, () => {
 });
 
 test('--render without mmdc warns once per page', { skip }, () => {
-  const page = write(`${graph('a -->|sends| b')}\n${graph('a -->|sends| b')}`);
+  const page = write(`${graph('a -->|sends| b', 'D1. Sending.')}\n${graph('a -->|sends| b', 'D2. Sending.')}`);
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'PATH'));
   const where = spawnSync(python, ['-c', 'import sys; print(sys.executable)'], { encoding: 'utf8' }).stdout.trim();
   const result = spawnSync(where, [script, page, '--json', '--render', join(folder, 'none')], {
