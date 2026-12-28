@@ -1,16 +1,15 @@
 ---
 name: status-board
 description: >-
-  Build and keep current a status board for a body of work split into smaller
-  pieces: one data-backed HTML page showing each piece in delivery order, the
-  shared work that must land first, what is in flight or blocked, what is ready
-  to start and which decisions are open. Use when the user asks for a status
-  board, dashboard, tracker, slice board or progress picture for a feature,
-  migration or multi-session effort; keeps losing track of work spread over many
-  tickets or pull requests; asks what is blocked, waiting on someone or ready to
-  pick up across it; or says a board is stale. Also use when an effort's notes or
-  plan link to its status board and the work has changed. Not for a single pull
-  request, a sprint board in a tracker, charts of numbers, listing plans
+  Use before making, sketching or updating anything that shows where a body of
+  work stands: a status board, status page, dashboard, tracker, slice board or
+  progress picture for a feature, migration or multi-session effort. Also use
+  when the user keeps losing track of work spread over many tickets or pull
+  requests, asks what is blocked, waiting on someone or ready to pick up across
+  it, or says a board is stale; and when an effort's notes or plan link to a
+  status board and the work has changed, such as a merged pull request. Draws the
+  page from one data file and reads statuses from the trackers. Not for a single
+  pull request, a sprint board in a tracker, charts of numbers, listing plans
   (`plan-docs`), or a one-off diagram of steps or architecture (`diagrams`).
 ---
 
