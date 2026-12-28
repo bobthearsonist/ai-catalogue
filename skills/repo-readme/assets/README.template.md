@@ -9,6 +9,11 @@ flowchart LR
     this -->|"<what comes out>"| output(["<who uses it>"])
 ```
 
+## Core requirements
+
+1. <Something it must do or never do, in one sentence a user could check. Fewer
+   than ten in all: why it exists and what it does, not how.>
+
 ## At a glance
 
 | | |
@@ -28,10 +33,10 @@ through an app's interface.>
 | --- | --- |
 | `<folder>/` | <Its responsibility> |
 
-## Read more
-
-- **<What the reader wants to do>:** [<Page title>](docs/<page>.md)
-
 ## Rules for contributors
 
 - <A rule whose breach causes harm and which no tool enforces>
+
+## Links
+
+- **<What the reader wants to do>:** [<Page title>](docs/<page>.md)
