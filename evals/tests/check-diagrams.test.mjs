@@ -71,6 +71,12 @@ each(
   ],
 );
 
+test('a caption on the wrong side is told apart from a missing one', { skip }, () => {
+  const drawing = graph('a -->|sends| b', '');
+  assert.match(messages(`*D1. One.*\n\n${drawing}`)[0], /above it/);
+  assert.match(messages(`Some text.\n\n${drawing}`)[0], /no caption/);
+});
+
 each(
   'unlabelled-line',
   [
@@ -194,6 +200,14 @@ each(
     fence('graph LR\na["1. Table"] --> b["2. Copy"] --> c["3. Screen"] --> d["4. Letters"] --> e["5. Drop"]', 'A line means "first".'),
   ],
 );
+
+test('a bracket outside quotes is an error, because Mermaid cannot read it', { skip }, () => {
+  for (const body of ['a -->|gone [REMOVED]| b', 'a -- gone [REMOVED] --> b', 'a[Cache [NEW]] -->|sends| b', 'a[Cache (new)] -->|sends| b'])
+    assert.ok(has('does-not-render', graph(body)), body);
+  for (const body of ['a -->|"gone [REMOVED]"| b', 'a -- "gone [REMOVED]" --> b', 'a["Cache [NEW]"] -->|sends| b', 'a([Buyer]) -->|sends| b[(Store)]',
+    'a{{Six}} -->|sends| b[[Queue]]', 'a@{ shape: rect, label: "Cache [NEW]" } -->|sends| b'])
+    assert.ok(!has('does-not-render', graph(body)), body);
+});
 
 test('a statement where the type should be is an error, not a clean page', { skip }, () => {
   const colours = 'classDef new fill:#e3f4e7';

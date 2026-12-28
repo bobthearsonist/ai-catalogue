@@ -80,6 +80,8 @@ graph TB
 
 - **Keep that order:** `init`, the type, the content, then only the classes you use.
   A class above the type line stops the drawing from rendering.
+- **Quote every label**, in boxes and on lines: `-->|"[REMOVED] sends it"|`. A
+  bracket outside quotes stops the drawing too.
 - **Start every drawing with that `init` line**, the second and third on a page
   too, so that they all look alike, on a light page and on a dark one. Two types
   also need a panel behind them, or their lines disappear on a dark page: a
@@ -117,7 +119,12 @@ graph TB
 2. Open each image and look for text that is cut off or overlaps, lines that run
    through boxes, a main path that goes backwards, and colours the key doesn't
    explain. Fix, render and look again.
-3. If nothing can render here, say so in your reply.
+3. When nothing can run here, say so in your reply and check each drawing by eye:
+   - the `init` line first, then the type
+   - every label in quotes, and every line labelled
+   - a sequence inside a band, a state machine inside one outer state
+   - at most four boxes side by side
+   - under it, not above, a caption with its number, its job and its colours
 
 When you change a drawing someone already accepted, keep its layout and change
 only what was asked. Never drop a drawing without saying so.

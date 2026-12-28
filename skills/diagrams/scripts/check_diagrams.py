@@ -96,6 +96,7 @@ class Diagram:
     language: str
     colon_fence: bool = False
     caption: str = ""
+    captioned_above: bool = False
     type: str = ""
 
 
@@ -126,6 +127,8 @@ class Content:
     containers: set = field(default_factory=set)
     parents: dict = field(default_factory=dict)
     blocks: list = field(default_factory=list)
+    # Labels with a bracket outside quotes, as (line, label).
+    unquoted: list = field(default_factory=list)
     # Lines of the links with no band or outer state behind them.
     bare_links: list = field(default_factory=list)
     styled: bool = False
@@ -134,6 +137,15 @@ class Content:
         self.lines_of.setdefault(name, line)
         if label is not None:
             self.labels[name] = label
+
+    def read_label(self, raw, line):
+        """Clean a label as written, noting a bracket that Mermaid would read as the start of a shape."""
+        if raw is None:
+            return None
+        label = clean_label(raw)
+        if not raw.strip().startswith('"') and re.search(r"[\[\](){}]", raw):
+            self.unquoted.append((line, label))
+        return label
 
     def add_class(self, name, class_name):
         self.classes.setdefault(name, set()).add(class_name)
@@ -175,7 +187,9 @@ def find_diagrams(lines):
             end += 1
         if language in ("mermaid", "plantuml"):
             body = "\n".join(dedent(line, len(indent)) for line in lines[index + 1:end])
-            diagrams.append(Diagram(index + 1, index + 2, body, language, bool(colon), caption_after(lines, end)))
+            above = next((line for line in reversed(lines[:index]) if line.strip()), "")
+            diagrams.append(Diagram(index + 1, index + 2, body, language, bool(colon), caption_after(lines, end),
+                                    bool(NUMBERED_CAPTION.match(above.strip()))))
         index = end + 1
     return diagrams
 
@@ -263,7 +277,7 @@ def clean_label(text):
 
 
 def read_shape(text, index):
-    """Return (label, end) for the shape opening at index, or (None, index)."""
+    """Return (label as written, end) for the shape opening at index, or (None, index)."""
     for opener, closers in SHAPES:
         if not text.startswith(opener, index):
             continue
@@ -274,7 +288,7 @@ def read_shape(text, index):
         found = [(position, closer) for position, closer in found if position >= 0]
         if found:
             position, closer = min(found)
-            return clean_label(text[start:position]), position + len(closer)
+            return text[start:position], position + len(closer)
     return None, index
 
 
@@ -295,7 +309,8 @@ def read_node(text, index, graph, line, edge_ids):
     name, index = match[0], match.end()
     if name in edge_ids and text.startswith("@{", index):
         return None, statement_end(text, index)
-    label, index = read_shape(text, index)
+    raw, index = read_shape(text, index)
+    label = graph.read_label(raw, line)
     if text.startswith("@{", index):
         label, index = read_attributes(text, index)
     graph.add(name, line, label)
@@ -321,7 +336,7 @@ def read_group(text, index, graph, line_at, edge_ids):
 
 
 def read_link(text, index):
-    """Return (arrow, label, end) for the line starting at index, or None."""
+    """Return (arrow, label as written, end) for the line starting at index, or None."""
     whole = WHOLE_LINK.match(text, index)
     if whole:
         arrow, label, end = whole[0], "", whole.end()
@@ -331,10 +346,10 @@ def read_link(text, index):
         if not closing:
             return None
         arrow = ("-" + closing[0]) if opening[1] == "-." else closing[0]
-        label, end = clean_label(text[opening.end():closing.start()]), closing.end()
+        label, end = text[opening.end():closing.start()], closing.end()
     piped = re.compile(r'\s*\|(\s*"[^"]*"\s*|[^|]*)\|').match(text, end)
     if piped:
-        label, end = clean_label(piped[1]), piped.end()
+        label, end = piped[1], piped.end()
     return arrow, label, end
 
 
@@ -403,7 +418,8 @@ def read_chain(source, index, graph, line_at, edge_ids):
         link = read_link(source, start)
         if not link:
             break
-        arrow, label, end = link
+        arrow, raw, end = link
+        label = graph.read_label(raw, line_at(start))
         targets, index = read_group(source, skip_blank(source, end), graph, line_at, edge_ids)
         if not arrow.startswith("~"):
             graph.links += [Link(a, b, arrow, label, line_at(start)) for a in sources for b in targets]
@@ -526,6 +542,8 @@ def read_content(diagram, source):
 def check_caption(diagram, content):
     if not diagram.caption:
         yield problem(diagram.line, "error", "no-caption",
+                      "its caption is above it: move it under the diagram, where every other page has it"
+                      if diagram.captioned_above else
                       "the diagram has no caption: add a sentence under it saying what it shows")
     if content.styled and not KEY_WORDS.search(diagram.caption):
         yield problem(diagram.line, "error", "colour-without-key",
@@ -545,6 +563,13 @@ def check_links(diagram, content):
 
 def label_lines(label):
     return [re.sub(r"<[^<>]*>|\*\*", "", part).strip() for part in re.split(r"<br\s*/?>|\\n|\n", label)]
+
+
+def check_quotes(content):
+    for line, label in content.unquoted:
+        yield problem(line, "error", "does-not-render",
+                      f'the label {label} has a bracket outside quotes, which Mermaid cannot read: '
+                      'put the whole label in "quotes"')
 
 
 def check_labels(content):
@@ -749,6 +774,7 @@ def check_diagram(diagram, args, bare):
     if not bare:
         problems.extend(check_caption(diagram, content))
     problems.extend(check_links(diagram, content))
+    problems.extend(check_quotes(content))
     problems.extend(check_labels(content))
     problems.extend(check_conditions(content))
     problems.extend(check_changes(content))

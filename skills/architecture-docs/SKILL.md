@@ -14,8 +14,13 @@ description: >-
 # Architecture docs
 
 Architecture docs are drawings with a little text beside them. Each one answers
-one question. [arc42](https://docs.arc42.org/) says what it holds. Load `diagrams`
-before you draw and `doc-style` before you write.
+one question. [arc42](https://docs.arc42.org/) says what it holds.
+
+1. **Load the `diagrams` skill first**, also when you update a page. It has a tested
+   example of each drawing below, with the colours and marks they share.
+2. Draw the three drawings, then any other that a question still needs.
+3. Load `doc-style`, and write only what a drawing can't show.
+4. Check the pages as `diagrams` says, then as the last section here says.
 
 ## Start with three drawings
 

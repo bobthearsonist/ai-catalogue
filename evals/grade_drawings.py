@@ -19,34 +19,63 @@ import tempfile
 from pathlib import Path
 
 CHECKER = Path(__file__).resolve().parent.parent / "skills/diagrams/scripts/check_diagrams.py"
-# An answer often wraps its page in an outer fence.
-WRAPPED = re.compile(r"\A(?:[^\n]*\n)*?(~{3,}|`{4,})[ \t]*(?:markdown|md)[ \t]*\n(.*?)\n\1", re.DOTALL)
+FENCE = re.compile(r"\s*(`{3,}|~{3,})[ \t]*(\S*)")
+
+
+def pages(text):
+    """The Markdown pages in an answer: what each ```markdown fence holds, or the whole answer.
+
+    An outer fence is often no longer than the ```mermaid fences inside it. A fence with a
+    language opens one, so a bare fence closes the innermost.
+    """
+    found, page, inner = [], None, None
+    for line in text.split("\n"):
+        fence = FENCE.match(line)
+        if page is None:
+            if fence and fence[2] in ("markdown", "md"):
+                page, inner = [], None
+            continue
+        if fence and inner is None and not fence[2]:
+            found.append("\n".join(page))
+            page = None
+            continue
+        if fence:
+            inner = fence[1] if inner is None else None if fence[1].startswith(inner) and not fence[2] else inner
+        page.append(line)
+    if page is not None:
+        found.append("\n".join(page))
+    return found or [text]
 
 
 def answer(trace):
     transcript = json.loads(trace.read_text(encoding="utf-8").splitlines()[0])["transcript"]
-    text = transcript.get("finalText") or ""
-    wrapped = WRAPPED.match(text)
-    return wrapped[2] if wrapped else text
+    return transcript.get("finalText") or ""
 
 
-def grade(text, render):
+def grade(text, render=False):
     """Return the number of drawings, how many are clean, and the problem codes."""
     with tempfile.TemporaryDirectory() as folder:
-        page = Path(folder) / "answer.md"
-        page.write_text(text, encoding="utf-8")
-        command = [sys.executable, str(CHECKER), str(page), "--host", "github", "--json"]
+        files = []
+        for number, page in enumerate(pages(text), 1):
+            files.append(Path(folder) / f"page-{number}.md")
+            files[-1].write_text(page, encoding="utf-8")
+        command = [sys.executable, str(CHECKER), *map(str, files), "--host", "github", "--json"]
         if render:
             command += ["--render", folder]
         done = subprocess.run(command, capture_output=True, encoding="utf-8")
         if done.returncode == 2:
             sys.exit(done.stderr)
-        report = json.loads(done.stdout)["pages"][0]
-    starts = [drawing["line"] for drawing in report["diagrams"]]
-    ends = starts[1:] + [float("inf")]
-    problems = report["problems"]
-    clean = sum(not any(start <= item["line"] < end for item in problems) for start, end in zip(starts, ends))
-    return len(starts), clean, {(item["code"], item["line"]) for item in problems}
+        reports = json.loads(done.stdout)["pages"]
+    drawings = clean = 0
+    codes = []
+    for report in reports:
+        starts = [drawing["line"] for drawing in report["diagrams"]]
+        ends = starts[1:] + [float("inf")]
+        problems = report["problems"]
+        drawings += len(starts)
+        clean += sum(not any(start <= item["line"] < end for item in problems) for start, end in zip(starts, ends))
+        codes += [item["code"] for item in problems]
+    return drawings, clean, codes
 
 
 def main():
@@ -66,7 +95,7 @@ def main():
                 continue
             drawings, clean, problems = grade(answer(trace), args.render)
             total.update(answers=1, drawn=drawings > 0, drawings=drawings, clean=clean)
-            codes.update(code for code, _ in problems)
+            codes.update(problems)
         print(f"{arm:8} {total['drawn']} of {total['answers']} answers have a drawing, "
               f"{total['clean']} of {total['drawings']} drawings are clean")
         for code, times in codes.most_common():

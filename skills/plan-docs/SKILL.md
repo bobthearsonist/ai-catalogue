@@ -33,27 +33,33 @@ is dropped, so treat every plan you find as live work without opening it.
 ## Content
 
 A plan that changes how a system works opens with drawings, so that a reader sees
-the change before reading about it. Load `diagrams` before you draw them, and
-`architecture-docs` for what the text must hold.
+the change before reading about it.
 
-| | Drawing | Answers | Draw it |
-|---|---|---|---|
-| D1 | Change map | What is new, changed and removed? | Always |
-| D2 | Today and after, in one sequence | How will it behave differently? | Always |
-| D3 | Step graph | What can be built side by side, and what waits? | When the steps branch; a straight line is a list |
+1. **Load the `diagrams` skill first.** It has a tested example of each drawing
+   below, with the colours and marks they share. Load `architecture-docs` too when
+   the design needs more text than this section asks for.
+2. **Settle open questions** as far as anyone can answer them, so that you draw the
+   path that was chosen and not its alternatives.
+3. **Draw:**
 
-Draw the path that was chosen, not the alternatives, and settle open questions
-before you draw. Under the drawings:
+   | | Drawing | Answers | Draw it |
+   |---|---|---|---|
+   | D1 | Change map | What is new, changed and removed? | Always |
+   | D2 | Today and after, in one sequence | How will it behave differently? | Always |
+   | D3 | Step graph | What can be built side by side, and what waits? | When the steps branch; a straight line is a list |
 
-- **Requirements:** what the change must achieve or keep true that the drawings
-  don't show, and what it leaves out if a reader would assume otherwise. Fewer than
-  ten, one sentence each.
-- **Steps:** what each one changes and decides, the docs pages and drawings it makes
-  wrong, and a result someone can observe. A defect the goal has to deal with goes
-  in its step. When the work has a status board, link to it and leave states out.
-- **Open questions:** only what nobody can answer yet, each naming the step it
-  blocks. Mark the part it affects `[UNCONFIRMED]` in the drawing. An answer that
-  later steps build on replaces its question.
+4. **Write under the drawings:**
+   - **Requirements:** what the change must achieve or keep true that the drawings
+     don't show, and what it leaves out if a reader would assume otherwise. Fewer
+     than ten, one sentence each.
+   - **Steps:** what each one changes and decides, the docs pages and drawings it
+     makes wrong, and a result someone can observe. A defect the goal has to deal
+     with goes in its step. When the work has a status board, link to it and leave
+     states out.
+   - **Open questions:** only what nobody can answer yet, each naming the step it
+     blocks. Mark the part it affects `[UNCONFIRMED]` in the drawing. An answer
+     that later steps build on replaces its question.
+5. **Check it** as `diagrams` says, and look at each drawing.
 
 The plan must let a new session resume the goal from it alone, show only the
 current state (edit in place; git has the history), and hold no findings or
