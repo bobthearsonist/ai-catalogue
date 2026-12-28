@@ -3,6 +3,6 @@
   "skillsRoots": ["../skills"],
   "outputDir": ".work/architecture-docs-runs",
   "resultsDir": ".work/architecture-docs-results",
-  "skillDependencies": { "architecture-docs": ["doc-style", "persistent-docs", "plan-docs"] },
+  "skillDependencies": { "architecture-docs": ["diagrams", "doc-style", "persistent-docs", "plan-docs"] },
   "suites": { "architecture-docs": {} }
 }

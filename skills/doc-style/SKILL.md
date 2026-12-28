@@ -36,7 +36,7 @@ based on what they read.
 - **Only what you checked.** Confirm each claim against the source; when you
   can't open it, facts the user gave you count as confirmed. Leave out what is
   still unconfirmed, with no "unknown" or "not stated" in its place, and say so
-  in your reply or the pull request.
+  in your reply or the pull request. Only a plan keeps it, as an open question.
 
 When a page is too long, cut repetition and move detail behind a link, but
 keep the reasons. Packing the same content into denser sentences makes it

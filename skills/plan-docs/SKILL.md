@@ -33,11 +33,12 @@ is dropped, so treat every plan you find as live work without opening it.
 Its shape is up to you. It must let a new session resume the goal from the
 plan alone, show only the current state (edit in place; git has the history),
 and hold no findings or retrospective: route what you learn per
-`persistent-docs` when you learn it.
+`persistent-docs` when you learn it. An answer that later steps build on
+replaces its open question in the design.
 
 The exception is a design: load `architecture-docs` before writing that part and
-use its shape. Keep what you couldn't confirm as an open question that names
-the step it blocks.
+write it as the artifacts it changes. Keep what you couldn't confirm as an open
+question that names the step it blocks.
 
 ## Finishing
 

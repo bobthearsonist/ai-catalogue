@@ -26,7 +26,7 @@ key or file the value comes from.
 | Keep out | Put in |
 |---|---|
 | Work in progress | Where the work is tracked; `plan-docs` for implementation plans |
-| Findings, lessons, dead ends, dropped goals and approaches and why they were dropped; not a design limit the owner has accepted, which `architecture-docs` places | The cross-session memory store the agent instructions name |
+| Findings, lessons, dead ends, dropped goals and approaches and why they were dropped; not a decision record or a risk the owner has accepted, which `architecture-docs` defines | The cross-session memory store the agent instructions name |
 | History, previous behaviour, references to PRs, tickets or sessions | Commit messages and PR descriptions; citing a commit for an old setup is fine |
 
 Write in the present tense and edit the existing page: no dated sections,
