@@ -101,6 +101,9 @@ Before writing any diagram code, determine:
 - **What** should be highlighted (failure paths, key services, decision points)
 - **Tool choice** — see [styling-patterns.md](references/styling-patterns.md) for selection guide
 
+For the structure of a system, load [c4.md](references/c4.md): what each level of
+the C4 model shows, which diagrams to draw, and the notation every one needs.
+
 ### Step 2: Create Initial Diagram
 
 Write diagram code to a file:
