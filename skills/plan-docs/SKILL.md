@@ -6,8 +6,10 @@ description: >-
   when starting work that will land as several pull requests or commits, when
   asked to pick up where earlier work left off, what is left to do, or which
   plans or goals are in flight or finished, and when a goal is dropped. Covers
-  where plans live, how they stay current and when they are deleted. A single
-  PR or commit needs no plan.
+  how a plan shows the change in drawings: what is new or changed, how it
+  behaves today and after, and the order of the steps. Covers where plans live,
+  how they stay current and when they are deleted. A single PR or commit needs
+  no plan.
 ---
 
 # Plan docs
@@ -30,17 +32,29 @@ is dropped, so treat every plan you find as live work without opening it.
 
 ## Content
 
-When the work changes a design, load `architecture-docs` before you write. The
-plan then holds a diagram with the new and changed parts marked, a before and
-after table, and steps that each name the artifacts they change and a result
-someone can observe. Otherwise its shape is up to you.
+A plan that changes how a system works opens with drawings, so that a reader sees
+the change before reading about it. Load `diagrams` before you draw them, and
+`architecture-docs` for what the text must hold.
 
-It must let a new session resume the goal from the plan alone, show only the
+| | Drawing | Answers | Draw it |
+|---|---|---|---|
+| D1 | Change map | What is new, changed and removed? | Always |
+| D2 | Today and after, in one sequence | How will it behave differently? | Always |
+| D3 | Step graph | What can be built side by side, and what waits? | When the steps branch; a straight line is a list |
+
+Draw the path that was chosen, not the alternatives. Below the drawings, list the
+steps: what each one changes, which docs it updates, and a result someone can
+observe. When the work has a status board, link to it and leave states out of the
+plan.
+
+The plan must let a new session resume the goal from it alone, show only the
 current state (edit in place; git has the history), and hold no findings or
 retrospective: route what you learn per `persistent-docs` when you learn it. An
 answer that later steps build on replaces its open question.
 
-Keep what you couldn't confirm as an open question that names the step it blocks.
+Settle open questions before you draw. Keep one that nobody can answer as a
+question that names the step it blocks, and mark the part it affects
+`[UNCONFIRMED]` in the drawing.
 
 ## Finishing
 
@@ -64,4 +78,6 @@ already landed stay accurate.
 | Skill | Purpose | Source |
 |---|---|---|
 | `persistent-docs` | What goes in persistent docs, and where everything else goes | `skills/persistent-docs/` |
-| `architecture-docs` | The design part of a plan | `skills/architecture-docs/` |
+| `diagrams` | How the plan's drawings look, and the check | `skills/diagrams/` |
+| `architecture-docs` | What the design's text must hold | `skills/architecture-docs/` |
+| `doc-style` | How the text reads | `skills/doc-style/` |

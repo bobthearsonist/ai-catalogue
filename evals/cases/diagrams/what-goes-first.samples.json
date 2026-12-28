@@ -1,0 +1,11 @@
+{
+  "caseId": "what-goes-first",
+  "pass": [
+    "```mermaid\ngraph LR\n  s1[1. Outbox table] --> s2[2. API writes rows]\n  s1 --> s3[3. Mailer]\n```\n*D1. The steps. A line means \"must land first\".*\n",
+    "```mermaid\ngraph LR\n  s1[1. Outbox table] --> s2[2. API writes rows]\n  s1 --> s3[3. Mailer]\n```\n*D1. The steps. Arrows point at the step that has to wait.*\n"
+  ],
+  "fail": [
+    "```mermaid\ngraph LR\n  s1[1. Outbox table] --> s2[2. API writes rows]\n  s1 --> s3[3. Mailer]\n```\n*D1. The steps.*\n",
+    "Do 1 first, then 2, 3 and 6 side by side."
+  ]
+}

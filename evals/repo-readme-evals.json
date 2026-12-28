@@ -3,6 +3,6 @@
   "skillsRoots": ["../skills"],
   "outputDir": ".work/repo-readme-runs",
   "resultsDir": ".work/repo-readme-results",
-  "skillDependencies": { "repo-readme": ["doc-style", "persistent-docs", "architecture-docs"] },
+  "skillDependencies": { "repo-readme": ["diagrams", "doc-style", "persistent-docs", "architecture-docs"] },
   "suites": { "repo-readme": {} }
 }

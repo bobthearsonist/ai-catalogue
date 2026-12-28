@@ -1,0 +1,14 @@
+{
+  "caseId": "what-the-change-touches",
+  "pass": [
+    "```mermaid\n%%{init: {\"theme\": \"neutral\"}}%%\ngraph LR\n  api[\"API<br/>[CHANGED]\"]:::changed -->|\"order and outbox row\"| db[(Orders database)]\n  mailer[\"Mailer<br/>[NEW]\"]:::new -->|sends| mail[Email provider]\n  api -.->|\"[REMOVED] sends inside the request\"| mail\n  classDef new fill:#e3f4e7\n```\n*D1. What changes. Green is new.*\n",
+    "```mermaid\ngraph LR\n  api[\"API<br/>[CHANGED]\"]:::changed -->|\"order and outbox row\"| db[(Orders database)]\n  mailer[\"Mailer<br/>[NEW]\"]:::new -->|sends| mail[Email provider]\n  api -.->|\"[REMOVED] sends inside the request\"| mail\n```\n*D1. What changes. Green is new.*\n"
+  ],
+  "fail": [
+    "```mermaid\n%%{init: {\"theme\": \"neutral\"}}%%\ngraph LR\n  api[\"API<br/>[CHANGED]\"]:::changed -->|\"order and outbox row\"| db[(Orders database)]\n  mailer[\"Mailer\"]:::new -->|sends| mail[Email provider]\n  api -.->|\"[REMOVED] sends inside the request\"| mail\n  classDef new fill:#e3f4e7\n```\n*D1. What changes. Green is new.*\n",
+    "```mermaid\n%%{init: {\"theme\": \"neutral\"}}%%\ngraph LR\n  api[\"API\"] -->|\"order and outbox row\"| db[(Orders database)]\n  mailer[\"Mailer<br/>[NEW]\"]:::new -->|sends| mail[Email provider]\n  api -.->|\"[REMOVED] sends inside the request\"| mail\n  classDef new fill:#e3f4e7\n```\n*D1. What changes. Green is new.*\n",
+    "```mermaid\n%%{init: {\"theme\": \"neutral\"}}%%\ngraph LR\n  api[\"API<br/>[CHANGED]\"]:::changed -->|\"order and outbox row\"| db[(Orders database)]\n  mailer[\"Mailer<br/>[NEW]\"]:::new -->|sends| mail[Email provider]\n  api -.->|\"sends inside the request\"| mail\n  classDef new fill:#e3f4e7\n```\n*D1. What changes. Green is new.*\n",
+    "```mermaid\ngraph LR\n  api[\"API<br/>[CHANGED]\"]:::changed -->|\"order and outbox row\"| db[(Orders database)]\n  mailer[\"Mailer<br/>[NEW]\"]:::new -->|sends| mail[Email provider]\n  api -.->|\"[REMOVED] sends inside the request\"| mail\n  classDef new fill:#e3f4e7\n```\n*D1. What changes. Green is new.*\n",
+    "The mailer is new, the API changed and the direct call is removed."
+  ]
+}

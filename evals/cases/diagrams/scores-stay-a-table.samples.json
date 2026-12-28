@@ -1,0 +1,11 @@
+{
+  "caseId": "scores-stay-a-table",
+  "pass": [
+    "| Queue | Cost | Speed |\n|---|---|---|\n| Service Broker (picked) | free | slower |\n"
+  ],
+  "fail": [
+    "```mermaid\ngraph LR\n  a-->b\n```\n",
+    "| Queue | Cost | Speed |\n|---|---|---|\n| Service Broker (picked) | free | slower |\n\n```mermaid\nquadrantChart\n```\n",
+    "- RabbitMQ: cheap"
+  ]
+}

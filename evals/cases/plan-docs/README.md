@@ -6,8 +6,9 @@ with only those file operations. The checks read where the plan goes, how it
 changes as the work moves, and what happens when the goal finishes or is
 dropped: one plan per goal under `plans/`, edited in place, never holding
 findings, and deleted by the pull request that finishes the goal once its
-durable facts are in the persistent docs. A one-line typo fix is the negative
-control: it needs no plan.
+durable facts are in the persistent docs. One case checks that a plan which
+changes the design opens with drawings: what changes, and the flow today and
+after. A one-line typo fix is the negative control: it needs no plan.
 
 The skills in `skillDependencies` are staged in both
 arms; ablation removes only `plan-docs`.

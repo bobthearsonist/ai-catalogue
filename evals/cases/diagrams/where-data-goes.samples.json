@@ -1,0 +1,13 @@
+{
+  "caseId": "where-data-goes",
+  "pass": [
+    "```mermaid\ngraph LR\n  buyer([Buyer]) -->|\"name, address, card\"| api((1 Checkout))\n  api -->|card| pay[PayFast]\n  api -->|name and address| db[(Orders database)]\n  db -->|address| ship((2 Shipping))\n```\n*D1. Where customer data goes.*\n"
+  ],
+  "fail": [
+    "```mermaid\nsequenceDiagram\n  buyer([Buyer]) -->|\"name, address, card\"| api((1 Checkout))\n  api -->|card| pay[PayFast]\n  api -->|name and address| db[(Orders database)]\n  db -->|address| ship((2 Shipping))\n```\n*D1. Where customer data goes.*\n",
+    "```mermaid\ngraph LR\n  buyer([Buyer]) -->|\"name, address, card\"| api((1 Checkout))\n  api -->|card| pay[PayFast]\n  api -->|name and address| db[Orders database]\n  db -->|address| ship((2 Shipping))\n```\n*D1. Where customer data goes.*\n",
+    "```mermaid\ngraph LR\n  buyer([Buyer]) -->|\"details\"| api((1 Checkout))\n  api -->|pays| pay[PayFast]\n  api -->|saves| db[(Orders database)]\n  db -->|ships| ship((2 Shipping))\n```\n*D1. Where customer data goes.*\n",
+    "The card goes to PayFast and the address to the carrier.",
+    "```mermaid\ngraph LR\n  buyer([Buyer]) -->|\"name, address, card\"| api((1 Checkout))\n  api -->|card| pay[PayFast]\n  api -->|name and address| db[(Orders database)]\n  db -->|address| ship{Shipped?}\n```\n*D1. Where customer data goes.*\n"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "caseId": "how-it-behaves-differently",
+  "pass": [
+    "```mermaid\nsequenceDiagram\n  Note over B,E: Today\n  A->>E: send email\n  Note over B,E: After\n  M->>E: send email\n  opt the provider is down\n    Note over D,M: the row is sent later\n  end\n```\n*D1. Placing an order.*\n"
+  ],
+  "fail": [
+    "## Today\n```mermaid\nsequenceDiagram\n  A->>E: send\n```\n## After\n```mermaid\nsequenceDiagram\n  M->>E: send, and later if it fails\n```\n",
+    "```mermaid\ngraph LR\n  Note over B,E: Today\n  A->>E: send email\n  Note over B,E: After\n  M->>E: send email\n  opt the provider is down\n    Note over D,M: the row is sent later\n  end\n```\n*D1. Placing an order.*\n",
+    "```mermaid\nsequenceDiagram\n  Note over B,E: Today\n  A->>E: send email\n  Note over B,E: After\n  M->>E: send email\n```\n*D1. Placing an order.*\n"
+  ]
+}
