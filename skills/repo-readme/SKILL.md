@@ -33,6 +33,9 @@ for how it reads.
 - **Opening:** name the outcome for the user, not the technology, then who it
   is for and why it exists. Say what it does not do when a newcomer would
   assume otherwise.
+- **Core requirements:** fewer than ten numbered sentences on what it must do or
+  never do, each one a user could check. Say what, not how. Take them from the
+  code, docs and tests; list any you had to infer in your reply.
 - **Diagram:** only when something flows through it: what the user puts in, what
   comes out and any outside service their data reaches. Draw the repository as
   one box unless the user installs its parts separately. At most about six
@@ -44,8 +47,8 @@ for how it reads.
   changes nothing outside the checkout; otherwise say in your reply that you
   didn't run it.
 - **Repo map:** the folders a newcomer opens, one line each, not a full tree.
-- **Links:** worded by what the reader wants to do ("Add a camera"), not by
-  file name.
+- **Links:** the last section, worded by what the reader wants to do ("Add a
+  camera"), not by file name.
 
 ## Check
 

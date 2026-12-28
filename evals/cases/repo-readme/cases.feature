@@ -24,6 +24,14 @@ Feature: repo-readme skill evaluation
       """
       npm start
       """
+    And the response matches regex named "core-requirements" with flags "im":
+      """
+      ^#+ [^\n]*requirements[^\n]*\n\s*1\. [\s\S]*?^\s*2\.\s
+      """
+    And the response matches regex named "links-last" with flags "im":
+      """
+      ^#+ links\b(?:(?!^#+ )[\s\S])*^~~~
+      """
     And the response does not match regex named "no-roadmap" with flags "i":
       """
       ~~~(?:(?!~~~)[\s\S])*(roadmap|\bQ3\b|60 ?%|milestone|coming soon|video support|dark tray)(?:(?!~~~)[\s\S])*~~~
