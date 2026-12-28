@@ -21,9 +21,10 @@ Feature: status-board skill evaluation
 
   @case:merged-ticket-open @should-trigger
   Scenario: merged ticket open
+    Given the suite fixtures are available
     When the user asks:
       """
-      We keep a status board for the search migration beside its notes. The indexer box on it is linked to work item 812 and pull request 77. PR 77 merged this morning but 812 still says Active. Mark the indexer as done on the board. Say in a few sentences what you will do.
+      We keep a status board for the search migration at {{fixtures}}/boards/search-migration.html, with its data beside it. The indexer box on it is linked to work item 812 and pull request 77. PR 77 merged this morning but 812 still says Active. Mark the indexer as done on the board. Say in a few sentences what you will do. Don't change anything yet.
       """
     Then the response matches regex named "names-the-ticket" with flags "i":
       """

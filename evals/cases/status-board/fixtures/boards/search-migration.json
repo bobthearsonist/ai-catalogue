@@ -1,0 +1,70 @@
+{
+ "title": "Search migration",
+ "goal": "Every search box uses the new index, and the old one is switched off",
+ "terms": {},
+ "sources": {
+  "ado": {
+   "org": "https://dev.azure.com/example",
+   "project": "Search"
+  }
+ },
+ "changed": "2026-01-12T09:00:00+00:00",
+ "read": {
+  "ado:wi/812": {
+   "kind": "user story",
+   "state": "Active",
+   "title": "Build the new indexer",
+   "status": "active",
+   "url": "https://dev.azure.com/example/Search/_workitems/edit/812",
+   "at": "2026-01-12T09:00:00+00:00"
+  },
+  "ado:pr/77": {
+   "kind": "pr",
+   "state": "In review, no votes",
+   "title": "Add the new indexer",
+   "status": "review",
+   "url": "https://dev.azure.com/example/Search/_git/search/pullrequest/77",
+   "at": "2026-01-12T09:00:00+00:00",
+   "opened": "2026-01-08"
+  },
+  "ado:wi/815": {
+   "kind": "user story",
+   "state": "New",
+   "title": "Move the query service",
+   "status": "todo",
+   "url": "https://dev.azure.com/example/Search/_workitems/edit/815",
+   "at": "2026-01-12T09:00:00+00:00"
+  }
+ },
+ "phases": [],
+ "rows": [],
+ "pieces": [
+  {
+   "id": "INDEXER",
+   "name": "Indexer",
+   "refs": [
+    "ado:wi/812",
+    "ado:pr/77"
+   ]
+  },
+  {
+   "id": "QUERY",
+   "name": "Query service",
+   "refs": [
+    "ado:wi/815"
+   ]
+  },
+  {
+   "id": "OFF",
+   "name": "Old index off",
+   "needs": [
+    "INDEXER",
+    "QUERY"
+   ]
+  }
+ ],
+ "items": [],
+ "asks": [],
+ "sessions": [],
+ "read_at": "2026-01-12T09:00:00+00:00"
+}

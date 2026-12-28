@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- Generated from the JSON file beside it. Edits here are overwritten. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Search migration</title><style>
+:root{--bg:#fff;--ink:#263238;--soft:#5b6b74;--even:#eef2f4;--odd:#e2e8ec;--line:#cfd8dc;--title:#37474f;
+--done:#c8e6c9;--done-i:#1b5e20;--review:#dcd6f7;--review-i:#43318c;--active:#bbdefb;--active-i:#0d47a1;
+--todo:#fff3c4;--todo-i:#5d4037;--blocked:#ffcdd2;--blocked-i:#a01313;--parked:#e3e7e9;--parked-i:#546e7a;
+--h-done:#2e7d32;--h-review:#5b46b2;--h-active:#1565c0;--h-todo:#37474f;--h-blocked:#b71c1c;--h-parked:#78909c;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#12181c;--ink:#e3eaee;--soft:#9fb0ba;--even:#1b2429;--odd:#222d33;--line:#34434b;
+--title:#2b3a42;--done:#1d3d22;--done-i:#a9e0ad;--review:#2f2857;--review-i:#cbc1fb;--active:#14365c;--active-i:#b0d6fb;
+--todo:#453a17;--todo-i:#f6e2a4;--blocked:#561d21;--blocked-i:#ffc2c5;--parked:#2a3338;--parked-i:#a9b8c0;
+--h-todo:#3d4f59;--h-parked:#4d5f69;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;padding:18px;background:var(--bg);color:var(--ink);font:13px/1.4 "Segoe UI",system-ui,sans-serif}
+h1{font-size:21px;margin:0}h2{font-size:13px;margin:0 0 6px}h2 span{color:var(--soft);font-weight:400}header p{margin:3px 0;max-width:110ch}
+a{color:inherit}.fresh,.meta{color:var(--soft)}.meta{font-size:11px}.stale{color:var(--blocked-i);font-weight:600}
+.bar{display:flex;gap:2px;margin:10px 0 14px;border-radius:8px;overflow:hidden}.bar span{padding:4px 8px;min-width:max-content;text-align:center;font-size:12px}
+.s-done{background:var(--done);color:var(--done-i)}.s-review{background:var(--review);color:var(--review-i)}
+.s-active{background:var(--active);color:var(--active-i)}.s-todo{background:var(--todo);color:var(--todo-i)}
+.s-blocked{background:var(--blocked);color:var(--blocked-i)}.s-parked,.s-dropped,.s-unknown{background:var(--parked);color:var(--parked-i)}
+.now{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin-bottom:16px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}.you{border:2px solid var(--h-active)}
+.panel ul{margin:0;padding:0;list-style:none}.panel li{padding:3px 0;overflow-wrap:anywhere}.panel li+li{border-top:1px solid var(--even)}
+.ended{opacity:.6}.panel code{display:block;font-size:11px;color:var(--soft);user-select:all}details>summary{cursor:pointer}
+.pill{border-radius:7px;padding:1px 8px;font-size:11px;white-space:nowrap}
+.phase{margin:0 0 14px}.phase>summary{background:var(--title);color:#fff;border-radius:8px;padding:7px 12px;font-weight:700;margin-bottom:8px}
+.phase>summary span{font-weight:400;margin-left:10px;opacity:.85}
+.scroll{overflow-x:auto;padding:12px 4px 8px}.grid{display:grid;column-gap:4px;align-items:stretch}
+.label{grid-column:1;position:sticky;left:0;z-index:3;background:var(--bg);display:flex;flex-direction:column;justify-content:center;text-align:right;padding-right:9px;line-height:1.25}
+.label small{color:var(--soft);font-size:10.5px}.title{grid-column:2/-1;background:var(--title);color:#fff;border-radius:8px;padding:5px 12px;text-align:center;font-size:12px;margin-bottom:6px}
+.gap{margin:16px 0 18px}.cell{padding:5px;display:flex;flex-direction:column;gap:5px;min-width:0}.even{background:var(--even)}.odd{background:var(--odd)}
+.lane{grid-column:2/-1;flex-flow:row wrap;margin-top:6px;border-radius:8px}.lane .card{flex:1 1 170px;max-width:300px}
+.col{display:grid;grid-template-rows:subgrid;border-radius:10px;min-width:0}.col>:last-child{border-radius:0 0 10px 10px}
+.head{color:#fff;border-radius:10px 10px 0 0;padding:9px 7px;text-align:center;font-size:11px;line-height:1.35;overflow-wrap:anywhere;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.num{font-size:13px;font-weight:700;margin:0}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.state{font-weight:600}.warn{color:#ffe082}.head .refs{justify-content:center}
+.h-done .head{background:var(--h-done)}.h-review .head{background:var(--h-review)}.h-active .head{background:var(--h-active)}
+.h-todo .head{background:var(--h-todo)}.h-blocked .head{background:var(--h-blocked)}.h-parked .head,.h-dropped .head,.h-unknown .head,.later .head{background:var(--h-parked)}
+.lift{transform:translateY(-10px);box-shadow:0 0 0 3px var(--h-active),0 8px 16px #0004;z-index:2}
+.later .cell{background:repeating-linear-gradient(45deg,var(--even) 0 6px,var(--bg) 6px 12px)}
+.divider{width:2px;margin:0 auto;background:var(--title);position:relative}.divider span{position:absolute;top:-17px;left:-4px;white-space:nowrap;font-size:11px;font-weight:700}
+.card{border-radius:7px;padding:5px 7px;border:1px solid color-mix(in srgb,currentColor 28%,transparent);border-left:4px solid;font-size:11.5px;line-height:1.3;overflow-wrap:anywhere}
+.card .meta{color:inherit;opacity:.85;font-size:10.5px}.top{display:flex;justify-content:space-between;gap:6px}.top span{font-size:10px;font-weight:600;white-space:nowrap}
+.why{font-weight:600;font-size:10.5px}.s-dropped .what{text-decoration:line-through}
+.waits{background:color-mix(in srgb,var(--todo) 38%,var(--bg));color:var(--ink);border-style:dashed;border-color:color-mix(in srgb,var(--todo-i) 45%,transparent)}
+.pill.waits{border:1px dashed}.card:target,.panel li:target{outline:3px solid var(--h-active);outline-offset:1px}
+.refs{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.ref{position:relative;display:inline-flex;align-items:center;gap:4px;border-radius:9px;padding:0 7px;font-size:10.5px;font-weight:600;line-height:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);text-decoration:none;white-space:nowrap}
+a.ref:hover,a.ref:focus-visible{text-decoration:underline}.dot{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1px #0003}
+.dot.s-done{background:#2e7d32}.dot.s-review{background:#7a63d6}.dot.s-active{background:#1e88e5}.dot.s-todo{background:#e0a800}
+.key{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+</style></head><body><main><header><h1>Search migration</h1><p>Every search box uses the new index, and the old one is switched off</p><div class="refs"></div><p class="fresh" data-stale="24">ticket and pull request states read <time datetime="2026-01-12T09:00:00+00:00">12 Jan 09:00</time> · board changed 12 Jan 09:00<span id="age"></span></p><div class="bar" role="group" aria-label="0% of items done"></div></header><section class="now"><div class="panel you"><h2>Decisions needed <span>0</span></h2><p class="meta">nothing</p></div><div class="panel "><h2>In flight or blocked <span>0</span></h2><p class="meta">nothing</p></div><div class="panel "><h2>Ready to start <span>0</span></h2><p class="meta">nothing</p></div></section><div class="scroll"><div class="grid" style="grid-template-columns:104px minmax(158px,1fr) minmax(158px,1fr) minmax(158px,1fr)"><div class="label" style="grid-row:2"><b>items</b></div><div class="col h-review " id="i-INDEXER" style="grid-column:2;grid-row:1/span 2"><div class="head" title="812 Active; PR 77 In review, no votes"><h3 class="num">1 · Indexer</h3><div class="state">◔ in review</div><div class="refs"><a class="ref" href="https://dev.azure.com/example/Search/_workitems/edit/812" title="Build the new indexer · Active"><i class="dot s-active"></i>812<span class="sr"> in progress</span></a><a class="ref" href="https://dev.azure.com/example/Search/_git/search/pullrequest/77" title="Add the new indexer · In review, no votes"><i class="dot s-review"></i>PR 77<span class="sr"> in review</span></a></div></div><div class="cell even"></div></div><div class="col h-todo " id="i-QUERY" style="grid-column:3;grid-row:1/span 2"><div class="head" title="815 New"><h3 class="num">2 · Query service</h3><div class="state">○ to do</div><div class="refs"><a class="ref" href="https://dev.azure.com/example/Search/_workitems/edit/815" title="Move the query service · New"><i class="dot s-todo"></i>815<span class="sr"> to do</span></a></div></div><div class="cell even"></div></div><div class="col h-todo " id="i-OFF" style="grid-column:4;grid-row:1/span 2"><div class="head" title=""><h3 class="num">3 · Old index off</h3><div class="state">○ to do</div><div class="warn">waits on <a href="#i-INDEXER" title="Indexer">INDEXER</a>, <a href="#i-QUERY" title="Query service">QUERY</a></div></div><div class="cell even"></div></div></div></div><div class="key"><span class="pill s-done">✓ done</span><span class="pill s-review">◔ in review</span><span class="pill s-active">▶ in progress</span><span class="pill s-todo">○ to do</span><span class="pill s-blocked">✕ blocked</span><span class="pill s-parked">‖ parked</span><span class="pill s-todo waits">○ to do, still waiting on something</span></div></main><script>
+const f=document.querySelector('.fresh'),t=f.querySelector('time');
+if(t){const h=(Date.now()-new Date(t.dateTime))/36e5,o=document.getElementById('age');
+if(h>+f.dataset.stale){o.textContent=' · out of date: last read '+(h<48?Math.round(h)+' hours':Math.round(h/24)+' days')+' ago';
+f.classList.add('stale')}}
+const open=()=>{const e=document.getElementById(location.hash.slice(1));if(!e)return;
+for(let d=e.closest('details');d;d=d.parentElement.closest('details'))d.open=true;
+e.scrollIntoView({block:'center',inline:'center'})};
+addEventListener('hashchange',open);open();
+</script></body></html>
