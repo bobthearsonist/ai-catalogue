@@ -91,8 +91,9 @@ Don't mark a plan complete or archive it.
 
 ## Dropping a goal
 
-Record why per `persistent-docs`, then delete the plan. Docs for steps that
-already landed stay accurate.
+Load `persistent-docs`: it says where the reason goes, which is not in the docs.
+Put it there, then delete the plan. Docs for steps that already landed stay
+accurate.
 
 ## Dependencies
 
