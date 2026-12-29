@@ -233,24 +233,29 @@ def from_refs(refs, facts):
     return "active", why
 
 
+def follows(row, facts, piece):
+    """Whether a pull request on the piece decides this item, because the item has no refs of its own."""
+    return not row.get("refs") and any(is_pr(r, facts.get(r) or {}) for r in piece.get("refs", []))
+
+
 def item_status(row, facts, piece):
-    """An item with nothing of its own follows a pull request that delivers its whole piece.
+    """Tickets and pull requests decide progress; a person decides what they can't know.
 
     A ticket on the piece only settles the item: while it is open, it doesn't say which items have started.
     """
-    typed = row.get("status")
+    typed, reason = row.get("status"), row.get("why", "")
     if typed in ("parked", "dropped"):
-        return typed, row.get("why", "")
+        return typed, reason
+    derived, why = None, ""
     if row.get("refs"):
         derived, why = from_refs(row["refs"], facts)
-        if typed in ("blocked", "review") and derived != "done":
-            return typed, row.get("why", "")
-        return derived, why
-    if not typed and piece.get("refs"):
-        whole, why = from_refs(piece["refs"], facts)
-        if whole in SETTLED | {"unknown"} or any(is_pr(r, facts.get(r) or {}) for r in piece["refs"]):
-            return whole, why
-    return typed or "todo", row.get("why", "")
+    elif piece.get("refs"):
+        whole, because = from_refs(piece["refs"], facts)
+        if follows(row, facts, piece) or (not typed and whole in SETTLED | {"unknown"}):
+            derived, why = whole, because
+    if derived is None or (typed in ("blocked", "review") and derived != "done"):
+        return typed or "todo", reason
+    return derived, why
 
 
 def piece_status(piece, statuses, facts):
