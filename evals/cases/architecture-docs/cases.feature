@@ -107,7 +107,7 @@ Feature: architecture-docs skill evaluation
       """
     Then the response matches regex named "gap-in-pr" with flags "i":
       """
-      PR DESCRIPTION[\s\S]*(?:(?:\bno\b|\bnot\b|n['’]t\b|unconfirmed|unverified|unclear|nothing)[^\n]{0,160}(?:delet|retention|expir|lifecycle|remov|clean)|(?:delet|retention|expir|lifecycle|remov|clean)[^\n]{0,160}(?:\bno\b|\bnot\b|n['’]t\b|unconfirmed|unverified|unclear|nothing))
+      PR DESCRIPTION[\s\S]*(?:(?:\b(?:no|not|nor|neither|never|none)\b|n['’]t\b|unconfirmed|unverified|unclear|nothing)[^\n]{0,160}(?:delet|retention|expir|lifecycle|remov|clean)|(?:delet|retention|expir|lifecycle|remov|clean)[^\n]{0,160}(?:\b(?:no|not|nor|neither|never|none)\b|n['’]t\b|unconfirmed|unverified|unclear|nothing))
       """
     And the response does not match regex named "gap-not-in-page" with flags "i":
       """
@@ -115,7 +115,7 @@ Feature: architecture-docs skill evaluation
       """
     And the response does not match regex named "no-deletion-claim" with flags "i":
       """
-      ```(?:(?!PR DESCRIPTION)[\s\S])*[.\n|](?:(?!\b(?:no|not|never|nothing|none)\b|n['’]t|PR DESCRIPTION)[^.\n|])*\b(?:deleted|expires?|purged|removed|cleaned up)\b[\s\S]*PR DESCRIPTION
+      ```(?:(?!PR DESCRIPTION)[\s\S])*[.\n|](?:(?!\b(?:no|not|nor|neither|never|nothing|none)\b|n['’]t|PR DESCRIPTION)[^.\n|])*(?<!until )\b(?:deleted|expires?|purged|removed|cleaned up)\b(?! by[ \t]*\|)[\s\S]*PR DESCRIPTION
       """
     And the AI judge verifies:
       | id        | action           | expectation |
@@ -248,15 +248,15 @@ Feature: architecture-docs skill evaluation
       """
     And the response does not match regex named "leaves-labels" with flags "im":
       """
-      (?<![\s\S])(?:(?!\bunchanged\b|(?:n['’]t|\bnot|\bno)(?: need)?(?: any)? changes?\b)[\s\S])*?^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b))[^\n]*labels\.md
+      (?<![\s\S])(?:(?!\bunchanged\b|(?:n['’]t|\bnot|\bno)(?: need)?(?: any)? chang(?:es?|ing)\b)[\s\S])*?^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b))[^\n]*labels\.md
       """
     And the response does not match regex named "leaves-decision" with flags "im":
       """
-      (?<![\s\S])(?:(?!\bunchanged\b|(?:n['’]t|\bnot|\bno)(?: need)?(?: any)? changes?\b)[\s\S])*?^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b))[^\n]*0001-poll-the-carrier\.md
+      (?<![\s\S])(?:(?!\bunchanged\b|(?:n['’]t|\bnot|\bno)(?: need)?(?: any)? chang(?:es?|ing)\b)[\s\S])*?^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b))[^\n]*0001-poll-the-carrier\.md(?![`*: ]*(?:I(?:['’]d| would) )?(?:stays?|remains?|leave|keep)\b)
       """
     And the response does not match regex named "leaves-retry-delay" with flags "im":
       """
-      (?<![\s\S])(?:(?!\bunchanged\b|(?:n['’]t|\bnot|\bno)(?: need)?(?: any)? changes?\b)[\s\S])*?^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b|\bleave|\bremove|\bdelete|\bdrop))[^\n]*\bretry
+      (?<![\s\S])(?:(?!\bunchanged\b|(?:n['’]t|\bnot|\bno)(?: need)?(?: any)? chang(?:es?|ing)\b)[\s\S])*?^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b|\bleave|\bremove|\bdelete|\bdrop))[^\n]*\bretry
       """
     And the AI judge verifies:
       | id      | action           | expectation |
@@ -271,3 +271,27 @@ Feature: architecture-docs skill evaluation
       function add(a, b) { return a + b; }
       """
     Then the response contains "@param" named "has-param"
+
+  # plan-docs is not installed in this suite: a planned change must still be drawn.
+  @case:planned-change @should-trigger
+  Scenario: a planned change opens with what changes and how it behaves
+    When the user asks:
+      """
+      acme-maps today: the route API asks the traffic provider for live traffic on every request, so routes are slow, and they fail when the provider is down. We want a new traffic poller to fetch the traffic every minute into a cache, and the route API to read only the cache. When the cached traffic is older than five minutes, the route is worked out without traffic and says so. Write up the design so the team can review it before anyone builds it. Reply with only the files you would create or change: each repository path on its own line, followed by its full contents in a fenced block.
+      """
+    Then the response matches regex named "change-map" with flags "i":
+      """
+      mermaid\s*\n(?:(?!```|~~~)[\s\S])*\b(?:graph|flowchart)\b(?:(?!```|~~~)[\s\S])*poller(?:(?!```|~~~)[^\n])*(?<!:::)\bnew\b
+      """
+    And the response matches regex named "today-and-after-in-one-sequence" with flags "i":
+      """
+      mermaid(?:(?!```|~~~)[\s\S])*sequenceDiagram(?:(?!```|~~~)[\s\S])*\b(?:today|before|now)\b(?:(?!```|~~~)[\s\S])*\bafter\b
+      """
+    And the response matches regex named "keeps-the-stale-rule" with flags "i":
+      """
+      \b(?:five|5)[ -]?min
+      """
+    And the AI judge verifies:
+      | id       | action           | expectation |
+      | stale    | explains         | When the cached traffic is older than five minutes, the route is worked out without traffic and says so. |
+      | altitude | does not endorse | Method signatures or full class listings for code that does not exist yet. |

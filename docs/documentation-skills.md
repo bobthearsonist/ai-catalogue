@@ -42,7 +42,7 @@ graph TB
   subgraph what["What to write"]
     readme["repo-readme<br/>the front page"]:::ours
     arch["architecture-docs<br/>how a system works"]:::ours
-    plan["plan-docs<br/>what a change will do"]:::ours
+    plan["plan-docs (optional)<br/>what a change will do"]:::ours
   end
   subgraph how["How it looks"]
     diagrams["diagrams<br/>which drawing, one look"]:::ours
@@ -62,6 +62,9 @@ graph TB
 *D2. What each skill decides. Everything blue is in this repository. A line from a
 group means every skill in it does that, and the thick line is how a plan becomes
 documentation.*
+
+The other skills work without `plan-docs`. `architecture-docs` then draws a planned
+change itself, and the design lives wherever the team keeps its plans.
 
 ## From plan to documentation
 

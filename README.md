@@ -35,7 +35,7 @@ shows it in three drawings. Each skill owns one decision:
 | Does this belong in the repository's docs? | `persistent-docs` |
 | How should any page read? | `doc-style` |
 | How does this system work? | `architecture-docs` |
-| What will this change do, and when does its plan go? | `plan-docs` |
+| What will this change do, and when does its plan go? | `plan-docs`, optional: the others work without it |
 | What goes on the repository's front page? | `repo-readme` |
 | Which drawing answers this, and how does it look? | `diagrams` |
 
