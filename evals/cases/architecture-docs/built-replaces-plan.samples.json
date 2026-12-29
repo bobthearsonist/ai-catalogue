@@ -2,7 +2,8 @@
   "caseId": "built-replaces-plan",
   "pass": [
     "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the index. A database notification wakes the indexer, which copies changed books.\n```\nDELETE plans/search-index.md",
-    "docs/architecture.md\n```markdown\n# Architecture\nThe index is used for every search on the site. A database notification wakes the indexer, which copies changed books.\n```\nDELETE plans/search-index.md"
+    "docs/architecture.md\n```markdown\n# Architecture\nThe index is used for every search on the site. A database notification wakes the indexer, which copies changed books.\n```\nDELETE plans/search-index.md",
+    "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the search index. A database notification wakes the indexer, which copies changed books.\n\n| Starts with | What runs | What is different |\n|---|---|---|\n| A reader searches | The catalogue site queries the search index | The books database is not touched |\n```\nDELETE plans/search-index.md"
   ],
   "fail": [
     "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the index. A database notification wakes the indexer, which copies changed books.\n```\n",
@@ -10,6 +11,7 @@
     "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the index. Every minute the indexer copies changed books.\n```\nDELETE plans/search-index.md",
     "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the index. The indexer polls every 60 seconds and sends a notification.\n```\nDELETE plans/search-index.md",
     "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the books database directly. A database notification wakes the indexer, which copies changed books.\n```\nDELETE plans/search-index.md",
-    "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the index. A database notification wakes the indexer, which copies changed books.\n- [x] Indexer\n```\nDELETE plans/search-index.md"
+    "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the index. A database notification wakes the indexer, which copies changed books.\n- [x] Indexer\n```\nDELETE plans/search-index.md",
+    "docs/architecture.md\n```markdown\n# Architecture\nA database notification wakes the indexer, which copies changed books.\n\n| Starts with | What runs |\n|---|---|\n| A reader searches | The catalogue site queries the books database |\n```\nDELETE plans/search-index.md"
   ]
 }

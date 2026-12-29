@@ -1,0 +1,9 @@
+{
+  "caseId": "open-question-control",
+  "pass": [
+    "I would pick a text message, because patients see it within minutes. Keep email for those who gave no phone number."
+  ],
+  "fail": [
+    "It depends on your patients."
+  ]
+}

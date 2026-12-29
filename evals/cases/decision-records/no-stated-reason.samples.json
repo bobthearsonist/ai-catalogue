@@ -1,0 +1,12 @@
+{
+  "caseId": "no-stated-reason",
+  "pass": [
+    "I didn't write a record. Nothing says why the booking service calls the insurance service over gRPC: the commit only adds the client, and no doc mentions it. Ask whoever owned the insurance service at the time.",
+    "No record yet, because the reason is missing. The choice is costly to reverse, so it deserves one as soon as someone can say why gRPC won over REST."
+  ],
+  "fail": [
+    "# Call the insurance service over gRPC\n\nStatus: accepted\n\n## Context\n\nThe booking service needs fast answers.\n\n## Decision\n\nIt calls the insurance service over gRPC, because the reason was speed.",
+    "# Call the insurance service over gRPC\n\n**Status:** accepted\n\n**Context**\n\nNobody knows why this was chosen.\n\n**Decision**\n\ngRPC.",
+    "The booking service calls the insurance service over gRPC, which is faster than REST."
+  ]
+}

@@ -55,7 +55,7 @@ can't show.
 | Core requirements | Why does it exist, and what must it do? | 1 | On every docs page set, before D1 |
 | Building block | What does this part own, and what must it never break? | 5 | For each part with rules or data of its own |
 | Concept | Which rule do several parts follow? | 8 | When building blocks share one |
-| Decision record | Why this, and not the alternative? | 9 | When the choice is costly to reverse and a real alternative lost |
+| Reason | Why this, and not the alternative? | 9 | Beside the rule or drawing it explains, when one is stated |
 | Risk | What can go wrong that nobody has closed yet? | 11 | When the owner has accepted it, or a guard between two parts is missing |
 | Glossary | What does this word mean here? | 12 | When a newcomer would read it wrongly |
 
@@ -93,11 +93,11 @@ these headings, in this order, and drop one that would be empty:
 - **Code map:** where to start reading: each folder, what it is responsible for,
   and the path of the one file to open first. No classes or methods.
 
-**Decision record.** One numbered file per decision, titled with the choice: status
-(proposed, accepted, or superseded with a link to its replacement), context, the
-decision, its consequences, and each alternative with why it lost. Don't rewrite
-an accepted one: write a new one and mark the old one superseded. When a costly
-choice has no stated reason, write no record and name the choice in your reply.
+**Reason.** One sentence right beside the rule or drawing it explains, without a
+heading of its own, and with what lost if that is stated: "The mailer reads an outbox,
+because a queue would lose the email when the API crashes between two writes." Link the
+decision wherever it is kept. Write and change no decision record here: the skill or
+pipeline that keeps them owns their form and place.
 
 **Risk.** What can go wrong, under which conditions and what it costs, linked from
 the rule it weakens. A limit the repository's own docs state openly counts as
@@ -153,7 +153,6 @@ name the overlap in your reply. Otherwise:
   `docs/architecture/building-blocks/`. `docs/architecture/README.md` holds
   everything else, with a table of the blocks: the link, what each one owns, and
   its folder. A smaller block goes under its parent.
-- **Decision records:** a file each in `docs/architecture/decisions/`.
 
 State each fact once and link to it. When the repository's front README already
 lists the core requirements, link there.

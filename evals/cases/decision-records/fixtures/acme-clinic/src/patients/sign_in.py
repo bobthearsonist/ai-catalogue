@@ -1,0 +1,3 @@
+def sign_in(email, password):
+    """Return a session for the patient, or None when the password is wrong."""
+    ...
