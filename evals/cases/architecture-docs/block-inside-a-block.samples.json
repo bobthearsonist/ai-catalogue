@@ -1,0 +1,11 @@
+{
+  "caseId": "block-inside-a-block",
+  "pass": [
+    "```markdown\n[Architecture](../README.md) › [Labels](labels.md) › Label cleanup\n\n# Label cleanup\n\n## Responsibility\n\nLabel cleanup is part of [Labels](labels.md). It deletes what printing has left behind.\n\n## What it deletes\n\n| Deleted | When |\n|---|---|\n| Labels | Their parcel no longer exists |\n\n## Code map\n\n| Folder | Open first |\n|---|---|\n| `src/labels/cleanup` | `CleanupJob.cs` |\n```\n"
+  ],
+  "fail": [
+    "```markdown\n# Label cleanup\n\n## Responsibility\n\nLabel cleanup is part of [Labels](labels.md). It deletes what printing has left behind.\n\n## What it deletes\n\n| Deleted | When |\n|---|---|\n| Labels | Their parcel no longer exists |\n\n## Code map\n\n| Folder | Open first |\n|---|---|\n| `src/labels/cleanup` | `CleanupJob.cs` |\n```\n",
+    "```markdown\n[Architecture](../README.md) › [Labels](labels.md) › Label cleanup\n\n# Label cleanup\n\n## Responsibility\n\nLabel cleanup is part of [Labels](labels.md). It deletes what printing has left behind.\n\n## Data\n\n| Deleted | When |\n|---|---|\n| Labels | Their parcel no longer exists |\n\n## Code map\n\n| Folder | Open first |\n|---|---|\n| `src/labels/cleanup` | `CleanupJob.cs` |\n```\n",
+    "```markdown\n[Architecture](../README.md) › [Labels](labels.md) › Label cleanup\n\n# Label cleanup\n\n## Responsibility\n\nLabel cleanup is part of [Labels](labels.md). It deletes what printing has left behind.\n\n## What it deletes\n\n| Deleted | When |\n|---|---|\n| Labels | Their parcel no longer exists |\n\n## Code map\n\n| Folder | Open first |\n|---|---|\n| `src/labels/cleanup` | the cleanup folder |\n```\n"
+  ]
+}

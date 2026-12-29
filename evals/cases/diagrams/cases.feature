@@ -184,3 +184,22 @@ Feature: diagrams skill evaluation
       """
       ^\W*(?:docs|fix|chore)(?:\([^)]+\))?: 
       """
+
+  @case:what-can-overlap @should-trigger
+  Scenario: two runs at once show what is shared and who waits
+    When the user asks:
+      """
+      Write the section of our acme-payroll docs that explains what can run at the same time and what has to wait. Two payroll runs for the same company can be started at once. Both read the timesheets whenever they like. Only one of them may write payslips for a company at a time: it holds a lock on that company, and the other one waits until the lock is released. Runs for different companies never wait for each other. Reply with only the section.
+      """
+    Then the response matches regex named "two-runs-and-the-lock" with flags "i":
+      """
+      mermaid(?:(?!```|~~~)[\s\S])*sequenceDiagram(?=(?:(?!```|~~~)[\s\S])*participant[^\n]*\b(?:run|payroll)\b[^\n]*\n(?:(?!```|~~~)[\s\S])*participant[^\n]*\b(?:run|payroll)\b)(?=(?:(?!```|~~~)[\s\S])*participant[^\n]*\block\b)
+      """
+    And the response matches regex named "shows-who-waits" with flags "i":
+      """
+      mermaid(?:(?!```|~~~)[\s\S])*sequenceDiagram(?:(?!```|~~~)[\s\S])*\b(?:waits?|waiting|blocked)\b
+      """
+    And the response matches regex named "says-what-the-lock-covers" with flags "i":
+      """
+      \b(?:per|each|same|one|different|other) compan(?:y|ies)\b
+      """

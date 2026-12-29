@@ -30,14 +30,18 @@ one question. [arc42](https://docs.arc42.org/) says what it holds.
 | D2 | Containers | What runs, and what stores data? | 5 |
 | D3 | The main flow, as a sequence | What happens, in what order, and what does a failure leave behind? | 6 |
 
-When one process is all there is, leave out D2. Add another drawing only when
-these leave a question open:
+When one process is all there is, leave out D2. When work can start in several
+ways, draw the one that does the most, and list the others in a table under it:
+what starts it, what then runs, and what is different on that path. Add another drawing only when these
+leave a question open:
 
 | Add | When |
 |---|---|
-| Components, for one building block | It has rules or data of its own |
+| Components, for one building block | Which part may call or write what is a rule, not just how the code happens to be |
 | Data flow | Data crosses several parts, or privacy or security is the question |
 | State machine | Something has a life cycle with rules about what may follow |
+| Overlap | Jobs, messages or users can work on the same thing at once |
+| Flowchart | One decision picks between several paths |
 | ER | Other parts read the tables, or a rule spans several |
 | Deployment | Environments differ in shape |
 
@@ -52,7 +56,7 @@ can't show.
 | Building block | What does this part own, and what must it never break? | 5 | For each part with rules or data of its own |
 | Concept | Which rule do several parts follow? | 8 | When building blocks share one |
 | Decision record | Why this, and not the alternative? | 9 | When the choice is costly to reverse and a real alternative lost |
-| Risk | What can go wrong that we accept for now? | 11 | When the owner has accepted it |
+| Risk | What can go wrong that nobody has closed yet? | 11 | When the owner has accepted it, or a guard between two parts is missing |
 | Glossary | What does this word mean here? | 12 | When a newcomer would read it wrongly |
 
 **Core requirements.** Two or three sentences on the problem it solves and for
@@ -62,16 +66,23 @@ assume otherwise. No "how", priorities or status.
 
 **Building block.** A part with a job of its own, such as an importer or an
 indexer, named for that job. A class, parser or retry helper is not a block: it
-is inside one. Use these headings, in this order, and drop one that would be
-empty:
+is inside one. A block can hold smaller blocks: list them under its
+responsibility, and open the page of a smaller one by naming its parent. Use
+these headings, in this order, and drop one that would be empty:
 
+- **Links back up,** as the first line, because the host doesn't show where a page
+  sits: `[Architecture](../README.md) › [Importer](importer.md) › Row checks`.
 - **Responsibility:** what it owns, and what it leaves to which other block.
+- **A section of its own,** named for what it holds, when the main fact about the
+  block fits no other heading: what it deletes, which operations it offers, which
+  rules it applies.
 - **How it works:** the one drawing that explains it best: its components, its
-  flow or its states.
+  flow, its states or what may overlap.
 - **Interfaces:** a table of what others call, send or receive: in or out, the
-  contract, its purpose. Leave out how it is polled, called or retried.
+  contract, its purpose. Link another block to its page. Leave out how it is polled,
+  called or retried.
 - **Data:** a table of what is stored, where, who writes it ("only the importer"
-  when nothing else may) and how long it lives.
+  when nothing else may), which other blocks read it and how long it lives.
 - **Invariants:** a numbered list of what must always be true, each one sentence
   that a test could prove, with the folder or file that holds it and its reason
   when one is stated. Put the number on the drawing where the rule applies, if it
@@ -79,8 +90,8 @@ empty:
   configurations. A rule the code breaks somewhere is a defect to report, not an
   invariant. A core requirement isn't repeated as one unless the block adds to it.
 - **Where it runs:** its container and what starts it.
-- **Code map:** where to start reading: folder to responsibility, or file in a
-  small repository. No classes.
+- **Code map:** where to start reading: each folder, what it is responsible for,
+  and the path of the one file to open first. No classes or methods.
 
 **Decision record.** One numbered file per decision, titled with the choice: status
 (proposed, accepted, or superseded with a link to its replacement), context, the
@@ -90,8 +101,12 @@ choice has no stated reason, write no record and name the choice in your reply.
 
 **Risk.** What can go wrong, under which conditions and what it costs, linked from
 the rule it weakens. A limit the repository's own docs state openly counts as
-accepted. It may link the ticket that tracks it; nothing else in the docs links
-to a ticket.
+accepted. A missing guard between two parts that each work as meant, such as a
+clean-up that can start during an import, belongs here even when nobody has
+accepted it: the next change can walk into it. Link the ticket that tracks it, or
+say that it has no ticket; nothing else in the docs links to a ticket. What you
+could not confirm, or a ticket promises and the code does not do, is not a risk:
+it goes in your reply.
 
 **Concept.** One rule stated once, in a section titled with the rule itself, and
 linked from each block that follows it.
@@ -115,13 +130,15 @@ Keep a statement only if both hold:
 2. Without it, a competent reader could make a wrong change.
 
 A statement that fails the first belongs in code; name the folder that holds it.
-Give a number only when users or something outside the component rely on it.
+Give a number only when users or something outside the component rely on it, or
+when it decides which path runs.
 
 Give a reason only where the code, a commit, a doc or the user states it. Never
 supply a likely one. Leave out any reason or fact you don't have, with no "not
-stated" in its place, and list what is missing in your reply. A defect you find
-while writing goes in your reply too, not the docs. A plan names one in the step
-that has to deal with it.
+stated" in its place, and list what is missing in your reply. That another package
+or service decides something is a fact, so say so and name it. A defect inside one
+part goes in your reply too, not the docs; a missing guard between parts is a
+risk. A plan names either one in the step that has to deal with it.
 
 ## Place
 
@@ -133,8 +150,9 @@ name the overlap in your reply. Otherwise:
 - **One page:** `docs/architecture.md`: core requirements, the drawings in order,
   then the rest.
 - **Three or more building blocks:** a page for each in
-  `docs/architecture/building-blocks/`. `docs/architecture/README.md` links them
-  and holds everything else.
+  `docs/architecture/building-blocks/`. `docs/architecture/README.md` holds
+  everything else, with a table of the blocks: the link, what each one owns, and
+  its folder. A smaller block goes under its parent.
 - **Decision records:** a file each in `docs/architecture/decisions/`.
 
 State each fact once and link to it. When the repository's front README already
@@ -166,7 +184,7 @@ The page passes the checks in `diagrams`.
 
 Then reread each page, drawings and tables included, and delete every class,
 method or field name, interval, delay and size that nobody outside the
-component relies on. Names that cross a boundary stay, such as a library's
+component relies on and that decides no path. Names that cross a boundary stay, such as a library's
 public API, an event, a queue or a file-format field. So do the folders and files
 in a code map or beside an invariant.
 

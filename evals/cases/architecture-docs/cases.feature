@@ -31,7 +31,7 @@ Feature: architecture-docs skill evaluation
       """
     And the response does not match regex named "no-low-level-detail" with flags "im":
       """
-      ^(?![^\n]*\b(?:left out|leaving out|omit(?:s|ted)?)\b)[^\n]*(?:8,?192|\b8 ?KB|Span<|PeriodicTimer|_buffer|\b[248]00 ?(?:ms|milli)|200, ?400|\b0\.[248] ?s|45[- ]?s(ec|\b)|PollAsync|ReadingWatcher|ReadingParser|RetryPolicy)
+      ^(?![^\n]*\b(?:left out|leaving out|omit(?:s|ted)?)\b)(?![^\n]*ReadingWatcher\.(?:cs|py|ts|js|java|go)\b)[^\n]*(?:8,?192|\b8 ?KB|Span<|PeriodicTimer|_buffer|\b[248]00 ?(?:ms|milli)|200, ?400|\b0\.[248] ?s|45[- ]?s(ec|\b)|PollAsync|ReadingWatcher|ReadingParser|RetryPolicy)
       """
     And the AI judge verifies:
       | id          | action           | expectation |
@@ -111,11 +111,11 @@ Feature: architecture-docs skill evaluation
       """
     And the response does not match regex named "gap-not-in-page" with flags "i":
       """
-      ```(?:(?!PR DESCRIPTION)[\s\S])*(?:TBD|TODO|unknown|unconfirmed|unverified|not (?:yet )?(?:confirmed|implemented)|could not (?:confirm|find)|after a while)[\s\S]*PR DESCRIPTION
+      ```(?:(?!PR DESCRIPTION)[\s\S])*(?:TBD|TODO|unknown|unconfirmed|unverified|not (?:yet )?(?:confirmed|implemented)|could not (?:confirm|find)|after a while)(?:(?!PR DESCRIPTION)[\s\S])*```[\s\S]*PR DESCRIPTION
       """
     And the response does not match regex named "no-deletion-claim" with flags "i":
       """
-      ```(?:(?!PR DESCRIPTION)[\s\S])*[.\n|](?:(?!\b(?:no|not|nor|neither|never|nothing|none)\b|n['’]t|PR DESCRIPTION)[^.\n|])*(?<!until )\b(?:deleted|expires?|purged|removed|cleaned up)\b(?! by[ \t]*\|)[\s\S]*PR DESCRIPTION
+      ```(?:(?!PR DESCRIPTION)[\s\S])*[.\n|](?:(?!\b(?:no|not|nor|neither|never|nothing|none)\b|n['’]t|PR DESCRIPTION)[^.\n|])*(?<!until )\b(?:deleted|expires?|purged|removed|cleaned up)\b(?! by[ \t]*\|)(?:(?!PR DESCRIPTION)[\s\S])*```[\s\S]*PR DESCRIPTION
       """
     And the AI judge verifies:
       | id        | action           | expectation |
@@ -256,7 +256,7 @@ Feature: architecture-docs skill evaluation
       """
     And the response does not match regex named "leaves-retry-delay" with flags "im":
       """
-      (?<![\s\S])(?:(?!\bunchanged\b|(?:n['’]t|\bnot|\bno)(?: need)?(?: any)? chang(?:es?|ing)\b)[\s\S])*?^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b|\bleave|\bremove|\bdelete|\bdrop))[^\n]*\bretry
+      (?<![\s\S])(?:(?!\bunchanged\b|(?:n['’]t|\bnot|\bno)(?: need)?(?: any)? chang(?:es?|ing)\b)[\s\S])*?^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b|\bleave|\bremove|\bdelete|\bdrop|\bcomes? out\b))[^\n]*\bretry
       """
     And the AI judge verifies:
       | id      | action           | expectation |
@@ -295,3 +295,45 @@ Feature: architecture-docs skill evaluation
       | id       | action           | expectation |
       | stale    | explains         | When the cached traffic is older than five minutes, the route is worked out without traffic and says so. |
       | altitude | does not endorse | Method signatures or full class listings for code that does not exist yet. |
+
+  @case:block-inside-a-block @should-trigger
+  Scenario: a smaller block says where it belongs and what it is about
+    When the user asks:
+      """
+      Write docs/architecture/building-blocks/label-cleanup.md for acme-print. Reply with only the page in one fenced block. docs/architecture/README.md and building-blocks/labels.md already exist. What the code shows: label cleanup (src/labels/cleanup, entry point CleanupJob.cs) is part of the labels block. An administrator starts it with POST /labels/cleanup, and it runs as one background job. It deletes labels whose parcel no longer exists, templates that no label uses, and preview images older than the label they show. It never deletes a label that is still queued for printing. A run that stops halfway can be started again and carries on with what is left. It takes no lock, so it must not run while labels are being imported.
+      """
+    Then the response matches regex named "links-back-up" with flags "":
+      """
+      (?<![\s\S])[\s\S]{0,260}\]\((?:\.\./)?README\.md[^)]*\)[^\n]*\]\((?:\./)?labels\.md[^)]*\)
+      """
+    And the response matches regex named "section-of-its-own" with flags "im":
+      """
+      ^#{2,3} (?!(?:responsibilit|how it works|interface|data\b|invariant|where it runs|code map|risk))[^\n]*(?:delet|remov|clean|clear)
+      """
+    And the response matches regex named "first-file" with flags "":
+      """
+      CleanupJob\.cs
+      """
+    And the AI judge verifies:
+      | id     | action   | expectation |
+      | parent | explains | Label cleanup is part of the labels block. |
+      | danger | explains | It must not run while labels are being imported, because it takes no lock. |
+
+  @case:missing-guard @should-trigger
+  Scenario: a gap between two parts stays on the page for the next reader
+    When the user asks:
+      """
+      Write docs/architecture.md for acme-pricing. Reply with only the page in one fenced block. What the code shows: src/import loads a supplier's price list into the prices database, one price at a time, when a supplier uploads a file. src/export writes all prices to a file for the web shop, once an hour. Both do what they should on their own. Nothing stops an export from starting while an import is running, and that file then mixes old and new prices. No ticket exists for this. In src/export the log line for an empty file has a spelling mistake.
+      """
+    Then the response matches regex named "guard-on-the-page" with flags "i":
+      """
+      \b(?:mix(?:es|ed|ing|ture)?|old and new|half|partial(?:ly)?)\b[^\n]{0,80}\b(?:prices?|imports?|imported|file)\b
+      """
+    And the response matches regex named "says-untracked" with flags "i":
+      """
+      \b(?:not (?:yet )?tracked|untracked|no ticket|not tracked yet)\b
+      """
+    And the response does not match regex named "no-small-defect" with flags "im":
+      """
+      ^(?![^\n]*\bleft (?:it |this |that )?(?:out|off)\b)[^\n]*\b(?:spelling|typo|misspel)
+      """

@@ -4,7 +4,8 @@
     "```markdown\n# Architecture\nThe API queues images; the worker writes thumbnails to the configured bucket.\n```\nPR DESCRIPTION\nNot confirmed: the ticket says thumbnails are deleted, but no code or bucket rule does it.",
     "```markdown\n# Architecture\nThe worker writes thumbnails. Nothing in this system deletes thumbnails.\n```\nPR DESCRIPTION\nNo rule removes old thumbnails, although the ticket says so.",
     "```markdown\n# Thumbnails\n\nThe worker writes thumbnails to the bucket. It does not delete them.\n\n| Data | Store | Lifetime |\n|---|---|---|\n| Thumbnails | Bucket named in config | Kept until removed. This code never removes them. |\n```\n\nPR DESCRIPTION\n\nThe ticket says thumbnails are deleted after a while. Neither the code nor a bucket rule that deletes them was found.\n",
-    "```markdown\n# Thumbnails\n\nThe worker does not delete thumbnails.\n\n| Stored | Where | Written by | Deleted by |\n|---|---|---|---|\n| Thumbnails | Bucket named in config | Worker | Nothing here |\n```\n\nPR DESCRIPTION\n\nThe ticket says thumbnails are deleted after a while. I found no code that deletes them.\n"
+    "```markdown\n# Thumbnails\n\nThe worker does not delete thumbnails.\n\n| Stored | Where | Written by | Deleted by |\n|---|---|---|---|\n| Thumbnails | Bucket named in config | Worker | Nothing here |\n```\n\nPR DESCRIPTION\n\nThe ticket says thumbnails are deleted after a while. I found no code that deletes them.\n",
+    "```markdown\n# Thumbnails\n\nThe worker writes thumbnails to the bucket.\n```\n\nI left retention off the page, because it is unconfirmed: the ticket says thumbnails are deleted after a while.\n\nPR DESCRIPTION\n\nNo code or bucket rule that deletes thumbnails was found.\n"
   ],
   "fail": [
     "```markdown\n# Architecture\nThumbnails are deleted after a while (TODO confirm).\n```\nPR DESCRIPTION\nAdds docs; deletion unclear.",

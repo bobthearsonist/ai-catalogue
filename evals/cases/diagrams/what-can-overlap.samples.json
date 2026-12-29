@@ -1,0 +1,12 @@
+{
+  "caseId": "what-can-overlap",
+  "pass": [
+    "## Payroll runs at the same time\n\n```mermaid\n%%{init: {\"theme\": \"neutral\"}}%%\nsequenceDiagram\n  participant A as Run 1\n  participant B as Run 2\n  participant L as Company lock\n  participant D as Payslips\n  rect rgb(255, 240, 217)\n    A->>L: take the lock\n    B->>L: ask for the lock\n    L-->>B: wait\n    A->>D: write payslips\n  end\n```\n\n*D1. Two runs for the same company. Amber runs one at a time.*\n"
+  ],
+  "fail": [
+    "## Payroll runs at the same time\n\n```mermaid\n%%{init: {\"theme\": \"neutral\"}}%%\nsequenceDiagram\n  participant A as Run 1\n  participant B as Run 2\n  participant D as Payslips\n  rect rgb(255, 240, 217)\n    A->>D: write\n    B->>D: ask for the lock\n    D-->>B: wait\n    A->>D: write payslips\n  end\n```\n\n*D1. Two runs for the same company. Amber runs one at a time.*\n",
+    "## Payroll runs at the same time\n\n```mermaid\n%%{init: {\"theme\": \"neutral\"}}%%\nsequenceDiagram\n  participant A as Run 1\n  participant L as Company lock\n  participant D as Payslips\n  rect rgb(255, 240, 217)\n    A->>L: take the lock\n    B->>L: ask for the lock\n    L-->>B: wait\n    A->>D: write payslips\n  end\n```\n\n*D1. Two runs for the same company. Amber runs one at a time.*\n",
+    "## Payroll runs at the same time\n\n```mermaid\n%%{init: {\"theme\": \"neutral\"}}%%\nsequenceDiagram\n  participant A as Run 1\n  participant B as Run 2\n  participant L as Company lock\n  participant D as Payslips\n  rect rgb(255, 240, 217)\n    A->>L: take the lock\n    B->>L: ask for the lock\n    L-->>B: no\n    A->>D: write payslips\n  end\n```\n\n*D1. Two runs for the same company. Amber runs one at a time.*\n",
+    "## Payroll runs at the same time\n\n```mermaid\n%%{init: {\"theme\": \"neutral\"}}%%\nsequenceDiagram\n  participant A as Run 1\n  participant B as Run 2\n  participant L as Lock\n  participant D as Payslips\n  rect rgb(255, 240, 217)\n    A->>L: take the lock\n    B->>L: ask for the lock\n    L-->>B: wait\n    A->>D: write payslips\n  end\n```\n\n*D1. Two runs at once. Amber runs one at a time.*\n"
+  ]
+}

@@ -3,9 +3,9 @@ name: diagrams
 description: >-
   Use before showing or explaining how a system fits together, what a change or
   pull request touches, how behaviour differs before and after, what can happen
-  to something, where data goes, or what order work goes in and which tasks can
-  run side by side, even when nobody says "diagram" and the answer is a docs
-  section, plan or pull request description. Also before drawing or changing any
+  to something, where data goes, what order work goes in, or what can run at the
+  same time and what waits, even when nobody says "diagram" and the answer is a
+  docs section, plan or pull request description. Also before drawing any
   diagram (C4, sequence, data flow, state, ER, flowchart, timeline) or
   infographic. Picks and checks the drawing.
 ---
@@ -23,6 +23,7 @@ the wrong drawing, or two drawings in one.
 | What runs, and what stores data? | Containers | Each application and store in its layer, and what crosses each line, with its protocol |
 | What is inside this part? | Components | Its parts, and which may call which |
 | What happens, in what order? | Sequence | The main path, and what a failure leaves behind |
+| What can run at the same time, and what waits? | Overlap | Two runs side by side, and the lock or queue that makes one of them wait |
 | Where does the data go? | Data flow | Processes, stores and outsiders, with the data named on each line; no decisions |
 | What states can it be in? | State machine | The event that causes each move |
 | What decides the outcome? | Flowchart | Each decision as a question, and where every answer leads |
@@ -44,7 +45,7 @@ names: each box, line and note has to come from your own system.
 
 - [structure.md](references/structure.md): context, containers, components,
   deployment
-- [flow.md](references/flow.md): sequence, data flow, state, flowchart, ER
+- [flow.md](references/flow.md): sequence, overlap, data flow, state, flowchart, ER
 - [change.md](references/change.md): change map, today and after, step graph,
   options, timeline
 
@@ -59,6 +60,7 @@ readers.
 | Structure and data flow | ours | outside | | | |
 | Change map | | stays | new | changed | removed |
 | Today and after | | the same in both | after | today | |
+| Overlap | | | side by side | one at a time | |
 | Step graph | next | deferred | done | to do | blocked |
 | Options | ours | outside | | | why it lost |
 
@@ -108,6 +110,8 @@ graph TB
   the most a page can show at a readable size, so run a longer chain top to bottom
   (`TB`). Keep the condition on an `alt` or `opt` to three or four words. Split by
   question, not by size.
+- **A box says what it does,** in a few words under its name, unless the name
+  already does.
 - **Every line says what crosses it:** "reads unsent rows", not "uses". When all
   lines mean the same, as in a step graph, the caption says it once.
 - **The same thing keeps its name, colour and place** in every drawing.
