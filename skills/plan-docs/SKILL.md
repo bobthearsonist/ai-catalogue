@@ -34,9 +34,10 @@ is dropped, so treat every plan you find as live work without opening it.
 A plan that changes how a system works opens with drawings, so that a reader sees
 the change before reading about it.
 
-1. **Load the `diagrams` skill first.** It has a tested example of each drawing
-   below, with the colours and marks they share. Load `architecture-docs` too when
-   the design needs more text than this section asks for.
+1. **Load the `diagrams` skill first and open its change page.** That has a tested
+   example of each drawing below, with the colours and marks they share. Load
+   `architecture-docs` too when the design needs more text than this section asks
+   for.
 2. **Settle open questions** as far as anyone can answer them, so that you draw the
    path that was chosen and not its alternatives.
 3. **Draw:**

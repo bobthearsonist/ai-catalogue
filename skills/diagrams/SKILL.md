@@ -38,9 +38,9 @@ A flowchart suits decisions and nothing else; don't reach for one out of habit. 
 a table for facts with no flow between them, such as options scored on several
 criteria.
 
-Start from the example for the type you picked, which is known to render. Keep its
-form and colours, and replace everything it names: each box, line and note has to
-come from your own system.
+**Open the page below that has the type you picked, before you draw it.** Its
+example is known to render. Keep the form and colours, and replace everything it
+names: each box, line and note has to come from your own system.
 
 - [structure.md](references/structure.md): context, containers, components,
   deployment
@@ -106,7 +106,8 @@ graph TB
 - **Fits a screen:** about nine elements and never more than fifteen; in a
   sequence, six participants and about ten messages. Four boxes side by side is
   the most a page can show at a readable size, so run a longer chain top to bottom
-  (`TB`). Split by question, not by size.
+  (`TB`). Keep the condition on an `alt` or `opt` to three or four words. Split by
+  question, not by size.
 - **Every line says what crosses it:** "reads unsent rows", not "uses". When all
   lines mean the same, as in a step graph, the caption says it once.
 - **The same thing keeps its name, colour and place** in every drawing.

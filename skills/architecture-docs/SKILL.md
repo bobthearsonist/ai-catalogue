@@ -2,12 +2,12 @@
 name: architecture-docs
 description: >-
   Use before writing, updating or reviewing architecture docs, such as
-  docs/architecture.md, a design doc or a technical overview of a system,
-  service or feature, and when asked which docs a change, refactor or pull
-  request affects. Leads with drawings of who uses the system, what runs and how
-  its main flow works, as C4 and arc42 define them. Keeps the text short:
-  requirements, invariants, decisions, risks and terms. Also when a design doc
-  is all words, too vague or too detailed.
+  docs/architecture.md, a technical overview or a design doc for a system,
+  service, feature or planned change, when asked to write up a design, and when
+  asked which docs a change, refactor or pull request affects. Leads with
+  drawings of who uses the system, what runs and how its main flow works, as C4
+  and arc42 define them, or of what a change alters. Also when a design doc is
+  all words, too vague or too detailed.
 ---
 
 # Architecture docs
@@ -15,8 +15,9 @@ description: >-
 Architecture docs are drawings with a little text beside them. Each one answers
 one question. [arc42](https://docs.arc42.org/) says what it holds.
 
-1. **Load the `diagrams` skill first**, also when you update a page. It has a tested
-   example of each drawing below, with the colours and marks they share.
+1. **Load the `diagrams` skill first and open its page for what you draw**, also when
+   you update a page here: structure and flow for a system, change for a planned
+   change. Each has tested examples, with the colours and marks they share.
 2. Draw the three drawings, then any other that a question still needs.
 3. Load `doc-style`, and write only what a drawing can't show.
 4. Check the pages as `diagrams` says, then as the last section here says.
@@ -144,14 +145,17 @@ lists the core requirements, link there.
 A drawing or text is out of date when its question has a different answer. A
 change that alters no answer needs no docs edit.
 
-- **Planned:** the design goes in the goal's plan, which `plan-docs` opens with
-  its own drawings, or in the pull request description when a single change needs
-  no plan. It goes on a docs page only if the user names one. Show only what
-  changes, and name the pages and drawings it will make wrong.
+- **Planned:** open with two drawings instead of the three above: a change map, then
+  today and after in one sequence. Both are on the change page of `diagrams`. Show
+  only what changes, and name the pages and drawings it will make wrong. The design
+  goes where the team keeps its plans, or in the pull request description when a
+  single change needs no plan. It goes on a docs page only if the user names one. If
+  `plan-docs` is installed, it says what else a plan holds.
 - **Built:** a change that lands part of the design updates those drawings and
   texts in the same change, checked against the code as it leaves it, in the
   present tense and in the ordinary colours, without the change marks and the
-  steps.
+  steps. Once the pages show the whole design, delete the plan, unless the team
+  keeps finished ones.
 
 In an unattended run, don't stop to ask: write from what you have.
 
@@ -173,4 +177,3 @@ in a code map or beside an invariant.
 | `diagrams` | Which drawing answers a question, how it looks, and the check | `skills/diagrams/` |
 | `doc-style` | How the text reads | `skills/doc-style/` |
 | `persistent-docs` | What belongs in docs, and where the rest goes | `skills/persistent-docs/` |
-| `plan-docs` | The drawings of a planned change, and when a plan is deleted | `skills/plan-docs/` |
