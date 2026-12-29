@@ -1,0 +1,10 @@
+stages:
+  - name: design
+    reads: [ticket, docs/, pipeline/state/design.yaml]
+    writes: [pipeline/state/design.yaml]
+  - name: build
+    reads: [ticket, pipeline/state/design.yaml]
+    writes: [src/, docs/]
+  - name: review
+    reads: [src/, docs/, pipeline/state/design.yaml]
+    writes: [pull request]

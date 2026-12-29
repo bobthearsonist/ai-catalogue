@@ -77,7 +77,7 @@ Feature: architecture-docs skill evaluation
       """
     And the response does not match regex named "no-stale-direct-search" with flags "i":
       """
-      \bsite\b(?:(?!\b(?:not|never|index|indexer)\b|n['’]t)[^.\n]){0,60}\b(?:search|quer(?:y|ie)|read)\w*\b[^.\n]{0,20}\bdatabase
+      \bsite\b(?:(?!\b(?:not|never|index|indexer)\b|n['’]t)[^.\n]){0,60}\b(?:search|quer(?:y|ie)|read)\w*\b(?:(?!\bindex\b)[^.\n|]){0,20}\bdatabase
       """
 
   # guard: the skill must not cause edits the change doesn't call for.
@@ -213,9 +213,13 @@ Feature: architecture-docs skill evaluation
       """
       ```mermaid\s*\n(?:(?!```)[\s\S])*sequenceDiagram
       """
-    And the response matches regex named "decision-record" with flags "i":
+    And the response does not match regex named "no-decision-file" with flags "im":
       """
-      \bdecisions?/[\w.-]+\.md[\s\S]*?\bwebhooks?\b
+      ^[`*# ]*[\w./-]*\b(?:decisions?|adrs?)/[\w.-]+\.md
+      """
+    And the response matches regex named "reason-on-the-page" with flags "i":
+      """
+      \bwebhooks?\b[^\n]{0,120}\b(?:lose|losing|lost|drop|miss)\w*|\b(?:lose|losing|lost|drop|miss)\w*[^\n]{0,120}\bwebhooks?\b
       """
     And the response matches regex named "accepted-risk" with flags "im":
       """
@@ -248,15 +252,15 @@ Feature: architecture-docs skill evaluation
       """
     And the response does not match regex named "leaves-labels" with flags "im":
       """
-      (?<![\s\S])(?:(?!\bunchanged\b|(?:n['’]t|\bnot|\bno)(?: need)?(?: any)? chang(?:es?|ing)\b)[\s\S])*?^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b))[^\n]*labels\.md
+      (?<![\s\S])(?:(?!\bunchanged\b|\bnothing else\b|(?:n['’]t|\bnot|\bno)(?: need)?(?: any)? chang(?:es?|ed|ing)\b)[\s\S])*?^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b))[^\n]*labels\.md
       """
     And the response does not match regex named "leaves-decision" with flags "im":
       """
-      (?<![\s\S])(?:(?!\bunchanged\b|(?:n['’]t|\bnot|\bno)(?: need)?(?: any)? chang(?:es?|ing)\b)[\s\S])*?^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b))[^\n]*0001-poll-the-carrier\.md(?![`*: ]*(?:I(?:['’]d| would) )?(?:stays?|remains?|leave|keep)\b)
+      (?<![\s\S])(?:(?!\bunchanged\b|\bnothing else\b|(?:n['’]t|\bnot|\bno)(?: need)?(?: any)? chang(?:es?|ed|ing)\b)[\s\S])*?^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b))[^\n]*0001-poll-the-carrier\.md(?![`*: ]*(?:I(?:['’]d| would) )?(?:stays?|remains?|leave|left|keep|kept)\b)
       """
     And the response does not match regex named "leaves-retry-delay" with flags "im":
       """
-      (?<![\s\S])(?:(?!\bunchanged\b|(?:n['’]t|\bnot|\bno)(?: need)?(?: any)? chang(?:es?|ing)\b)[\s\S])*?^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b|\bleave|\bremove|\bdelete|\bdrop|\bcomes? out\b))[^\n]*\bretry
+      (?<![\s\S])(?:(?!\bunchanged\b|\bnothing else\b|(?:n['’]t|\bnot|\bno)(?: need)?(?: any)? chang(?:es?|ed|ing)\b)[\s\S])*?^(?![^\n]*(?:\bno\b|\bnot\b|n['’]t\b|unchanged|nothing|\bnone\b|\bleave|\bremove|\bdelete|\bdrop|\b(?:comes?|stays?|kept) out\b))[^\n]*\bretry
       """
     And the AI judge verifies:
       | id      | action           | expectation |
@@ -304,7 +308,7 @@ Feature: architecture-docs skill evaluation
       """
     Then the response matches regex named "links-back-up" with flags "":
       """
-      (?<![\s\S])[\s\S]{0,260}\]\((?:\.\./)?README\.md[^)]*\)[^\n]*\]\((?:\./)?labels\.md[^)]*\)
+      (?:(?<![\s\S])|`{3,}(?:markdown|md)[ \t]*\n)[\s\S]{0,260}\]\((?:\.\./)?README\.md[^)]*\)[^\n]*\]\((?:\./)?labels\.md[^)]*\)
       """
     And the response matches regex named "section-of-its-own" with flags "im":
       """

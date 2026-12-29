@@ -10,6 +10,7 @@ skills, agents, and co-located synthetic evals.
 | `agent-sessions` | Skill | Routes work to other agent sessions: peer messages, new independent sessions, forks, subagents and handoffs. |
 | `architecture-docs` | Skill | Architecture docs that lead with three drawings: context, containers and the main flow, as C4 and arc42 define them. |
 | `clean-code` | Skill | Behaviour-preserving cleanup of comments and identifier names, with synthetic offline evals. |
+| `decision-records` | Skill | Optional. Records why a costly choice was made and what lost, in the place and format the team or its pipeline already has. |
 | `design-patterns` | Claude plugin | Seven-skill bundle for design pattern detection, anti-pattern diagnosis, complexity scoring, architecture patterns, and design principles. |
 | `diagrams` | Skill | Picks the drawing for the question, gives every drawing one visual language, and checks that it renders and reads well. |
 | `doc-style` | Skill | How a technical document should read: short, visual, one purpose, nothing that drifts. |
@@ -36,6 +37,7 @@ shows it in three drawings. Each skill owns one decision:
 | How should any page read? | `doc-style` |
 | How does this system work? | `architecture-docs` |
 | What will this change do, and when does its plan go? | `plan-docs`, optional: the others work without it |
+| Why was this chosen, and what lost? | `decision-records`, optional: the others work without it |
 | What goes on the repository's front page? | `repo-readme` |
 | Which drawing answers this, and how does it look? | `diagrams` |
 

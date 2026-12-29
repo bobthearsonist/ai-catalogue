@@ -1,0 +1,17 @@
+# What is settled. Every stage reads this first, so that none of them asks again.
+settled:
+  - id: S-1
+    chose: Keep appointments in PostgreSQL
+    over:
+      - option: MongoDB
+        lost-because: it can't save a booking and its payment together
+    because: a booking without its payment has to be impossible
+    undo: rewrite both services and move every appointment
+
+  - id: S-2
+    chose: Hold a free time for ten minutes while a patient books it
+    over:
+      - option: Lock it until the patient finishes
+        lost-because: a closed browser would block the time for good
+    because: two patients must never book the same time
+    undo: change the hold in src/booking and the text on the booking page

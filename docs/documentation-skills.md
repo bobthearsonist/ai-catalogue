@@ -1,7 +1,7 @@
 # Documentation skills
 
 People and agents need to see how a system works, and what a change will do to it,
-without reading the code or the conversation behind it. These six skills make an
+without reading the code or the conversation behind it. These seven skills make an
 agent draw it, the same way every time, whether someone is watching or not.
 
 1. Three drawings are enough to see what a system is.
@@ -44,12 +44,14 @@ graph TB
     arch["architecture-docs<br/>how a system works"]:::ours
     plan["plan-docs (optional)<br/>what a change will do"]:::ours
   end
+  decisions["decision-records (optional)<br/>why a choice was made"]:::ours
   subgraph how["How it looks"]
     diagrams["diagrams<br/>which drawing, one look"]:::ours
     prose["doc-style<br/>how the text reads"]:::ours
   end
   belongs["persistent-docs<br/>what belongs in docs"]:::ours
   checker["check_diagrams.py<br/>passes or fails a page"]:::ours
+  arch -->|"links each reason to<br/>its record, if there is one"| decisions
   plan ==>|"hands over the design<br/>as each step lands"| arch
   what -->|"load before drawing<br/>and writing"| how
   what -->|"ask where a fact goes"| belongs
@@ -63,8 +65,12 @@ graph TB
 group means every skill in it does that, and the thick line is how a plan becomes
 documentation.*
 
-The other skills work without `plan-docs`. `architecture-docs` then draws a planned
-change itself, and the design lives wherever the team keeps its plans.
+The other skills work without the two optional ones:
+
+- **Without `plan-docs`,** `architecture-docs` draws a planned change itself, and the
+  design lives wherever the team keeps its plans.
+- **Without `decision-records`,** `architecture-docs` still gives each stated reason in
+  a sentence, and links to the decision wherever the team or its pipeline keeps it.
 
 ## From plan to documentation
 
@@ -120,4 +126,5 @@ drawn, and still finds most faults from the source.
 - **Draw something:** [diagrams](../skills/diagrams/SKILL.md)
 - **Document a system:** [architecture-docs](../skills/architecture-docs/SKILL.md)
 - **Plan a change:** [plan-docs](../skills/plan-docs/SKILL.md)
+- **Record a decision:** [decision-records](../skills/decision-records/SKILL.md)
 - **See what each skill changes in practice:** [evals](../evals/cases/)
