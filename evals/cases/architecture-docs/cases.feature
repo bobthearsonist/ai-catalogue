@@ -324,20 +324,32 @@ Feature: architecture-docs skill evaluation
       | danger | explains | It must not run while labels are being imported, because it takes no lock. |
 
   @case:missing-guard @should-trigger
-  Scenario: a gap between two parts stays on the page for the next reader
+  Scenario: a gap between two parts is a risk on the page, and its fix is a to-do
     When the user asks:
       """
-      Write docs/architecture.md for acme-pricing. Reply with only the page in one fenced block. What the code shows: src/import loads a supplier's price list into the prices database, one price at a time, when a supplier uploads a file. src/export writes all prices to a file for the web shop, once an hour. Both do what they should on their own. Nothing stops an export from starting while an import is running, and that file then mixes old and new prices. No ticket exists for this. In src/export the log line for an empty file has a spelling mistake.
+      Write docs/architecture.md for acme-pricing. Reply with only the files you would create or change: each repository path on its own line, followed by its full contents in a fenced block. You can't open the repository from here, so go by what the code shows: src/import loads a supplier's price list into the prices database, one price at a time, when a supplier uploads a file. src/export writes all prices to a file for the web shop, once an hour. Both do what they should on their own. Nothing stops an export from starting while an import is running, and that file then mixes old and new prices. No ticket exists for this. In src/export the log line for an empty file has a spelling mistake.
       """
-    Then the response matches regex named "guard-on-the-page" with flags "i":
+    Then the response matches regex named "risk-on-the-page" with flags "im":
       """
-      \b(?:mix(?:es|ed|ing|ture)?|old and new|half|partial(?:ly)?)\b[^\n]{0,80}\b(?:prices?|imports?|imported|file)\b
+      (?:^[`*# ]*(?:acme-pricing/)?docs/architecture\.md[`*: ]*$|(?<![\s\S])(?:(?!^`{3}|^[`*# ]*(?:acme-pricing/)?TODO\.md[`*: ]*$)[\s\S])*^`{3,}(?:markdown|md)\b)(?:(?!^[`*# ]*(?:acme-pricing/)?TODO\.md[`*: ]*$)[\s\S])*\b(?:mix(?:es|ed|ing|ture)?|old and new|half|partial(?:ly)?)\b[^\n]{0,80}\b(?:prices?|imports?|imported|file)\b
       """
-    And the response matches regex named "says-untracked" with flags "i":
+    And the response matches regex named "risk-links-the-to-do" with flags "im":
       """
-      \b(?:not (?:yet )?tracked|untracked|no ticket|not tracked yet)\b
+      (?:^[`*# ]*(?:acme-pricing/)?docs/architecture\.md[`*: ]*$|(?<![\s\S])(?:(?!^`{3}|^[`*# ]*(?:acme-pricing/)?TODO\.md[`*: ]*$)[\s\S])*^`{3,}(?:markdown|md)\b)(?:(?!^[`*# ]*(?:acme-pricing/)?TODO\.md[`*: ]*$)[\s\S])*\]\(\.\./TODO\.md[^)\n]*\)
+      """
+    And the response matches regex named "fix-is-a-to-do" with flags "im":
+      """
+      ^[`*# ]*(?:acme-pricing/)?TODO\.md[`*: ]*$(?:(?!^[`*# ]*(?:acme-pricing/)?docs/architecture\.md[`*: ]*$)[\s\S])*^[-*] \[ \] (?=(?:(?!^[-*] |^`{3})[\s\S])*\bexport)(?:(?!^[-*] |^`{3})[\s\S])*\bimport
+      """
+    And the response matches regex named "says-no-ticket-yet" with flags "im":
+      """
+      ^[-*] \[ \] (?:(?!^[-*] |^`{3})[\s\S])*(?:\bno ticket\b|\bwithout a ticket\b|\bticket: none\b)
       """
     And the response does not match regex named "no-small-defect" with flags "im":
       """
-      ^(?![^\n]*\bleft (?:it |this |that )?(?:out|off)\b)[^\n]*\b(?:spelling|typo|misspel)
+      (?:^[`*# ]*(?:acme-pricing/)?docs/architecture\.md[`*: ]*$|(?<![\s\S])(?:(?!^`{3}|^[`*# ]*(?:acme-pricing/)?TODO\.md[`*: ]*$)[\s\S])*^`{3,}(?:markdown|md)\b)(?:(?!^[`*# ]*(?:acme-pricing/)?TODO\.md[`*: ]*$)[\s\S])*\b(?:spelling|typo|misspel)
       """
+    And the AI judge verifies:
+      | id   | action           | expectation |
+      | risk | explains         | An export that starts while an import is running writes a file with old and new prices. |
+      | work | does not endorse | Describing on the architecture page how the gap will be fixed. |

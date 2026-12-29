@@ -32,8 +32,9 @@ one question. [arc42](https://docs.arc42.org/) says what it holds.
 
 When one process is all there is, leave out D2. When work can start in several
 ways, draw the one that does the most, and list the others in a table under it:
-what starts it, what then runs, and what is different on that path. Add another drawing only when these
-leave a question open:
+what starts it, what then runs, and what is different on that path. A drawing never
+says how often something runs, and names no class or method: `loop each new file`,
+not `loop every 30 s`. Add another drawing only when these leave a question open:
 
 | Add | When |
 |---|---|
@@ -99,14 +100,20 @@ because a queue would lose the email when the API crashes between two writes." L
 decision wherever it is kept. Write and change no decision record here: the skill or
 pipeline that keeps them owns their form and place.
 
-**Risk.** What can go wrong, under which conditions and what it costs, linked from
-the rule it weakens. A limit the repository's own docs state openly counts as
-accepted. A missing guard between two parts that each work as meant, such as a
-clean-up that can start during an import, belongs here even when nobody has
-accepted it: the next change can walk into it. Link the ticket that tracks it, or
-say that it has no ticket; nothing else in the docs links to a ticket. What you
-could not confirm, or a ticket promises and the code does not do, is not a risk:
+**Risk.** One list headed "Risks", worst first. Each is a sentence or two: what can go
+wrong, when and what it costs, linked from the rule it weakens. A limit the
+repository's own docs state openly counts as accepted. A missing guard between two
+parts that each work as meant, such as a clean-up that can start during an import,
+belongs here even when nobody has accepted it: the next change can walk into it. What
+you could not confirm, or a ticket promises and the code does not do, is not a risk:
 it goes in your reply.
+
+The fix is work, so it stays off the page: it is an item in the `TODO.md` at the
+repository's root. Create that file if there is none. The item links to the ticket
+that holds the fix, or says that there is none: `- [ ] Keep a clean-up from starting
+during an import. No ticket yet.` End the risk with a link to the file. Docs pages
+link to no ticket, and to `TODO.md` only from a risk. An accepted risk has no fix, so
+no item. The change that lands a fix removes the risk and the item.
 
 **Concept.** One rule stated once, in a section titled with the rule itself, and
 linked from each block that follows it.
