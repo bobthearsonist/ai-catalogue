@@ -54,7 +54,7 @@ sequenceDiagram
     T-->>B: states
     B->>F: lock, then read the data again
     opt a read failed
-      Note over B: keep the last known state,<br/>marked as not read
+      Note over B: keep the last state,<br/>marked as not read
     end
     Note over B: check everything<br/>and draw the page
     B->>F: save the data, then the page
