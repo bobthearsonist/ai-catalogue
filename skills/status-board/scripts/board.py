@@ -144,6 +144,19 @@ def cmd_init(path, args):
     print(save(path, data))
 
 
+def refuse_typed_progress(data, idents):
+    """Say so when a typed status would be ignored, instead of accepting it silently."""
+    if model.problems(data):
+        return  # save reports these
+    facts, pieces = data.get("read", {}), {p["id"]: p for p in data["pieces"]}
+    for i in data["items"]:
+        piece = pieces.get(i.get("piece"), {})
+        if i["id"] in idents and i.get("status", "review") not in model.BY_HAND and model.follows(i, facts, piece):
+            refs = ", ".join(model.label(r) for r in piece["refs"])
+            raise Refused(f"nothing was written:\n  items {i['id']}: its status is read from {refs} on "
+                          f"{piece['id']}, so '{i['status']}' can't be typed")
+
+
 def cmd_add(path, args):
     rows = []
     for text in args.json:
@@ -155,6 +168,7 @@ def cmd_add(path, args):
     with locked(path):
         data = load(path)
         data.setdefault(args.section, []).extend(rows)
+        refuse_typed_progress(data, [r.get("id") for r in rows if isinstance(r, dict)])
         data["changed"] = now()
         save(path, data)
     print(f"added {len(rows)} to {args.section}")
@@ -183,6 +197,7 @@ def cmd_set(path, args):
         before = {} if model.problems(data) else model.compute(data)["status"]  # a broken board can still be repaired
         for ident, changes in edits.items():
             change(data, ident, changes)
+        refuse_typed_progress(data, [i for i, changes in edits.items() if "status" in changes])
         data["changed"] = now()
         save(path, data)
     after = model.compute(data)["status"]

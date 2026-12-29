@@ -74,7 +74,7 @@ used.
 - Type a status only for what no tracker knows, with a `why`: `blocked`, `parked`
   (also for work that opens only if something else happens), `dropped`, or
   `review` for work that is finished while its ticket hasn't been moved. Only
-  work that has no ticket or pull request may be typed `active` or `done`; for
+  work that no ticket or pull request proves may be typed `active` or `done`; for
   `done`, the `why` names the evidence, or says whose word it is if you couldn't
   check.
 - If a person's answer would unblock the work, add an ask instead of typing

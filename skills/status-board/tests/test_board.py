@@ -148,6 +148,21 @@ class Rules(unittest.TestCase):
                     read={PR: fact("done"), PR2: fact("active")})
         self.assertEqual(model.compute(data)["status"], {"A": "done", "B": "active", "P": "active"})
 
+    def test_a_typed_status_never_overrules_the_pull_request_an_item_follows(self):
+        def item(state, typed, ref=PR, **more):
+            data = make(pieces=[{"id": "P", "name": "p", "refs": [ref]}],
+                        items=[{"id": "A", "title": "a", "piece": "P", "status": typed, "why": "x"}],
+                        read={ref: fact(state, **more)} if state else {})
+            return model.compute(data)["status"]["A"]
+
+        self.assertEqual(item("active", "done"), "active")
+        self.assertEqual(item("active", "done", "gh:o/r#1", kind="pr"), "active")
+        self.assertEqual(item(None, "done"), "unknown")
+        self.assertEqual(item("active", "blocked"), "blocked")  # a person's knowledge still shows
+        self.assertEqual(item("done", "blocked"), "done")       # and gives way once the work has landed
+        self.assertEqual(item("active", "parked"), "parked")
+        self.assertEqual(item("active", "done", WI), "done")    # a ticket on the piece doesn't prove one item
+
     def test_an_open_ticket_on_a_piece_does_not_start_its_items(self):
         data = make(pieces=[{"id": "P", "name": "p", "refs": [WI]}], items=[{"id": "A", "title": "a", "piece": "P"}])
         for state, item, whole in (("active", "todo", "active"), ("done", "done", "done"), ("dropped", "dropped", "dropped")):
@@ -497,6 +512,28 @@ class Commands(unittest.TestCase):
                 {"board": {"owner": None}, "55": {"id": "A"}, "B": {"needs": None}, "None": {"id": "C"}}))):
             self.run_ok("set", "-")
         self.run_ok("check")
+
+    def test_typing_progress_over_a_pieces_pull_request_is_refused(self):
+        self.run_ok("add", "pieces", json.dumps([{"id": "P", "name": "p", "refs": [PR]}, {"id": "G", "name": "g",
+                                                "refs": ["gh:o/r#1"]}]))
+        self.run_ok("add", "items", '[{"id":"A","title":"a","piece":"P"},{"id":"B","title":"b","piece":"G"}]')
+        before = self.path.read_bytes()
+        for args in (("set", "A", "status=done", "why=looks finished"),
+                     ("add", "items", '{"id":"C","title":"c","piece":"P","status":"active"}')):
+            code, out = self.run_board(*args)
+            self.assertEqual(code, 1, args)
+            self.assertIn("PR 1", out)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.run_ok("set", "A", "status=blocked", "why=waiting for a vendor")
+
+        # Only reading a GitHub ref shows that it is a pull request. The board must survive finding out.
+        self.run_ok("set", "B", "status=done", "why=looks finished")
+        facts = {PR: fact("active"), "gh:o/r#1": fact("active", kind="pr")}
+        with mock.patch.object(sources, "read_all", return_value=facts):
+            self.run_ok("refresh")
+        self.run_ok("set", "A", "size=S")
+        data = json.loads(self.path.read_text(encoding="utf-8"))
+        self.assertEqual(model.compute(data)["status"]["B"], "active")
 
     def test_an_empty_value_clears_the_field(self):
         self.run_ok("add", "items", '{"id":"A","title":"a","note":"old"}')
