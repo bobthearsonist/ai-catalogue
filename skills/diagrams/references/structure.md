@@ -72,17 +72,18 @@ The thick line is the only writer of orders.*
 
 ## Components
 
-The parts of one container, each named for its job. Number a rule on the line it
-governs, and list the rules by number under the drawing.
+The parts of one container, each named for its job, with what it does under the
+name. Number a rule on the line it governs, and list the rules by number under the
+drawing.
 
 ```mermaid
 %%{init: {"theme": "neutral"}}%%
 graph TB
   bucket[("File bucket")]:::outside
   subgraph importer["Importer"]
-    reader["File reader"]:::ours
-    checks["Row checks"]:::ours
-    writer["Order writer"]:::ours
+    reader["File reader<br/>one job per file"]:::ours
+    checks["Row checks<br/>fields and products"]:::ours
+    writer["Order writer<br/>replaces old orders"]:::ours
   end
   db[("Orders database")]:::outside
   reader -->|"reads each file once ①"| bucket

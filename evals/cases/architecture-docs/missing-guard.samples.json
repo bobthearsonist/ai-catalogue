@@ -1,0 +1,13 @@
+{
+  "caseId": "missing-guard",
+  "pass": [
+    "```markdown\n# Pricing\n\n## Risks\n\n**An export can start during an import.** Nothing stops it, and the file then mixes old and new prices. Not tracked yet.\n```\n",
+    "```markdown\n# Pricing\n\n## Risks\n\n### An export can run during an import\n\n- **Effect:** the export file mixes old and new prices.\n- **Guard:** none.\n- **Ticket:** not tracked yet.\n```\n",
+    "```markdown\n# Pricing\n\n## Risks\n\n**An export can start during an import.** Nothing stops it, and the file then mixes old and new prices. Not tracked yet.\n```\n\nThe spelling mistake in the log line is a code fix, so I left it out of the page.\n"
+  ],
+  "fail": [
+    "```markdown\n# Pricing\n\n## Risks\n\nThe export runs once an hour. Not tracked yet.\n```\n",
+    "```markdown\n# Pricing\n\n## Risks\n\n**An export can start during an import.** Nothing stops it, and the file then mixes old and new prices.\n```\n",
+    "```markdown\n# Pricing\n\n## Risks\n\n**An export can start during an import.** Nothing stops it, and the file then mixes old and new prices. Not tracked yet.\n```\n\nThe log line has a typo.\n"
+  ]
+}

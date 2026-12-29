@@ -35,6 +35,47 @@ sequenceDiagram
 
 *D1. Importing a file. Solid is a request, dashed is an answer.*
 
+## Overlap
+
+What may happen at the same time, and what takes turns. Use it when jobs, messages
+or users can work on the same thing at once.
+
+- It is a sequence with two runs of the same thing as two participants, and the lock
+  or queue between them as a third.
+- One band holds what runs side by side, and another what runs one at a time.
+- Say what the lock covers, such as one partner or the whole table, and what the
+  second run does: waits, is refused, or skips the work.
+- With more than two locks or queues, draw the one people get wrong and list the
+  others in a table: what it protects, who takes it, what the others do.
+
+```mermaid
+%%{init: {"theme": "neutral"}}%%
+sequenceDiagram
+  autonumber
+  participant A as Import 1
+  participant B as Import 2
+  participant L as Partner lock
+  participant D as Orders database
+  rect rgb(227, 244, 231)
+    Note over A,D: Side by side
+    A->>D: read known orders
+    B->>D: read known orders
+  end
+  rect rgb(255, 240, 217)
+    Note over A,D: One at a time for each partner
+    A->>L: take the lock
+    B->>L: ask for the lock
+    L-->>B: wait
+    A->>D: write orders
+    A->>L: release the lock
+    L-->>B: your turn
+    B->>D: write orders
+  end
+```
+
+*D2. Two imports from the same partner. Green runs side by side, amber runs one at
+a time.*
+
 ## Data flow
 
 Where the data goes, not who decides what. Useful for privacy, security and
@@ -70,7 +111,7 @@ graph TB
   classDef outside fill:#f3f5f7,stroke:#8a949e,color:#22272c
 ```
 
-*D2. Where an order file's data goes. Blue is ours, grey is outside.*
+*D3. Where an order file's data goes. Blue is ours, grey is outside.*
 
 ## State machine
 
@@ -95,7 +136,7 @@ stateDiagram-v2
   }
 ```
 
-*D3. The life of an order. Each line is the event that moves it.*
+*D4. The life of an order. Each line is the event that moves it.*
 
 ## Flowchart
 
@@ -114,7 +155,7 @@ graph TB
   classDef fails fill:#fde4e2,stroke:#c62828,stroke-width:3px,color:#4a0f0b
 ```
 
-*D4. What happens to one row. Red is a rejected row.*
+*D5. What happens to one row. Red is a rejected row.*
 
 ## ER
 
@@ -140,4 +181,4 @@ erDiagram
   }
 ```
 
-*D5. What Orders stores. Only the fields other parts rely on.*
+*D6. What Orders stores. Only the fields other parts rely on.*
