@@ -20,7 +20,7 @@ skills, agents, and co-located synthetic evals.
 | `skill-design` | Skill | Portable principles for scoping, composing, and reviewing agent skills. |
 | `skill-orchestrator` | Skill | Delivery and review orchestration for multi-skill changes. |
 | `skill-tooling` | Skill | Portable skill structure, validation, and publication guidance. |
-| `status-board` | Skill | Data-backed status board for a body of work split into pieces, with statuses read from Azure DevOps and GitHub. |
+| `status-board` | Skill | Data-backed status board for a body of work split into pieces, with statuses read from Azure DevOps and GitHub. [How it is built](docs/status-board.md). |
 
 ### `design-patterns` plugin
 
