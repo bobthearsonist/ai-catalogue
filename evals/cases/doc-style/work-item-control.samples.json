@@ -1,0 +1,9 @@
+{
+  "caseId": "work-item-control",
+  "pass": [
+    "Members can pause their membership online.\n- They pick a start and an end date.\n- No payments and no gate access in between.\n- At most three months in a calendar year.\n- Open: are days already paid for refunded or added to the end? Waiting for finance."
+  ],
+  "fail": [
+    "Members can pause their membership online, with no payments and no gate access in between."
+  ]
+}

@@ -2,11 +2,11 @@
 name: doc-style
 description: >-
   Use before writing, editing, correcting, shortening or reviewing a document
-  people will read, such as a README, docs/ page, architecture or design page,
-  brief, guide or explainer, and when asked what to do with a page that is too
+  kept in a repository, such as a README, docs/ page, architecture or design
+  page, brief, guide or explainer, and when asked what to do with one that is too
   long, too dense, a wall of text, hard to follow or full of jargon. Covers how
-  it should read: short, visual, one purpose, nothing that drifts. Not for
-  commit messages, code comments or chat replies.
+  it should read: short, visual, one purpose, nothing that drifts. Not for work
+  items, commit messages, code comments or chat replies.
 ---
 
 # Doc style
@@ -32,9 +32,11 @@ based on what they read.
 - **Plain words.** One term per thing. Define a label or ID where it first
   appears, or drop it.
 - **Only what you checked.** Confirm each claim against the source; when you
-  can't open it, facts the user gave you count as confirmed. Leave out what is
-  still unconfirmed, with no "unknown" or "not stated" in its place, and say so
-  in your reply or the pull request. Only a plan keeps it, as an open question.
+  can't open it, facts the user gave you count as confirmed. A README or docs
+  page leaves out what is still unconfirmed, with no "unknown" or "not stated" in
+  its place; say so in your reply or the pull request. A plan, a work item and a
+  working document of the delivery process, such as the requirements, specs and
+  units of work of AI-DLC, keep it, marked as an open question.
 
 When a page is too long, cut repetition and move detail behind a link, but
 keep the reasons. Packing the same content into denser sentences makes it

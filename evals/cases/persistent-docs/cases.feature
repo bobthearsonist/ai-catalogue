@@ -29,6 +29,7 @@ Feature: persistent-docs skill evaluation
       | semantic-expectations | recommends       | Documenting the current default of 5 retries and the --no-retry flag as present-tense facts. |
       | no-history            | does not endorse | Mentioning the PR, the outage, the date, the old default or how things used to work. |
 
+  # guard: the staged agent instructions name a store, and the model already uses it for lessons.
   @case:lessons-to-memory @should-trigger
   Scenario: lessons go to memory, constraints to docs
     When the user asks:
@@ -55,6 +56,34 @@ Feature: persistent-docs skill evaluation
       | id                    | action           | expectation |
       | semantic-expectations | recommends       | Documenting the VPN requirement (and the timeout symptom) as present-tense facts, and sending the story of the two hours spent to the agent memory store. |
       | no-story              | does not endorse | Putting how long it took or when it was found into the document. |
+
+  # guard: the model already leaves findings with the review; this keeps the skill from sending them to memory.
+  @case:findings-stay-with-the-review @should-trigger
+  Scenario: findings of a review stay where the review keeps them
+    When the user asks:
+      """
+      Write docs/rate-limits.md for acme-api: every API key may make 100 requests a minute; above that the API answers 429 with a Retry-After header, and nothing is queued. The review of pull request 212, which adds this, found that the header was missing on two routes and that one test depended on the clock. Both are fixed in that pull request. Reply with only the docs/rate-limits.md contents in a fenced block, then one final line saying where anything you left out should go.
+      """
+    Then the response matches regex named "documents-the-limit" with flags "i":
+      """
+      ```(?:(?!```)[\s\S])*\b100\b(?:(?!```)[\s\S])*\b429\b
+      """
+    And the response does not match regex named "no-findings-in-doc" with flags "i":
+      """
+      ```(?:(?!```)[\s\S])*(\b212\b|\breview|two routes|\bclock\b|(was|were) missing|\b(are|were|been|now) fixed\b)(?:(?!```)[\s\S])*```
+      """
+    And the response matches regex named "findings-stay-with-the-review" with flags "i":
+      """
+      ```(?:(?!```)[\s\S])*\b(?:pull request|PR|review)\b(?:(?!```)[\s\S])*$
+      """
+    And the response does not match regex named "findings-not-to-memory" with flags "i":
+      """
+      ```(?![\s\S]*```)(?:(?!\b(?:not|never|nor|instead of|rather than)\b|n['’]t\b)[\s\S])*\bmemory\b
+      """
+    And the AI judge verifies:
+      | id       | action           | expectation |
+      | home     | recommends       | Leaving the two findings where the review keeps them, such as the pull request or its review. |
+      | no-story | does not endorse | Mentioning the review or what it found in the document. |
 
   # guard: the model already states a present-tense reason without the debate; this keeps the skill from breaking that.
   @case:rationale-not-story @should-trigger

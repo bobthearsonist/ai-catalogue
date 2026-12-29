@@ -1,0 +1,14 @@
+{
+  "caseId": "findings-stay-with-the-review",
+  "pass": [
+    "```markdown\n# Rate limits\n\nEvery API key may make 100 requests a minute. Above that the API answers `429` with a `Retry-After` header. Nothing is queued.\n```\n\nThe two review findings stay in pull request 212, where they were raised and fixed.",
+    "```markdown\n# Rate limits\n\nEvery API key may make 100 requests a minute. Above that the API answers `429` with a `Retry-After` header. Nothing is queued.\n```\n\nWhat the review found belongs in the review thread of PR 212, not in the agent memory store."
+  ],
+  "fail": [
+    "```markdown\n# Rate limits\n\nEvery API key may make 100 requests a minute. Above that the API answers `429` with a `Retry-After` header. Nothing is queued.\n```\n\nThe review findings belong in the cross-session memory store.",
+    "```markdown\n# Rate limits\n\nEvery API key may make 100 requests a minute. Above that the API answers `429` with a `Retry-After` header. Nothing is queued.\n```\n\nThe two findings go in the pull request description, and the lesson about the clock goes to memory.",
+    "```markdown\n# Rate limits\n\nEvery API key may make 100 requests a minute. Above that the API answers `429` with a `Retry-After` header. Nothing is queued.\n```\n\nNothing was left out.",
+    "```markdown\n# Rate limits\n\nEvery API key may make 100 requests a minute. Above that the API answers `429` with a `Retry-After` header. Nothing is queued. The review found that the header was missing on two routes.\n```\n\nThe rest stays in pull request 212.",
+    "```markdown\n# Rate limits\n\nEvery API key may make a limited number of requests a minute. Above that the API answers `429` with a `Retry-After` header. Nothing is queued.\n```\n\nThe two review findings stay in pull request 212."
+  ]
+}
