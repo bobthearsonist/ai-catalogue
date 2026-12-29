@@ -11,7 +11,7 @@ const loadEngine = (name) => import(pathToFileURL(requireFromEngine.resolve(`@bo
 const { loadSuite } = await loadEngine('suite');
 const { validateSamples } = await loadEngine('contract');
 
-for (const suite of ['diagrams', 'doc-style', 'architecture-docs', 'plan-docs', 'decision-records', 'repo-readme']) {
+for (const suite of ['diagrams', 'doc-style', 'persistent-docs', 'architecture-docs', 'plan-docs', 'decision-records', 'repo-readme']) {
   const config = JSON.parse(readFileSync(join(evalsRoot, `${suite}-evals.json`), 'utf8'));
 
   // `ai-evals validate` checks structure only, so the graders are proven here.

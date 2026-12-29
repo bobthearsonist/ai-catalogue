@@ -13,7 +13,7 @@ skills, agents, and co-located synthetic evals.
 | `decision-records` | Skill | Optional. Records why a costly choice was made and what lost, in the place and format the team or its pipeline already has. |
 | `design-patterns` | Claude plugin | Seven-skill bundle for design pattern detection, anti-pattern diagnosis, complexity scoring, architecture patterns, and design principles. |
 | `diagrams` | Skill | Picks the drawing for the question, gives every drawing one visual language, and checks that it renders and reads well. |
-| `doc-style` | Skill | How a technical document should read: short, visual, one purpose, nothing that drifts. |
+| `doc-style` | Skill | How a document in a repository should read: short, visual, one purpose, nothing that drifts. |
 | `git-bash-windows-interop` | Skill | Cross-shell patterns for PowerShell, cmd, and gsudo commands launched from Git Bash. |
 | `git-commit-style` | Skill | Portable Conventional Commits guidance with synthetic offline evals. |
 | `git-interactive-rebase` | Skill | Interactive rebase workflow and planning template for agent-assisted history edits. |

@@ -3,6 +3,7 @@
   "skillsRoots": [
     "../skills"
   ],
+  "instructionFile": "cases/persistent-docs/agent-instructions.md",
   "outputDir": ".work/persistent-docs-runs",
   "resultsDir": ".work/persistent-docs-results",
   "suites": {

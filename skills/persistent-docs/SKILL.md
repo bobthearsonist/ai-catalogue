@@ -26,7 +26,8 @@ key or file the value comes from.
 | Keep out | Put in |
 |---|---|
 | Work in progress | Where the work is tracked: a ticket, or the `TODO.md` at the repository's root; `plan-docs` for implementation plans |
-| Findings, lessons, dead ends, dropped goals and approaches and why they were dropped; not a decision record, which goes where the team keeps them, or a risk, which `architecture-docs` defines | The cross-session memory store the agent instructions name or, when they name none, the pull request description |
+| Lessons, dead ends, dropped goals and approaches and why they were dropped; not a decision record, which goes where the team keeps them | The cross-session memory store the agent instructions name or, when they name none, the pull request description |
+| Findings of a review, a test run or an investigation, fixed or not; not a risk, which `architecture-docs` defines | Where that process keeps them, such as its report or the pull request; it decides what else happens to them |
 | History, previous behaviour, references to PRs, tickets or sessions | Commit messages and PR descriptions; citing a commit for an old setup is fine, and so is a link from a risk to `TODO.md` |
 
 Write in the present tense and edit the existing page: no dated sections,

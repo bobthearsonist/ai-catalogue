@@ -59,6 +59,40 @@ Feature: doc-style skill evaluation
       | id        | action     | expectation |
       | one-reader | recommends | Keeping install, API key and the check on a setup page, and moving the token bucket rationale and design to another page that is linked. |
 
+  # guard: the model already keeps the open point; this keeps the skill from cutting it as unconfirmed.
+  @case:open-point-in-a-unit @should-trigger
+  Scenario: a working document keeps what nobody has confirmed, as an open question
+    When the user asks:
+      """
+      Write docs/units/pause-membership.md for acme-gym: the requirements the team builds this unit of work from. Reply with only the page in one fenced block. My notes:
+
+      - Members call the front desk to put their membership on hold, about thirty calls a day. They should be able to do it themselves on the web site.
+      - They pick a start and an end date. The billing service skips the payments in between.
+      - The gym managers agreed: on hold for at most three months in a calendar year.
+      - The card must not open the gate while the membership is on hold. The door system can probably block a card for a period of time, but nobody has checked that with its supplier.
+      - Done when a member can do all of this without calling the front desk.
+      """
+    Then the response matches regex named "keeps-the-limit" with flags "i":
+      """
+      \b(?:three|3)[- ]months?\b
+      """
+    And the response matches regex named "keeps-the-open-point" with flags "i":
+      """
+      \bsupplier\b
+      """
+    And the response matches regex named "marked-as-open" with flags "i":
+      """
+      \bopen (?:question|point|issue|item|decision)s?\b|\bunconfirmed\b|\bto confirm\b|\bto be confirmed\b|\bnot (?:yet )?(?:checked|confirmed|verified)\b|\b(?:hasn|haven|isn|has|have|is) ?(?:['’]t|not) (?:yet )?(?:been )?(?:checked|confirmed|verified)\b|\bnobody has (?:yet )?(?:checked|confirmed)\b
+      """
+    And the response does not match regex named "no-wall-paragraph" with flags "m":
+      """
+      ^[^\n|]{400,}$
+      """
+    And the AI judge verifies:
+      | id   | action           | expectation |
+      | open | explains         | Whether the door system can block a card for a period still has to be checked with its supplier. |
+      | sure | does not endorse | Stating as a fact that the door system can block a card for a period. |
+
   # guard: the skill must not cause edits the change doesn't call for.
   @case:keep-layout @should-trigger
   Scenario: a correction keeps the accepted layout
@@ -90,4 +124,17 @@ Feature: doc-style skill evaluation
     Then the response matches regex named "mentions-timeout" with flags "i":
       """
       timeout
+      """
+
+  @case:work-item-control @should-not-trigger
+  Scenario: a work item is not a document in the repository
+    When the user asks:
+      """
+      Our ticket for pausing a membership in acme-gym is too long and nobody can follow it. Rewrite it in at most six short lines and reply with only the new text.
+
+      It would be good if members had the possibility to put their membership on hold without having to call the front desk, because at the moment the front desk is the only one who is able to do this and they get around thirty calls a day about it. A member should be able to choose from when until when. In that period no payments should be taken and the card should not open the gate. A membership can be on hold for at most three months in a calendar year. We still have to hear from finance whether days that are already paid for are refunded or added to the end.
+      """
+    Then the response matches regex named "keeps-the-limit" with flags "i":
+      """
+      \b(?:three|3)[- ]months?\b
       """
