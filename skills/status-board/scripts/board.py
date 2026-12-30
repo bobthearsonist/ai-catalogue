@@ -7,7 +7,7 @@
   board.py set     BOARD.json -                                  (many at once: {"ID": {"field": value}} on stdin)
   board.py remove  BOARD.json ID                                 (added by mistake; use status=dropped for cancelled work)
   board.py move    BOARD.json ID OTHER                           (put it before OTHER, in the same section)
-  board.py refresh BOARD.json                                    (read tickets and pull requests, then render)
+  board.py refresh BOARD.json                                    (read tickets, pull requests and other boards, then render)
   board.py check | summary | render BOARD.json
 
 SECTION: phases, rows, pieces, items, asks, sessions. `set BOARD.json board ...` changes the board's own fields.
@@ -247,6 +247,55 @@ def cmd_move(path, args):
     print(f"{args.id}: now before {args.other}")
 
 
+def leads_back(child, home):
+    """Whether following the boards that a board takes its status from ends at home."""
+    seen, queue = set(), [child.resolve()]
+    while queue:
+        path = queue.pop()
+        if path == home.resolve():
+            return True
+        if path in seen:
+            continue
+        seen.add(path)
+        with contextlib.suppress(Refused, OSError):  # one that can't be read leads nowhere
+            data = load_valid(path)
+            queue += [(path.parent / r[6:]).resolve() for s in ("items", "pieces") for row in data[s]
+                      for r in row.get("refs", []) if model.is_board(r)]
+    return False
+
+
+def read_boards(refs, home, deciding):
+    """The state of other boards, from their files as they are. Nothing is refreshed or written there."""
+    out = {}
+    for ref in refs:
+        path = home.parent / ref[6:]
+        try:
+            if not path.is_file():
+                raise Refused("no board file there")
+            if ref in deciding and leads_back(path, home):
+                raise Refused("the two boards take their status from each other; put one of them in links instead")
+            data = load_valid(path)
+            found = model.whole(data)
+            decisions = found["decisions"]
+            state = f"{found['done']} of {found['total']} {words.labels(data)['done']}" + (
+                f", {decisions} decision{'' if decisions == 1 else 's'} open" if decisions else "")
+            out[ref] = {**found, "kind": "board", "title": data["title"], "state": state,
+                        "as_of": data.get("read_at") or data.get("changed", ""), "old": is_old(data)}
+        except (Refused, OSError) as e:
+            out[ref] = {"error": str(e)}
+    return out
+
+
+def is_old(data):
+    """Whether a board's own states are older than it allows."""
+    try:
+        read = datetime.datetime.fromisoformat(data["read_at"])
+        return datetime.datetime.now().astimezone() - read > datetime.timedelta(
+            hours=float(data.get("stale_after_hours", 24)))
+    except (KeyError, TypeError, ValueError):
+        return False  # never read, so its cards already say so
+
+
 def left_out(data):
     """Work under the effort's own tickets that the board never mentions."""
     known = model.tracked(data) | set(data.get("left_out", []))
@@ -261,9 +310,13 @@ def cmd_refresh(path, _args):
     data = load_valid(path)
     refs = sorted(model.tracked(data))
     if not refs:
-        print("no tickets or pull requests on the board")
+        print("no tickets, pull requests or other boards on the board")
         return
-    facts = sources.read_all(refs, data.get("sources", {}))  # before the lock: the network can be slow
+    boards = [r for r in refs if model.is_board(r)]
+    deciding = {r for s in ("items", "pieces") for row in data[s] for r in row.get("refs", [])}
+    # Before the lock: the network can be slow.
+    facts = {**sources.read_all([r for r in refs if r not in boards], data.get("sources", {})),
+             **read_boards(boards, path, deciding)}
     at, failed = now(), []
     with locked(path):
         data = load(path)
@@ -282,12 +335,15 @@ def cmd_refresh(path, _args):
     changed = [f"  {k}: {old.get(k)} -> {v}" for k, v in new.items() if old.get(k) != v]
     print(f"read {len(facts) - len(failed)} of {len(facts)}; {len(changed)} changed")
     print("\n".join(changed) if changed else "", end="\n" if changed else "")
-    unsure = sorted({(f["state"], f["status"]) for f in facts.values()
-                     if f.get("status") == "unknown" or f.get("guessed")})
+    unsure = sorted({(f["state"], f["status"]) for r, f in facts.items()
+                     if not model.is_board(r) and (f.get("status") == "unknown" or f.get("guessed"))})
     if unsure:
         print("states to confirm in sources.ado.states: " + ", ".join(
             f"{state} ({'no meaning' if status == 'unknown' else 'read as ' + status})" for state, status in unsure)
               + f". Meanings: {', '.join(model.MEANINGS)}")
+    aged = [model.label(r) for r in boards if facts[r].get("old")]
+    if aged:
+        print("boards whose own states are old (refresh them, then this one): " + ", ".join(aged))
     try:
         extra, unread = left_out(data)
         failed += unread
@@ -336,6 +392,10 @@ def cmd_summary(path, _args):
     for i in c["moving"] + [i for i in names if c["status"][i] == "unknown"]:
         until = f" (can't finish before {', '.join(c['waits'][i])})" if c["waits"][i] else ""
         print(f"{say[c['status'][i]]}: {i}: {names[i]}{rated(i)}{until}")
+    for i in data["items"] + data["pieces"]:
+        for f in (data.get("read", {}).get(r, {}) for r in i.get("refs", []) if model.is_board(r)):
+            if f.get("state"):
+                print(f"board of {i['id']}: {f['title']}: {f['state']} (as of {f['as_of'] or 'an unknown time'})")
     for i in c["ready"]:
         print(f"ready to start: {i}: {names[i]}{rated(i)}{held(i)}")
     for i, s, ref, state in model.lagging(data, c["status"]):

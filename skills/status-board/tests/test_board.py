@@ -366,6 +366,47 @@ class Readers(unittest.TestCase):
             self.assertEqual(sources.belonging([WI, "https://x"], self.ADO), ["ado:pr/33", "ado:wi/21"])
 
 
+class Whole(unittest.TestCase):
+    """What one board says about another."""
+
+    def whole(self, *statuses, **sections):
+        items = [{"id": f"I{n}", "title": "i", "status": s, "why": "x"} for n, s in enumerate(statuses)]
+        data = make(**{"items": items, **sections})
+        self.assertEqual(model.problems(data), [])
+        return model.whole(data)
+
+    def test_its_status(self):
+        for statuses, expected in ((("done", "done"), "done"), (("done", "dropped"), "done"), (("done", "todo"), "active"),
+                                   (("done", "review"), "review"), (("todo", "todo"), "todo"), ((), "todo"),
+                                   (("parked", "dropped"), "parked"), (("dropped",), "dropped"),
+                                   (("todo", "blocked"), "todo"), (("blocked", "blocked"), "blocked")):
+            self.assertEqual(self.whole(*statuses)["status"], expected, statuses)
+
+    def test_an_open_decision_or_an_empty_piece_keeps_it_from_being_done(self):
+        ask = {"id": "Q", "question": "q"}
+        self.assertEqual(self.whole("done", asks=[ask])["status"], "review")
+        self.assertEqual(self.whole("done", asks=[{**ask, "status": "answered", "answer": "a"}])["status"], "done")
+        self.assertEqual(self.whole("done", pieces=[{"id": "P", "name": "p"}])["status"], "active")
+        self.assertEqual(self.whole("done", pieces=[{"id": "P", "name": "p", "later": True}])["status"], "done")
+
+    def test_unread_work_is_not_guessed(self):
+        self.assertEqual(self.whole(items=[{"id": "A", "title": "a", "refs": [WI]}])["status"], "unknown")
+
+    def test_its_counts(self):
+        found = self.whole("done", "todo", "parked", "dropped", asks=[{"id": "Q", "question": "q"}])
+        self.assertEqual((found["done"], found["total"], found["decisions"]), (1, 2, 1))
+
+    def test_a_card_follows_a_parked_board(self):
+        self.assertEqual(model.from_refs(["board:a.json"], {"board:a.json": fact("parked")})[0], "parked")
+
+    def test_only_a_relative_path_is_a_ref(self):
+        for good in ("board:a.json", "board:../b c/a.json"):
+            self.assertTrue(model.valid_ref(good), good)
+        for bad in ("board:", "board:a.html", "board:/a.json", "board://host/a.json", "board:C:/a.json",
+                    "board:\\\\host\\a.json", "board:javascript:a.json"):
+            self.assertFalse(model.valid_ref(bad), bad)
+
+
 class PageOutput(unittest.TestCase):
     def test_evidence_for_typed_done_is_visible(self):
         out = page.render(make(items=[{"id": "A", "title": "a", "status": "done", "why": "Sam says so"}]))
@@ -531,6 +572,62 @@ class Commands(unittest.TestCase):
             code, out = self.run_board("refresh")
         self.assertEqual(code, 1)
         self.assertIn("21: HTTP 503", out)
+
+    def other(self, name, *items, **more):
+        """Write another board beside this one and return its ref."""
+        path = self.path.parent / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(json.dumps({**make(items=list(items)), "title": "Other <b>", **more}), encoding="utf-8")
+        return "board:" + name
+
+    def status(self, ident="A"):
+        return model.compute(json.loads(self.path.read_text(encoding="utf-8")))["status"][ident]
+
+    def test_a_card_reads_its_status_from_another_board(self):
+        ref = self.other("sub/other board.json", {"id": "X", "title": "x", "status": "done", "why": "seen"},
+                         {"id": "Y", "title": "y"}, asks=[{"id": "Q", "question": "q"}])
+        self.run_ok("add", "items", json.dumps({"id": "A", "title": "a", "refs": [ref]}))
+        self.assertEqual(self.status(), "unknown")
+        before = (self.path.parent / ref[6:]).read_bytes()
+        self.assertIn("A: unknown -> active", self.run_ok("refresh"))
+        self.assertEqual((self.path.parent / ref[6:]).read_bytes(), before)
+        out = self.path.with_suffix(".html").read_text(encoding="utf-8")
+        self.assertIn('href="sub/other%20board.html"', out)
+        self.assertIn("1 of 2 done, 1 decision open", out)
+        self.assertIn('1 open on other boards: <a href="#i-A"', out)
+        self.assertNotIn("Other <b>", out)
+        self.assertIn("board of A: Other <b>: 1 of 2 done, 1 decision open", self.run_ok("summary"))
+        code, said = self.run_board("set", "A", "status=done", "why=looks finished")
+        self.assertEqual(code, 1)
+        self.assertIn("read from its refs", said)
+
+    def test_a_board_that_cannot_be_read_keeps_its_last_state(self):
+        ref = self.other("other.json", {"id": "X", "title": "x", "status": "done", "why": "seen"})
+        self.run_ok("add", "items", json.dumps({"id": "A", "title": "a", "refs": [ref]}))
+        self.run_ok("refresh")
+        for broken in (lambda p: p.write_text("{", encoding="utf-8"), lambda p: p.unlink()):
+            broken(self.path.parent / "other.json")
+            self.assertEqual(self.run_board("refresh")[0], 1)
+            self.assertEqual(self.status(), "done")
+        self.assertIn("1 could not be read", self.path.with_suffix(".html").read_text(encoding="utf-8"))
+
+    def test_boards_that_decide_each_other_are_refused_but_a_link_back_is_fine(self):
+        self.other("far.json", {"id": "X", "title": "x", "refs": ["board:board.json"]})
+        self.run_ok("add", "items", json.dumps({"id": "A", "title": "a", "refs": [
+            self.other("near.json", {"id": "X", "title": "x", "refs": ["board:far.json"]})]}))
+        code, out = self.run_board("refresh")
+        self.assertEqual(code, 1)
+        self.assertIn("from each other", out)
+        self.other("near.json", {"id": "X", "title": "x", "links": ["board:board.json"]})
+        self.run_ok("refresh")
+        self.assertEqual(self.status(), "todo")
+
+    def test_refresh_names_a_board_whose_own_states_are_old(self):
+        for read_at, named in (("2020-01-01T00:00:00+00:00", True), (board.now(), False)):
+            ref = self.other("other.json", {"id": "X", "title": "x"}, read_at=read_at)
+            if named:
+                self.run_ok("add", "items", json.dumps({"id": "A", "title": "a", "refs": [ref]}))
+            self.assertEqual("own states are old" in self.run_ok("refresh"), named)
 
     def test_every_fault_the_tool_names_can_be_fixed_with_the_tool(self):
         self.path.write_text(json.dumps({"title": "T", "owner": "x", "items": [

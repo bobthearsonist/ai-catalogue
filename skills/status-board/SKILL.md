@@ -6,7 +6,7 @@ description: >-
   progress picture for a feature, migration or multi-session effort. Also use
   when the user keeps losing track of work spread over many tickets or pull
   requests, asks what is blocked, waiting on someone or ready to pick up across
-  it, or says a board is stale; and when an effort's notes or plan link to a
+  it, wants one page over several efforts or boards, or says a board is stale; and when an effort's notes or plan link to a
   status board and the work has changed, such as a merged pull request. Draws the
   page from one data file and reads statuses from the trackers. Not for a single
   pull request, a sprint board in a tracker, charts of numbers, listing plans
@@ -80,6 +80,19 @@ used.
 - If a person's answer would unblock the work, add an ask instead of typing
   `blocked`.
 
+## A board of boards
+
+To show several efforts at once, make a board whose cards are the efforts.
+
+- Give each card its effort's board in `refs`, as `board:` and the path from this
+  board's folder. Its status, progress and open decisions then come from that board.
+- An effort too small for its own board stays a plain card with its own `refs`.
+- Leave decisions and cards on the board they belong to; don't copy them up.
+- Set `pieces` only when the efforts fall into groups the user already names.
+- `refresh` the boards it names first, then this one. It reads their files as they
+  are.
+- Put this board in each effort board's `links`, not its `refs`, to point back.
+
 ## Keep it current without being asked
 
 Before you start work on an effort, look for a board linked from its plan or
@@ -112,7 +125,7 @@ notes. If there is one, update it in the same turn as the event:
   repository and say where.
 - Link the board from the effort's plan or project note, where a new session
   starts. A board nothing links to doesn't get updated.
-- Keep one board per effort. If another page shows the same status, propose
+- Keep one board per effort; a board of boards doesn't replace them. If another page shows the same status, propose
   replacing it. Leave a page where people comment or sign off, and link to it.
 - When the effort ends, ask whether to keep the board as a record or delete it.
 

@@ -6,6 +6,7 @@ points into it.
 import datetime
 import html
 import re
+import urllib.parse
 
 import model
 import words
@@ -62,7 +63,9 @@ class Page:
         said = "" if tail else f'<span class="sr"> {esc(self.labels[state])}</span>'
         body = f'<i class="dot s-{state}"></i>{esc(model.label(ref))}{said}{tail}{" ⚠" if fact.get("error") else ""}'
         url = fact.get("url", "")
-        if url.startswith("https://"):
+        if model.is_board(ref):  # its page sits beside its data
+            url = urllib.parse.quote(ref[6:-5] + ".html")
+        if model.is_board(ref) or url.startswith("https://"):
             return f'<a class="ref" href="{esc(url)}" title="{esc(note)}">{body}</a>'
         return f'<span class="ref" title="{esc(note)}">{body}</span>'
 
@@ -72,6 +75,17 @@ class Page:
             return ""
         days = (datetime.date.fromisoformat(fact["at"][:10]) - datetime.date.fromisoformat(fact["opened"])).days
         return f' · open {days} day{"" if days == 1 else "s"}' if days > 0 else ""
+
+    def boards(self, row):
+        """How far along the boards are that this card or piece takes its status from."""
+        out = ""
+        for f in (self.facts.get(r, {}) for r in row.get("refs", []) if model.is_board(r)):
+            if "total" in f:
+                share = round(100 * f["done"] / (f["total"] or 1))
+                as_of = f' · as of {esc(when(f["as_of"]))}' if f.get("as_of") else ""
+                out += (f'<div class="part"><i style="width:{share}%"></i></div>'
+                        f'<div class="meta"><b>{esc(f["state"])}</b>{as_of}</div>')
+        return out
 
     def refs(self, row):
         found = row.get("refs", []) + row.get("links", [])
@@ -95,6 +109,7 @@ class Page:
         i, c = item["id"], self.c
         status, held = c["status"][i], c["holds"].get(i, [])
         lines = [f"<div>{self.impact(i)}</div>"] if item.get("impact") else []
+        lines.append(self.boards(item))
         if item.get("why") and c["why"][i] == item["why"]:
             lines.append(f'<div class="why">{esc(c["why"][i])}</div>')
         if c["waits"][i] and status not in model.SETTLED:
@@ -126,8 +141,9 @@ class Page:
         done = round(100 * counts.get("done", 0) / total)
         read = d.get("read_at")
         tracked = any(r.get("refs") or r.get("links") for s in ("items", "pieces") for r in d.get(s, []))
-        fresh = (f'ticket and pull request states read <time datetime="{esc(read)}">{esc(when(read))}</time>' if read
-                 else "ticket and pull request states never read" if tracked else "statuses are kept by hand")
+        what = "states" if any(map(model.is_board, model.tracked(d))) else "ticket and pull request states"
+        fresh = (f'{what} read <time datetime="{esc(read)}">{esc(when(read))}</time>' if read
+                 else f"{what} never read" if tracked else "statuses are kept by hand")
         failed = sum(1 for f in self.facts.values() if f.get("error"))
         links = "".join(self.ref(x) for x in d.get("links", []))
         return (f'<header><h1>{esc(d["title"])}</h1><p>{esc(d.get("goal", ""))}</p>'
@@ -157,14 +173,20 @@ class Page:
         start = [f'<li>{self.impact(i)}{self.jump(i)} {esc(self.names[i])}'
                  + (f' <span class="meta">holds up {len(c["holds"][i])}</span>' if c["holds"].get(i) else "")
                  + "</li>" for i in c["ready"]]
-        return (f'<section class="now">{self.panel(t["needs_you"], rows, "you")}'
+        elsewhere = [(r["id"], sum(self.facts.get(x, {}).get("decisions", 0)
+                                   for x in r.get("refs", []) if model.is_board(x)))
+                     for s in ("pieces", "items") for r in self.d.get(s, [])]
+        elsewhere = sorted([x for x in elsewhere if x[1]], key=lambda x: -x[1])
+        note = (f'<p class="meta">{sum(n for _, n in elsewhere)} open on other boards: '
+                f'{", ".join(f"{self.jump(i)} {n}" for i, n in elsewhere)}</p>' if elsewhere else "")
+        return (f'<section class="now">{self.panel(t["needs_you"], rows, "you", note=note)}'
                 f'{self.panel(t["moving"], flight)}{self.panel(t["ready"], start)}</section>')
 
-    def panel(self, title, rows, cls="", most=7):
+    def panel(self, title, rows, cls="", most=7, note=""):
         more = (f'<details><summary>{len(rows) - most} more</summary><ul>{"".join(rows[most:])}</ul></details>'
                 if len(rows) > most else "")
-        body = f'<ul>{"".join(rows[:most])}</ul>{more}' if rows else '<p class="meta">nothing</p>'
-        return f'<div class="panel {cls}"><h2>{esc(title)} <span>{len(rows)}</span></h2>{body}</div>'
+        body = f'<ul>{"".join(rows[:most])}</ul>{more}' if rows else "" if note else '<p class="meta">nothing</p>'
+        return f'<div class="panel {cls}"><h2>{esc(title)} <span>{len(rows)}</span></h2>{body}{note}</div>'
 
     def block(self, pieces, lane):
         """One grid: shared work on top, then the pieces with their cards on shared rows."""
@@ -240,7 +262,7 @@ class Page:
             bits.append(f'<div class="warn">{len(waiting)} before it</div>')
         if self.c["waits"][i]:
             bits.append(f'<div class="warn">waits on {self.jumps(self.c["waits"][i])}</div>')
-        bits.append(self.refs(p))
+        bits += [self.boards(p), self.refs(p)]
         cls = "later" if p.get("later") else "lift" if status == "active" else ""
         return (f'<div class="col h-{status} {cls}" id="{anchor(i)}" style="{span}">'
                 f'<div class="head" title="{esc(self.c["why"][i])}">{"".join(bits)}</div>{cells}</div>')
@@ -338,6 +360,7 @@ a{color:inherit}.fresh,.meta{color:var(--soft)}.meta{font-size:11px}.stale{color
 .card{border-radius:7px;padding:5px 7px;border:1px solid color-mix(in srgb,currentColor 28%,transparent);border-left:4px solid;font-size:11.5px;line-height:1.3;overflow-wrap:anywhere}
 .card .meta{color:inherit;opacity:.85;font-size:10.5px}.top{display:flex;justify-content:space-between;gap:6px}.top span{font-size:10px;font-weight:600;white-space:nowrap}
 .impact{border:1px solid;border-radius:7px;padding:0 6px;font-size:10px;white-space:nowrap}.i-high{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.part{height:5px;margin:4px 0 2px;border-radius:3px;background:color-mix(in srgb,currentColor 18%,transparent);overflow:hidden}.part i{display:block;height:100%;background:currentColor}
 .why{font-weight:600;font-size:10.5px}.s-dropped .what{text-decoration:line-through}
 .waits{background:color-mix(in srgb,var(--todo) 38%,var(--bg));color:var(--ink);border-style:dashed;border-color:color-mix(in srgb,var(--todo-i) 45%,transparent)}
 .pill.waits{border:1px dashed}.card:target,.panel li:target{outline:3px solid var(--h-active);outline-offset:1px}
