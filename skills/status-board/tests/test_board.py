@@ -221,6 +221,33 @@ class Placement(unittest.TestCase):
             self.assertEqual(model.compute(data)["ready"], [], status)
 
 
+class Impact(unittest.TestCase):
+    data = make(asks=[{"id": "Q1", "question": "q"}, {"id": "Q2", "question": "q", "impact": "high"}],
+                items=[{"id": "low", "title": "l", "impact": "low"}, {"id": "none", "title": "n"},
+                       {"id": "med", "title": "m", "impact": "medium"}, {"id": "high", "title": "h", "impact": "high"},
+                       {"id": "a1", "title": "a", "status": "active"},
+                       {"id": "a2", "title": "a", "status": "active", "impact": "high"},
+                       {"id": "x", "title": "x", "piece": "P", "needs": ["none", "low"], "impact": "low"}],
+                pieces=[{"id": "P", "name": "p"}])
+
+    def test_the_highest_impact_comes_first_and_unrated_last(self):
+        self.assertEqual(model.problems(self.data), [])
+        c = model.compute(self.data)
+        self.assertEqual(c["ready"], ["high", "med", "low", "none"])
+        self.assertEqual(c["moving"], ["a2", "a1"])
+        self.assertEqual([a["id"] for a in c["asks"]], ["Q2", "Q1"])
+
+    def test_it_is_drawn_in_the_boards_own_word(self):
+        self.assertIn('<b class="impact i-high">high impact</b>', page.render(self.data))
+        self.assertIn("high priority", page.render({**self.data, "terms": {"impact": "priority"}}))
+        self.assertNotIn('class="impact', page.render(make(items=[{"id": "A", "title": "a"}])))
+
+    def test_only_the_three_ratings_are_accepted(self):
+        for bad in ("High", "urgent", 1, ["high"]):
+            self.assertIn("isn't one of high, medium, low",
+                          " ".join(model.problems(make(items=[{"id": "A", "title": "a", "impact": bad}]))), bad)
+
+
 class Lagging(unittest.TestCase):
     def test_a_piece_ticket_behind_the_work_is_named_and_an_open_github_issue_is_not(self):
         data = make(pieces=[{"id": "P", "name": "p", "refs": [WI]}],

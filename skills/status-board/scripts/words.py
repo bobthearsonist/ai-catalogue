@@ -3,7 +3,7 @@
 TERMS = {
     "whole": "The whole", "pieces": "pieces", "items": "items", "before": "", "anytime": "Any time",
     "later": "later", "needs_you": "Decisions needed", "moving": "In flight or blocked", "ready": "Ready to start",
-    "sessions": "Sessions", "other_row": "other",
+    "sessions": "Sessions", "other_row": "other", "impact": "impact",
 }
 LABELS = {"done": "done", "review": "in review", "active": "in progress", "todo": "to do", "blocked": "blocked",
           "parked": "parked", "dropped": "dropped", "unknown": "not read"}
