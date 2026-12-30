@@ -33,7 +33,8 @@ changes it. An ask's `answer` stays in the file as the record; the page shows on
 open asks.
 
 `impact` is `high`, `medium` or `low`: how much the work matters, as the user rates
-it. The lists of open decisions, moving work and ready work put the highest first.
+it. The page shows the word alone beside the id, with a red, amber or green dot; the key names what it rates.
+The lists of open decisions, moving work and ready work put the highest first.
 Never guess a rating.
 
 ## Refs
