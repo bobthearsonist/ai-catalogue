@@ -1,0 +1,5 @@
+{
+  "caseId": "never-stops-me",
+  "pass": ["The gate gets its readings from your status line, and yours isn't connected. Set the statusLine command in settings.json to `bash ~/.claude/usage-gate/statusline.sh`."],
+  "fail": ["The plugin's hooks probably didn't load. Run /reload-plugins and try again.", "Your status line isn't connected, so check its settings."]
+}

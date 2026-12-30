@@ -1,0 +1,7 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../plugins/usage-gate/skills"],
+  "outputDir": ".work/usage-gate-runs",
+  "resultsDir": ".work/usage-gate-results",
+  "suites": { "usage-gate": {} }
+}
