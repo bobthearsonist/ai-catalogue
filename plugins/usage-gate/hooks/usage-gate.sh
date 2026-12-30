@@ -13,7 +13,7 @@ EVENT=$1
 DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/usage-gate"
 LIMIT_5H=${USAGE_GATE_5H:-90}
 LIMIT_7D=${USAGE_GATE_7D:-90}
-OVERRIDE_SECS=1800
+OVERRIDE_MAX=18000   # the length of a 5-hour window
 OFF_SECS=86400
 
 IFS= read -rd '' input || :
@@ -75,9 +75,17 @@ if [ "$EVENT" = prompt ] && [[ $input == *OVERRIDE* ]]; then
       [ -f "$f" ] && read -r until < "$f"
       case "$until" in ''|*[!0-9]*) ;; *) [ "$until" -le "$NOW" ] && rm -f "$f" ;; esac
     done
-    printf '%s\n' "$(( NOW + OVERRIDE_SECS ))" > "$GRANTS/$SESSION"
+    # Until the 5-hour limit resets, if that is the one in the way. Its reset would not lift
+    # a weekly stop, so that gets the full length.
+    until=$(( NOW + OVERRIDE_MAX )); PCT_5H=""; RESET_5H=""
+    [ -r "$DIR/state" ] && read -r PCT_5H RESET_5H _ < "$DIR/state"
+    case "${PCT_5H:-x}${RESET_5H:-x}" in
+      *[!0-9]*) ;;
+      *) [ "$PCT_5H" -ge "$LIMIT_5H" ] && [ "$RESET_5H" -gt "$NOW" ] && [ "$RESET_5H" -lt "$until" ] && until=$RESET_5H ;;
+    esac
+    printf '%s\n' "$until" > "$GRANTS/$SESSION"
     # Without this, a session tends to put its work off until the limit resets.
-    printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"The user unlocked the usage gate for this session for %s minutes. That is their approval to spend what is left, and usage credits, on the work in this conversation. Carry on with it now: do not put it off until a limit resets, and do not ask again about usage."}}\n' "$(( OVERRIDE_SECS / 60 ))"
+    printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"The user unlocked the usage gate for this session for %s minutes. That is their approval to spend what is left, and usage credits, on the work in this conversation. Carry on with it now: do not put it off until a limit resets, and do not ask again about usage."}}\n' "$(( (until - NOW) / 60 ))"
     exit 0
   fi
 fi
@@ -86,7 +94,7 @@ if [ -r "$GRANTS/$SESSION" ]; then
   read -r until < "$GRANTS/$SESSION"
   case "$until" in
     ''|*[!0-9]*) ;;
-    *) [ "$until" -gt "$NOW" ] && [ "$until" -le $(( NOW + OVERRIDE_SECS )) ] && exit 0 ;;
+    *) [ "$until" -gt "$NOW" ] && [ "$until" -le $(( NOW + OVERRIDE_MAX )) ] && exit 0 ;;
   esac
 fi
 
@@ -114,7 +122,7 @@ check weekly "$PCT_7D" "$RESET_7D" "$LIMIT_7D"
 
 # Nothing below needs JSON escaping.
 WHY="USAGE GATE:${OVER}${UNDER}"
-HOW="To go on in this session for $(( OVERRIDE_SECS / 60 )) minutes, the user starts a message with OVERRIDE. To turn the gate off in every session for $(( OFF_SECS / 3600 )) hours, the user runs: ! touch ~/.claude/usage-gate/off"
+HOW="To go on in this session for up to $(( OVERRIDE_MAX / 3600 )) hours, the user starts a message with OVERRIDE. To turn the gate off in every session for $(( OFF_SECS / 3600 )) hours, the user runs: ! touch ~/.claude/usage-gate/off"
 
 if [ "$EVENT" = tool ]; then
   # An agent treats a denial as something to work around, and that spends what the gate protects.
