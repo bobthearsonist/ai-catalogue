@@ -24,6 +24,7 @@ skills, agents, and co-located synthetic evals.
 | `skill-design` | Skill | Portable principles for scoping, composing, and reviewing agent skills. |
 | `skill-orchestrator` | Skill | Delivery and review orchestration for multi-skill changes. |
 | `skill-tooling` | Skill | Portable skill structure, validation, and publication guidance. |
+| `usage-gate` | Claude plugin | Stops Claude Code at 90% of the 5-hour or weekly usage limit. [How to set it up](plugins/usage-gate/README.md). |
 | `status-board` | Skill | Data-backed status board for a body of work split into pieces, with statuses read from Azure DevOps and GitHub. [How it is built](docs/status-board.md). |
 
 ### Documentation skills
@@ -131,4 +132,4 @@ inference.
 ## License
 
 Content in this repository is licensed under the
-[PolyForm Noncommercial License 1.0.0](LICENSE).
+[Apache License 2.0](LICENSE).

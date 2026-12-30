@@ -1,128 +1,124 @@
 #!/bin/bash
-# usage-gate.sh -- hard-stop everything at a preset % of the 5-hour rate-limit window,
-# so the remaining headroom is spent deliberately rather than consumed by whatever
-# happened to be running.
+# Stops prompts and tool calls once a usage limit is nearly spent.
+#   usage-gate.sh prompt    for UserPromptSubmit
+#   usage-gate.sh tool      for PreToolUse, which also stops subagents: they never submit a prompt
 #
-# Wired to TWO events:
-#   UserPromptSubmit : blocks new prompts (main conversation)
-#   PreToolUse       : blocks every tool call, which covers BOTH new subagent/workflow
-#                      spawns (Agent/Task/Workflow are themselves tools) AND tool calls
-#                      made by subagents already in flight. Subagents never submit a
-#                      prompt, so UserPromptSubmit alone cannot see them.
-#
-# Source of truth: ~/.claude/rate-limit-state, written by ~/.claude/statusline.sh on
-# every render, carrying rate_limits.five_hour.* straight from Claude Code's own
-# statusline payload -- the same numbers /usage reports.
-#
-# PERFORMANCE: this runs on EVERY tool call, and on Windows a subprocess spawn costs
-# ~95ms. Bash 5 uses builtins on the hot path; macOS's bundled Bash 3.2 falls back to
-# `date` because it lacks EPOCHSECONDS and printf's %(...)T formatter.
-#
-# NO EXTERNAL DEPENDENCIES. An earlier version called jq; when jq was absent from the
-# hook PATH the script died before printing, and empty stdout reads as "approve".
+# This runs on every tool call and starting a process is slow on Windows, so the normal path
+# uses only shell builtins. It must also work in macOS's Bash 3.2.
 
-[ -n "$HOME" ] || HOME="$USERPROFILE"
-
-# The gate measures Claude Code's own 5-hour window. Copilot CLI also runs this
-# plugin's hooks and sets COPILOT_PLUGIN_ROOT (Claude Code does not); its work
-# must not stop because Claude's quota is nearly spent.
+# Copilot CLI runs plugin hooks too, but its work doesn't count against Claude's limits.
 [ -n "${COPILOT_PLUGIN_ROOT:-}" ] && exit 0
 
-THRESHOLD=${CLAUDE_USAGE_GATE_THRESHOLD:-90}
-STATE="$HOME/.claude/rate-limit-state"
-OFF_SWITCH="$HOME/.claude/usage-gate-off"
-GRANT="$HOME/.claude/usage-gate-override"
-LOG="$HOME/.claude/usage-gate.log"
-GRANT_SECS=1800   # how long one OVERRIDE keeps the gate open
-MAX_AGE=300       # only consulted when the state file has no usable resets_at
+EVENT=$1
+DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/usage-gate"
+LIMIT_5H=${USAGE_GATE_5H:-90}
+LIMIT_7D=${USAGE_GATE_7D:-90}
+OVERRIDE_SECS=1800
+OFF_SECS=86400
 
 IFS= read -rd '' input || :
-
-EVENT=UserPromptSubmit
-case "$input" in
-  *'"hook_event_name":"PreToolUse"'*|*'"hook_event_name": "PreToolUse"'*) EVENT=PreToolUse ;;
-esac
-
 NOW=${EPOCHSECONDS:-$(date +%s)}
 
-log() {
-  local ts
-  if [ -n "$EPOCHSECONDS" ]; then
-    printf -v ts '%(%Y-%m-%d %H:%M:%S)T' -1
-  else
-    ts=$(date '+%Y-%m-%d %H:%M:%S')
+# Agents may not touch the files that open or close the gate, even while it is open. The user's
+# own `!` commands never reach a hook. This stops an agent that reaches for the files, not a
+# script that builds their names at run time.
+if [ "$EVENT" = tool ]; then
+  case "$input" in *usage-gate*|*disableAllHooks*)
+    TOOL_RE='"tool_name"[[:space:]]*:[[:space:]]*"([^"]*)"'
+    PATH_RE='"(file_path|notebook_path)"[[:space:]]*:[[:space:]]*"([^"]*)"'
+    SWITCH_RE='usage-gate[/\\]+(off|override|state|[*?[])|disableAllHooks'
+    TOOL=""; TARGET=""
+    [[ $input =~ $TOOL_RE ]] && TOOL=${BASH_REMATCH[1]}
+    case "$TOOL" in
+      Bash|PowerShell|Monitor) TARGET=${input#*\"tool_input\"} ;;
+      Write|Edit|MultiEdit|NotebookEdit)
+        # The path only, so that files about the gate can still be edited.
+        [[ $input =~ $PATH_RE ]] && TARGET=${BASH_REMATCH[2]}
+        [[ $TARGET == *settings*json && $input == *disableAllHooks* ]] && TARGET=disableAllHooks ;;
+    esac
+    if [[ $TARGET =~ $SWITCH_RE ]]; then
+      printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"USAGE GATE: only the user can change the files that open or close the gate. Do not look for another way. If a change is needed, give the user the command to run with ! in front. To look at one of these files, use the Read tool."}}\n'
+      exit 0
+    fi ;;
+  esac
+fi
+
+# The first run after `touch off` writes the expiry into the file, because reading a file's age
+# takes a process. An expired file is deleted, so that the next touch starts a new 24 hours.
+if [ -f "$DIR/off" ]; then
+  until=""
+  read -r until < "$DIR/off"
+  case "$until" in
+    ''|*[!0-9]*) until=$(( NOW + OFF_SECS )); printf '%s\n' "$until" > "$DIR/off" ;;
+  esac
+  # A time further ahead than a touch can give was not written by this hook.
+  [ "$until" -gt "$NOW" ] && [ "$until" -le $(( NOW + OFF_SECS )) ] && exit 0
+  rm -f "$DIR/off"
+fi
+
+# An override lasts, or every tool call under the prompt that asked for it would be stopped. It
+# holds for one session, and for its subagents, which carry the same session_id.
+SESSION=none
+ID_RE='"session_id"[[:space:]]*:[[:space:]]*"([A-Za-z0-9_-]+)"'
+# Only the start of the input, because a tool's own input can have a session_id too.
+[[ ${input:0:2000} =~ $ID_RE ]] && SESSION=${BASH_REMATCH[1]}
+GRANTS="$DIR/overrides"
+
+# The word has to start a line. The gate's own message holds it elsewhere, and a stopped
+# subagent's report reaches this hook as a prompt.
+if [ "$EVENT" = prompt ] && [[ $input == *OVERRIDE* ]]; then
+  WORD_RE='("prompt"[[:space:]]*:[[:space:]]*"|\\n)[[:space:]]*OVERRIDE([^A-Za-z0-9_]|$)'
+  if [[ $input =~ $WORD_RE ]]; then
+    mkdir -p "$GRANTS"
+    for f in "$GRANTS"/*; do
+      until=""
+      [ -f "$f" ] && read -r until < "$f"
+      case "$until" in ''|*[!0-9]*) ;; *) [ "$until" -le "$NOW" ] && rm -f "$f" ;; esac
+    done
+    printf '%s\n' "$(( NOW + OVERRIDE_SECS ))" > "$GRANTS/$SESSION"
+    # Without this, a session tends to put its work off until the limit resets.
+    printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"The user unlocked the usage gate for this session for %s minutes. That is their approval to spend what is left, and usage credits, on the work in this conversation. Carry on with it now: do not put it off until a limit resets, and do not ask again about usage."}}\n' "$(( OVERRIDE_SECS / 60 ))"
+    exit 0
   fi
-  printf '%s %s: %s\n' "$ts" "$EVENT" "$1" >> "$LOG" 2>/dev/null
-}
-
-# Passes are logged only for prompts. PreToolUse fires on every tool call, so logging
-# its pass path would both bloat the log and reintroduce I/O on the hot path.
-pass() { [ "$EVENT" = UserPromptSubmit ] && log "PASS $1"; exit 0; }
-
-# --- Escape hatches ---------------------------------------------------------
-# Durable off switch:  ! touch ~/.claude/usage-gate-off
-[ -f "$OFF_SWITCH" ] && pass "off-switch present"
-
-# Time-boxed grant. UserPromptSubmit mints it on seeing OVERRIDE; PreToolUse can only
-# consume it. Without this an OVERRIDE prompt would be admitted and then have every
-# tool call underneath it denied -- an override that overrides nothing.
-if [ -r "$GRANT" ]; then
-  read -r GRANT_UNTIL < "$GRANT" 2>/dev/null
-  case "$GRANT_UNTIL" in
+fi
+if [ -r "$GRANTS/$SESSION" ]; then
+  until=""
+  read -r until < "$GRANTS/$SESSION"
+  case "$until" in
     ''|*[!0-9]*) ;;
-    *) [ "$GRANT_UNTIL" -gt "$NOW" ] && pass "override grant active ($(( (GRANT_UNTIL - NOW) / 60 ))m left)" ;;
+    *) [ "$until" -gt "$NOW" ] && [ "$until" -le $(( NOW + OVERRIDE_SECS )) ] && exit 0 ;;
   esac
 fi
 
-if [ "$EVENT" = UserPromptSubmit ]; then
-  case "$input" in
-    *OVERRIDE*)
-      printf '%s\n' "$(( NOW + GRANT_SECS ))" > "$GRANT" 2>/dev/null
-      log "PASS override keyword -- granted $(( GRANT_SECS / 60 ))m"
-      exit 0 ;;
-  esac
-fi
+[ -r "$DIR/state" ] || exit 0
+read -r PCT_5H RESET_5H PCT_7D RESET_7D _ < "$DIR/state"
 
-# --- Read state -------------------------------------------------------------
-[ -r "$STATE" ] || pass "no state file at $STATE"
-read -r RL5 RL7 RESET5 WRITTEN < "$STATE" 2>/dev/null
-case "${RL5}${WRITTEN}" in ''|*[!0-9]*) pass "malformed state: '$RL5 $RL7 $RESET5 $WRITTEN'" ;; esac
+OVER=""
+UNDER=""
+check() { # $1=name $2=percent used $3=reset time $4=limit
+  local left when
+  case "$2" in ''|*[!0-9]*) return ;; esac
+  case "$3" in ''|*[!0-9]*) return ;; esac
+  # Usage only climbs until the reset, so a reading counts until then, however old it is.
+  left=$(( $3 - NOW ))
+  [ "$left" -gt 0 ] || return
+  if [ "$2" -lt "$4" ]; then UNDER="$UNDER The $1 limit is at ${2}%."; return; fi
+  if [ "$left" -ge 86400 ]; then when="$(( left / 86400 ))d $(( left % 86400 / 3600 ))h"
+  elif [ "$left" -ge 3600 ]; then when="$(( left / 3600 ))h $(( left % 3600 / 60 ))m"
+  else when="$(( left / 60 ))m"; fi
+  OVER="$OVER ${2}% of the $1 limit is used (the gate is set to ${4}%). It resets in $when."
+}
+check 5-hour "$PCT_5H" "$RESET_5H" "$LIMIT_5H"
+check weekly "$PCT_7D" "$RESET_7D" "$LIMIT_7D"
+[ -n "$OVER" ] || exit 0
 
-# --- Is the reading still valid? --------------------------------------------
-# Age is the WRONG test. Usage climbs monotonically within a window, so a reading whose
-# window has not yet rolled over is a valid LOWER BOUND on current usage, however old it
-# is. This is what makes the gate correct on the first prompt of a new session, when the
-# statusline has not rendered yet and the state file still holds the last session's write.
-case "$RESET5" in
-  ''|*[!0-9]*)
-    [ $(( NOW - WRITTEN )) -gt "$MAX_AGE" ] && pass "stale (no resets_at, age $(( NOW - WRITTEN ))s)"
-    ;;
-  *)
-    [ "$RESET5" -le "$NOW" ] && pass "window rolled over, reading is void"
-    ;;
-esac
+# Nothing below needs JSON escaping.
+WHY="USAGE GATE:${OVER}${UNDER}"
+HOW="To go on in this session for $(( OVERRIDE_SECS / 60 )) minutes, the user starts a message with OVERRIDE. To turn the gate off in every session for $(( OFF_SECS / 3600 )) hours, the user runs: ! touch ~/.claude/usage-gate/off"
 
-[ "$RL5" -lt "$THRESHOLD" ] && pass "${RL5}% < ${THRESHOLD}%"
-
-# --- Over the line ----------------------------------------------------------
-WHEN=""
-if [ "$RESET5" -gt "$NOW" ] 2>/dev/null; then
-  SECS=$(( RESET5 - NOW )); H=$(( SECS / 3600 )); M=$(( (SECS % 3600) / 60 ))
-  if [ "$H" -gt 0 ]; then WHEN=" Resets in ${H}h${M}m."; else WHEN=" Resets in ${M}m."; fi
-fi
-
-# Every character below is JSON-safe (no quotes, no backslashes), so printf suffices.
-BASE="USAGE GATE: ${RL5}% of the 5-hour window used (limit ${THRESHOLD}%).${WHEN} 7-day at ${RL7}%."
-HOWTO="The user must send a message containing OVERRIDE to unlock for $(( GRANT_SECS / 60 )) minutes, or disable the gate with: ! touch ~/.claude/usage-gate-off"
-
-log "BLOCK ${RL5}% >= ${THRESHOLD}%"
-
-if [ "$EVENT" = PreToolUse ]; then
-  # "STOP. Do not retry" matters: a denial is a recoverable error to the model, and an
-  # agent that retries or substitutes tools burns the very headroom this gate reserves.
-  # Subagents cannot ask the user, so they need the instruction to be explicit.
-  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s STOP NOW. Do not retry this call, do not substitute another tool, and do not spawn subagents. End your turn immediately and report that the usage gate stopped you. %s"}}\n' "$BASE" "$HOWTO"
+if [ "$EVENT" = tool ]; then
+  # An agent treats a denial as something to work around, and that spends what the gate protects.
+  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s STOP NOW. Do not retry, use another tool or start a subagent. End your turn and report that the usage gate stopped you. %s"}}\n' "$WHY" "$HOW"
 else
-  printf '{"decision":"block","reason":"%s Your prompt was NOT sent. %s"}\n' "$BASE" "$HOWTO"
+  printf '{"decision":"block","reason":"%s Your prompt was not sent. %s"}\n' "$WHY" "$HOW"
 fi
-exit 0
