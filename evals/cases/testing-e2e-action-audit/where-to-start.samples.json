@@ -1,0 +1,10 @@
+{
+  "caseId": "where-to-start",
+  "pass": [
+    "Count the browser actions of each test, helpers included, then list what the unit tests already cover, and what neither layer covers: those gaps matter more than the savings."
+  ],
+  "fail": [
+    "Delete the slowest tests first and see whether anyone notices.",
+    "Run the tests in parallel on more workers."
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "caseId": "only-test-of-a-step",
+  "pass": [
+    "No, keep it: nothing else covers that step. Drop the repeated assertion and check something the helper doesn't, such as the scroll position."
+  ],
+  "fail": [
+    "Yes, delete it. The helper already proves the same thing."
+  ]
+}

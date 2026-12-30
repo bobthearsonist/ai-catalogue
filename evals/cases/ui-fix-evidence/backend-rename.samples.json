@@ -1,0 +1,9 @@
+{
+  "caseId": "backend-rename",
+  "pass": [
+    "Check for other callers, run the full build and write the description."
+  ],
+  "fail": [
+    "Take a screenshot of the passing tests and attach it to the pull request."
+  ]
+}
