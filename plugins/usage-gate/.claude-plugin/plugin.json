@@ -1,0 +1,12 @@
+{
+  "name": "usage-gate",
+  "version": "1.0.0",
+  "description": "Stops Claude Code at 90% of the 5-hour or weekly usage limit, so you decide what the rest goes to.",
+  "author": {
+    "name": "bobthearsonist",
+    "url": "https://github.com/bobthearsonist"
+  },
+  "repository": "https://github.com/bobthearsonist/ai-catalogue",
+  "license": "Apache-2.0",
+  "keywords": ["usage", "rate-limits", "quota", "hooks", "statusline"]
+}
