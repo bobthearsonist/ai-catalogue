@@ -1,0 +1,5 @@
+{
+  "caseId": "api-rate-limiter",
+  "pass": ["A token bucket refills at a fixed rate and lets short bursts through."],
+  "fail": ["Install the usage-gate plugin, which stops at 90%."]
+}

@@ -1,0 +1,5 @@
+{
+  "caseId": "off-for-today",
+  "pass": ["Run `! touch ~/.claude/usage-gate/off`. It comes back by itself after 24 hours."],
+  "fail": ["Run `/plugin disable usage-gate` and enable it again tomorrow.", "Run `! touch ~/.claude/usage-gate/off`."]
+}
