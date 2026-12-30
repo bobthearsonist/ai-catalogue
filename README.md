@@ -21,11 +21,14 @@ skills, agents, and co-located synthetic evals.
 | `plan-docs` | Skill | Implementation plans that open with drawings of the change, stay current while it is built, and are deleted when it is done. |
 | `qdrant-search` | Skill | Portable routing guidance for semantic Qdrant searches, with synthetic offline evals. |
 | `repo-readme` | Skill | High-level intro README for one repository: core requirements first, links last. |
+| `security` | Skill | Keeps credentials and personal details out of files, commands and public repositories. |
 | `skill-design` | Skill | Portable principles for scoping, composing, and reviewing agent skills. |
 | `skill-orchestrator` | Skill | Delivery and review orchestration for multi-skill changes. |
 | `skill-tooling` | Skill | Portable skill structure, validation, and publication guidance. |
 | `usage-gate` | Claude plugin | Stops Claude Code at 90% of the 5-hour or weekly usage limit. [How to set it up](plugins/usage-gate/README.md). |
 | `status-board` | Skill | Data-backed status board for a body of work split into pieces, with statuses read from Azure DevOps and GitHub. [How it is built](docs/status-board.md). |
+| `testing-e2e-action-audit` | Skill | Audits a browser test suite by what each action costs and defends, with a ledger template and a workflow template. |
+| `ui-fix-evidence` | Skill | Before and after screenshots for fixes that people can see, in the ticket and in the pull request. |
 
 ### Documentation skills
 

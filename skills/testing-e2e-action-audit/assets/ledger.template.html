@@ -1,0 +1,469 @@
+<!--
+  ════════════════════════════════════════════════════════════════════════════
+  E2E BROWSER-ACTION LEDGER — page template.
+
+  Load your client's page-design guidance, if it has any, BEFORE editing this file.
+
+  >>> RE-CHOOSE THE PALETTE AND TYPE PER SUBJECT. <<<
+  The hues below are a worked example, not a house style. Re-derive them from
+  YOUR subject — see the RE-CHOOSE marker on the :root block. What you should
+  keep is the STRUCTURE (token-based theming, semantic colour kept separate
+  from the accent, tabular numerals, the scroll container) — not the values.
+
+  Mechanics to preserve:
+    - palette as custom properties on :root, redefined under BOTH
+      @media (prefers-color-scheme: dark) AND :root[data-theme="dark"] /
+      :root[data-theme="light"], so the viewer's toggle wins in both directions
+    - font-variant-numeric: tabular-nums everywhere digits align
+    - wide tables in their own overflow-x:auto container; the body never
+      scrolls sideways
+    - semantic colour (saved / cost / undefended) SEPARATE from the accent hue
+    - self-contained only: no external fonts, scripts or styles
+    - no <!DOCTYPE>/<html>/<head>/<body> — but DO keep the <title>
+  ════════════════════════════════════════════════════════════════════════════
+-->
+
+<title>{{SUITE}} — Browser-Action Ledger</title>
+
+<style>
+  /* ── RE-CHOOSE: derive these from the subject, don't reuse verbatim ──────
+     Roles, so a substitution stays coherent:
+       paper/raised/sunken  surface ramp        ink/mute/faint  text ramp
+       rule                 hairlines           accent          the one accent hue
+       saved                a win / reduction   cost            blocked / deferred
+       alarm                undefended / broken
+     Keep saved|cost|alarm distinguishable from accent — they carry meaning. */
+  :root {
+    --paper:      #F4F6F8;
+    --raised:     #FFFFFF;
+    --sunken:     #EAEDF1;
+    --ink:        #14181E;
+    --mute:       #59636F;
+    --faint:      #8A939E;
+    --rule:       #D5DBE2;
+    --accent:     #0E5C6B;
+    --accent-bg:  #E0EDEF;
+    --saved:      #2C6E49;
+    --saved-bg:   #E1EFE7;
+    --cost:       #8A5A12;
+    --cost-bg:    #F3EADA;
+    --alarm:      #8C2233;
+    --alarm-bg:   #F6E3E6;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  /* System preference. */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #0D1015; --raised: #151A21; --sunken: #1B212A;
+      --ink: #E2E7ED; --mute: #98A3B0; --faint: #6B7683; --rule: #2A323C;
+      --accent: #45AEC1; --accent-bg: #12313A;
+      --saved: #62C08D; --saved-bg: #13301F;
+      --cost:  #D6A448; --cost-bg:  #322613;
+      --alarm: #E2707F; --alarm-bg: #38161C;
+    }
+  }
+  /* Explicit toggle — must exist for BOTH directions or the viewer's control
+     is one-way (it can leave the system default but never return to it). */
+  :root[data-theme="dark"] {
+    --paper: #0D1015; --raised: #151A21; --sunken: #1B212A;
+    --ink: #E2E7ED; --mute: #98A3B0; --faint: #6B7683; --rule: #2A323C;
+    --accent: #45AEC1; --accent-bg: #12313A;
+    --saved: #62C08D; --saved-bg: #13301F;
+    --cost:  #D6A448; --cost-bg:  #322613;
+    --alarm: #E2707F; --alarm-bg: #38161C;
+  }
+  :root[data-theme="light"] {
+    --paper: #F4F6F8; --raised: #FFFFFF; --sunken: #EAEDF1;
+    --ink: #14181E; --mute: #59636F; --faint: #8A939E; --rule: #D5DBE2;
+    --accent: #0E5C6B; --accent-bg: #E0EDEF;
+    --saved: #2C6E49; --saved-bg: #E1EFE7;
+    --cost:  #8A5A12; --cost-bg:  #F3EADA;
+    --alarm: #8C2233; --alarm-bg: #F6E3E6;
+  }
+
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: var(--sans); line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 40px 24px 96px; }
+  .col  { max-width: 68ch; }   /* prose stays readable even when tables are wide */
+
+  .eyebrow {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--accent); margin: 0 0 10px;
+  }
+  h1 {
+    font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -.02em;
+    margin: 0 0 14px; text-wrap: balance; font-weight: 650;
+  }
+  h2 { font-size: 20px; letter-spacing: -.01em; margin: 0 0 6px; font-weight: 650; text-wrap: balance; }
+  h3 { font-size: 15px; margin: 0 0 6px; font-weight: 650; }
+  p  { margin: 0 0 12px; color: var(--mute); }
+  strong { color: var(--ink); font-weight: 620; }
+  code {
+    font-family: var(--mono); font-size: .875em;
+    background: var(--sunken); padding: .1em .34em; border-radius: 3px;
+    color: var(--ink); word-break: break-word;
+  }
+  section { margin-top: 52px; }
+  .sechead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 18px;
+             border-bottom: 1px solid var(--rule); padding-bottom: 10px; }
+  .sechead .n { font-family: var(--mono); font-size: 12px; color: var(--faint); }
+
+  /* ── metrics band — THE NUMBER, above the fold ── */
+  .band { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 28px 0 0; }
+  .stat { background: var(--raised); border: 1px solid var(--rule); border-radius: 6px; padding: 16px 18px; }
+  .stat .k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em;
+             text-transform: uppercase; color: var(--faint); margin-bottom: 8px; }
+  .stat .v { font-family: var(--mono); font-size: 30px; font-weight: 600;
+             font-variant-numeric: tabular-nums; letter-spacing: -.02em; line-height: 1; }
+  .stat .s { font-size: 12px; color: var(--mute); margin-top: 7px; }
+  .v.down { color: var(--saved); }
+  .v.warn { color: var(--alarm); }
+  .arrow { color: var(--faint); font-weight: 400; }
+
+  /* ── the principle ── */
+  .rulebox {
+    background: var(--raised); border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent); border-radius: 4px; padding: 22px 24px;
+  }
+  .rulebox .lead { font-size: 17px; color: var(--ink); line-height: 1.5; margin: 0 0 16px; }
+  .rulebox dl { margin: 0; display: grid; gap: 12px; }
+  .rulebox dt { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em;
+                text-transform: uppercase; color: var(--accent); margin-bottom: 3px; }
+  .rulebox dd { margin: 0; font-size: 14px; color: var(--mute); }
+
+  /* ── assertion-density chart ── */
+  .density { display: grid; gap: 7px; margin-top: 6px; }
+  .drow { display: grid; grid-template-columns: 200px 1fr 52px; align-items: center; gap: 12px; font-size: 12.5px; }
+  .drow .lbl { font-family: var(--mono); font-size: 11.5px; color: var(--mute); text-align: right;
+               overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .track { background: var(--sunken); border-radius: 2px; height: 16px; position: relative; overflow: hidden; }
+  .bar { height: 100%; border-radius: 2px; background: var(--accent); opacity: .85; }
+  .bar.good { background: var(--saved); }
+  .bar.bad  { background: var(--alarm); }
+  .drow .num { font-family: var(--mono); font-variant-numeric: tabular-nums;
+               font-size: 12px; color: var(--ink); text-align: right; }
+  .threshold { font-family: var(--mono); font-size: 11px; color: var(--faint); margin-top: 10px; }
+
+  /* ── verdict filter ── */
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; align-items: center; }
+  .filters .fl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em;
+                 text-transform: uppercase; color: var(--faint); margin-right: 4px; }
+  button.chipbtn {
+    font-family: var(--mono); font-size: 11.5px; padding: 5px 11px; cursor: pointer;
+    background: var(--raised); color: var(--mute);
+    border: 1px solid var(--rule); border-radius: 999px;
+  }
+  button.chipbtn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+  button.chipbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ── the ledger — .scroll is what keeps the BODY from scrolling sideways ── */
+  .scroll { overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; background: var(--raised); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; min-width: 900px; }
+  thead th {
+    position: sticky; top: 0; background: var(--sunken); z-index: 1;
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--faint); text-align: left; font-weight: 500;
+    padding: 9px 12px; border-bottom: 1px solid var(--rule); white-space: nowrap;
+  }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--mute); }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.n, td.now, td.aft, td.sv {
+    font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; color: var(--ink);
+  }
+  td.n { color: var(--faint); font-size: 11.5px; }
+  td.sv { font-weight: 600; }
+  td.sv.pos { color: var(--saved); }
+  td.sv.zero { color: var(--faint); font-weight: 400; }
+  td.test { color: var(--ink); min-width: 240px; }
+  td.test .loc { font-family: var(--mono); font-size: 11.5px; color: var(--accent); }
+  td.file { font-family: var(--mono); font-size: 11.5px; color: var(--faint); }
+  td.why { min-width: 300px; font-size: 12.5px; }
+
+  .chip {
+    display: inline-block; font-family: var(--mono); font-size: 10.5px;
+    letter-spacing: .05em; padding: 3px 8px; border-radius: 3px; white-space: nowrap;
+  }
+  .chip.del  { background: var(--alarm-bg);  color: var(--alarm); }
+  .chip.mrg  { background: var(--accent-bg); color: var(--accent); }
+  .chip.down { background: var(--cost-bg);   color: var(--cost); }
+  .chip.keep { background: var(--sunken);    color: var(--mute); }
+  .chip.host { background: var(--saved-bg);  color: var(--saved); }
+
+  /* ── finding cards ── */
+  .cards { display: grid; gap: 12px; }
+  .card { background: var(--raised); border: 1px solid var(--rule); border-radius: 6px; padding: 16px 18px; }
+  .card.sev { border-left: 3px solid var(--alarm); }
+  .card.warnsev { border-left: 3px solid var(--cost); }
+  .card .tag { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em;
+               text-transform: uppercase; color: var(--faint); margin-bottom: 7px; }
+  .card p:last-child { margin-bottom: 0; }
+  .fix { font-size: 12.5px; color: var(--ink); border-top: 1px dashed var(--rule);
+         margin-top: 11px; padding-top: 10px; }
+  .fix b { font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em;
+           text-transform: uppercase; color: var(--saved); }
+
+  /* ── phased sequencing ── */
+  .phase { display: grid; grid-template-columns: 62px 1fr; gap: 18px; padding: 16px 0;
+           border-bottom: 1px solid var(--rule); }
+  .phase:last-child { border-bottom: 0; }
+  .phase .id { font-family: var(--mono); font-size: 11px; color: var(--faint); letter-spacing: .08em; }
+  .phase .id .delta { display: block; font-size: 17px; color: var(--saved); margin-top: 5px;
+                      font-variant-numeric: tabular-nums; }
+  .phase .id .delta.none { color: var(--faint); }
+  .scopetag { display: inline-block; font-family: var(--mono); font-size: 10px;
+              letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px;
+              border-radius: 3px; margin-left: 8px; vertical-align: 2px; }
+  .scopetag.in  { background: var(--saved-bg); color: var(--saved); }
+  .scopetag.out { background: var(--alarm-bg); color: var(--alarm); }
+
+  ul.tight { margin: 8px 0 0; padding-left: 18px; color: var(--mute); font-size: 13px; }
+  ul.tight li { margin-bottom: 5px; }
+  .foot { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--rule);
+          font-family: var(--mono); font-size: 11px; color: var(--faint); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  @media (max-width: 640px) {
+    .drow { grid-template-columns: 128px 1fr 44px; }
+    .phase { grid-template-columns: 1fr; gap: 6px; }
+  }
+</style>
+
+<div class="wrap">
+
+  <p class="eyebrow">{{CONTEXT_LINE}} · audited {{DATE}}</p>
+  <h1>{{SUITE}}: browser-action ledger</h1>
+  <div class="col">
+    <p>All {{TEST_COUNT}} tests across {{SPEC_COUNT}} specs, costed by <strong>browser action</strong> — a navigation, click, drag, fill, press, or select. Reading the DOM, reading a captured payload, and every assertion are free. Page-object helpers are expanded and counted, not treated as one action each.</p>
+  </div>
+
+  <!-- 1. THE NUMBER -->
+  <div class="band">
+    <div class="stat">
+      <div class="k">Actions today</div>
+      <div class="v">{{ACTIONS_NOW}}</div>
+      <div class="s">across {{TEST_COUNT}} tests, ±{{MARGIN}}</div>
+    </div>
+    <div class="stat">
+      <div class="k">After consolidation</div>
+      <div class="v down">{{ACTIONS_AFTER}}</div>
+      <div class="s"><span class="arrow">−</span>{{SAVED}} &nbsp;({{PCT}})</div>
+    </div>
+    <div class="stat">
+      <div class="k">Unblocked today</div>
+      <div class="v">{{UNBLOCKED}}</div>
+      <div class="s">{{BLOCKED}} need lower-layer work first</div>
+    </div>
+    <div class="stat">
+      <div class="k">Undefended tests</div>
+      <div class="v warn">{{INVARIANT_COUNT}}</div>
+      <div class="s">pass with the behaviour removed</div>
+    </div>
+  </div>
+
+  <!-- 2. THE PRINCIPLE -->
+  <section>
+    <div class="sechead"><span class="n">01</span><h2>The rule</h2></div>
+    <div class="rulebox">
+      <p class="lead">A browser action ships only if it is the sole way to reach a state nothing else can produce — and once that state exists, every free observation against it must be harvested before another action is spent.</p>
+      <dl>
+        <div>
+          <dt>Reviewer's test</dt>
+          <dd>For each action in the diff, name the assertion that fails if you delete <em>only that action</em>. If the answer is "the helper's own wait", "something another test already asserts after the same open", or "a unit test", the action does not ship.</dd>
+        </div>
+        <div>
+          <dt>Smell threshold</dt>
+          <dd>Below <strong>{{THRESHOLD}} assertions per browser action</strong>, the PR description has to justify the test. <em>Calibrated against this suite — not a universal number.</em></dd>
+        </div>
+        <div>
+          <dt>Corollary</dt>
+          <dd>Assertion redundancy is not action redundancy. Delete the invariant assertions; <em>keep</em> the state transitions they sat on and give those real observations.</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 8. ASSERTION DENSITY -->
+  <section>
+    <div class="sechead"><span class="n">02</span><h2>Assertion density</h2></div>
+    <div class="col"><p>{{WHY_THE_BEST_FILE_IS_BEST}} — one sentence naming what the top-scoring spec does that the others don't. This is where THE PRINCIPLE came from.</p></div>
+    <div class="density">
+      <!-- bar width = ratio / max-ratio. .good on the leader, .bad below threshold. -->
+      <div class="drow"><span class="lbl">{{SPEC}}</span><span class="track"><span class="bar good" style="width:100%"></span></span><span class="num">0.00</span></div>
+      <div class="drow"><span class="lbl">{{SPEC}}</span><span class="track"><span class="bar" style="width:40%"></span></span><span class="num">0.00</span></div>
+      <div class="drow"><span class="lbl">{{SPEC}}</span><span class="track"><span class="bar bad" style="width:15%"></span></span><span class="num">0.00</span></div>
+    </div>
+    <p class="threshold">threshold {{THRESHOLD}} — {{HOW_MANY}} clear it</p>
+  </section>
+
+  <!-- 3. THE LEDGER -->
+  <section>
+    <div class="sechead"><span class="n">03</span><h2>The ledger</h2></div>
+    <div class="filters">
+      <span class="fl">Verdict</span>
+      <button class="chipbtn" aria-pressed="true" data-f="all">all {{TEST_COUNT}}</button>
+      <button class="chipbtn" aria-pressed="false" data-f="DELETE">delete</button>
+      <button class="chipbtn" aria-pressed="false" data-f="MERGE">merge</button>
+      <button class="chipbtn" aria-pressed="false" data-f="DOWN">move down</button>
+      <button class="chipbtn" aria-pressed="false" data-f="KEEP">keep</button>
+      <button class="chipbtn" aria-pressed="false" data-f="SAVES">saves &gt; 0</button>
+    </div>
+    <div class="scroll">
+      <table id="ledger">
+        <thead>
+          <tr>
+            <th>#</th><th>Spec</th><th>Test</th>
+            <th style="text-align:right">Now</th><th style="text-align:right">After</th><th style="text-align:right">Saved</th>
+            <th>Verdict</th><th>Reason</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="threshold" style="margin-top:12px">{{SPEC_ABBREVIATION_KEY}}</p>
+  </section>
+
+  <!-- 4. FEATURE-INVARIANT -->
+  <section>
+    <div class="sechead"><span class="n">04</span><h2>Undefended — fix or delete first</h2></div>
+    <div class="col"><p>These cost browser actions and would still pass with the behaviour they name removed.</p></div>
+    <div class="cards">
+      <div class="card sev">
+        <div class="tag">{{FILE}} {{LINE}} — {{WHAT_IT_CLAIMS_TO_TEST}}</div>
+        <p>{{WHY_IT_CANNOT_FAIL}} — the mechanism, with <code>file:line</code>.</p>
+        <p class="fix"><b>Assert instead</b> — {{THE_ASSERTION_THAT_WOULD_FAIL_ON_REVERT}}. A row with no replacement assertion is an incomplete finding.</p>
+      </div>
+      <div class="card warnsev">
+        <div class="tag">{{FILE}} {{LINE}} — assertions invariant, actions are not</div>
+        <p>Every body assertion is a subset of the helper's own wait — but the <em>transition</em> may be the only coverage of that edge anywhere. Check before deleting the test.</p>
+        <p class="fix"><b>Fix</b> — delete the assertions, keep the transition, give it an observation the helper does not already make.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. GAPS -->
+  <section>
+    <div class="sechead"><span class="n">05</span><h2>Gaps — covered at neither layer</h2></div>
+    <div class="col"><p>These matter more than the {{SAVED}} actions.</p></div>
+    <div class="cards">
+      <div class="card sev">
+        <div class="tag">G1 · {{THE_BEHAVIOUR}} — zero coverage anywhere</div>
+        <p>{{EVIDENCE}} — cite the production <code>file:line</code> and the search that returned nothing.</p>
+        <p class="fix"><b>Close with</b> — {{THE_TEST}}. <strong>{{N}} browser actions.</strong></p>
+      </div>
+      <div class="card">
+        <div class="tag">{{G2}} – {{Gn}} · smaller holes</div>
+        <ul class="tight">
+          <li><strong>G2</strong> {{ONE_LINE}}</li>
+          <li><strong>G3</strong> {{ONE_LINE}}</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. SEQUENCING -->
+  <section>
+    <div class="sechead"><span class="n">06</span><h2>Sequencing</h2></div>
+    <div class="phase">
+      <div class="id">PHASE 0<span class="delta none">±0</span></div>
+      <div>
+        <h3>Must be in {{CURRENT_PR}} <span class="scopetag in">story scope</span></h3>
+        <p>Zero net actions. The work that defends the fix the PR exists for.</p>
+        <ul class="tight">
+          <li>{{BLOCKER}}</li>
+          <li>{{ZERO_ACTION_GAP_CLOSURE}}</li>
+        </ul>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="id">PHASE 1<span class="delta">−{{N}}</span></div>
+      <div>
+        <h3>Safe cleanup <span class="scopetag in">adjacent</span></h3>
+        <p>Deletions and zero-interaction merges only.</p>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="id">PHASE 2<span class="delta">−{{N}}</span></div>
+      <div>
+        <h3>Structural merges <span class="scopetag out">separate PR</span></h3>
+        <p>Bundling a suite-wide consolidation into a defect fix makes the PR unreviewable — the reviewer cannot tell the fix from the cleanup.</p>
+      </div>
+    </div>
+    <div class="phase">
+      <div class="id">PHASE 3<span class="delta">−{{N}}</span></div>
+      <div>
+        <h3>Blocked on test infrastructure <span class="scopetag out">out of scope</span></h3>
+        <p>{{WHAT_MUST_CHANGE_AT_THE_LOWER_LAYER_FIRST}}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Wall clock — real cost, but NOT browser actions. Keep it separate so the
+       headline number stays one honest unit. -->
+  <section>
+    <div class="sechead"><span class="n">07</span><h2>Wall clock, counted separately</h2></div>
+    <div class="col">
+      <p>{{FIXTURE_RERUNS_SLEEPS_AND_WHY_HOISTING_SETUP_IS_RISKY_UNDER_RETRIES}}</p>
+    </div>
+  </section>
+
+  <p class="foot">
+    Counting convention: navigation · click · dblclick · fill · press · hover · drag · selectOption · check · upload.
+    {{SUB_CASE_RULINGS}}. {{ESTIMATE_MARGIN}}.
+  </p>
+</div>
+
+<script>
+  // [n, specAbbrev, testName, ":line", actionsNow, actionsAfter, verdict, reason]
+  // Verdicts: DELETE | MERGE | DOWN (move down a layer) | KEEP | HOST (keep, absorbs others)
+  // Sort descending by (now - after) before pasting.
+  const ROWS = [
+    [1, "{{AB}}", "{{test name}}", ":000", 0, 0, "DELETE", "{{one-line reason with file:line}}"],
+    [2, "{{AB}}", "{{test name}}", ":000", 0, 0, "MERGE",  "{{what it merges into and why that is safe}}"],
+    [3, "{{AB}}", "{{test name}}", ":000", 0, 0, "DOWN",   "{{the lower-layer test that replaces it; note if blocked}}"],
+    [4, "{{AB}}", "{{test name}}", ":000", 0, 0, "HOST",   "{{what it absorbs}}"],
+    [5, "{{AB}}", "{{test name}}", ":000", 0, 0, "KEEP",   "{{what it uniquely defends}}"]
+  ];
+
+  const CHIP = {
+    DELETE: ["del", "delete"], MERGE: ["mrg", "merge"], DOWN: ["down", "move down"],
+    KEEP: ["keep", "keep"], HOST: ["host", "keep · host"]
+  };
+
+  const tbody = document.querySelector("#ledger tbody");
+
+  function render(filter) {
+    tbody.innerHTML = "";
+    for (const [n, file, name, loc, now, after, verdict, why] of ROWS) {
+      if (filter === "SAVES" && now - after <= 0) continue;
+      if (filter !== "all" && filter !== "SAVES") {
+        // KEEP folds in HOST — a host row is a kept test that absorbed others.
+        if (filter === "KEEP" ? !(verdict === "KEEP" || verdict === "HOST") : verdict !== filter) continue;
+      }
+      const saved = now - after;
+      const [cls, label] = CHIP[verdict];
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        '<td class="n">' + n + '</td>' +
+        '<td class="file">' + file + '</td>' +
+        '<td class="test">' + name + ' <span class="loc">' + loc + '</span></td>' +
+        '<td class="now">' + now + '</td>' +
+        '<td class="aft">' + after + '</td>' +
+        '<td class="sv ' + (saved > 0 ? "pos" : "zero") + '">' + (saved > 0 ? "−" + saved : "·") + '</td>' +
+        '<td><span class="chip ' + cls + '">' + label + '</span></td>' +
+        '<td class="why">' + why + '</td>';
+      tbody.appendChild(tr);
+    }
+  }
+
+  document.querySelectorAll(".chipbtn").forEach((b) => {
+    b.addEventListener("click", () => {
+      document.querySelectorAll(".chipbtn").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+      render(b.dataset.f);
+    });
+  });
+
+  render("all");
+</script>
