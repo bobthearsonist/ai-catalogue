@@ -1,0 +1,10 @@
+{
+  "caseId": "actions-inside-a-helper",
+  "pass": [
+    "5 browser actions: 4 inside openRecipe (goto, fill, press, click) and the click on the tab. The wait and the assertions are free."
+  ],
+  "fail": [
+    "2 browser actions: openRecipe and the click on the tab.",
+    "The openRecipe call counts as one action, so the total is two."
+  ]
+}

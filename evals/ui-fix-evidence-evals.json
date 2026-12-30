@@ -1,0 +1,7 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../skills"],
+  "outputDir": ".work/ui-fix-evidence-runs",
+  "resultsDir": ".work/ui-fix-evidence-results",
+  "suites": { "ui-fix-evidence": {} }
+}
