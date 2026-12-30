@@ -13,13 +13,15 @@ MEANINGS = ["todo", "active", "review", "blocked", "done", "dropped"]  # what a 
 SOURCES = {"ado": {"org", "project", "states"}, "gh": set()}
 TOP = {"title", "goal", "links", "left_out", "terms", "sources", "stale_after_hours"}
 WRITTEN = {"read", "read_at", "changed"}  # the tool's own fields
+IMPACTS = ["high", "medium", "low"]  # in the order lists show them; unrated comes last
 SECTIONS = ["phases", "rows", "pieces", "items", "asks", "sessions"]
 FIELDS = {
     "phases": {"id", "name", "collapsed"},
     "rows": {"id", "name", "note"},
     "pieces": {"id", "name", "note", "phase", "later", "needs", "refs", "links", "status", "why", "at"},
-    "items": {"id", "title", "piece", "row", "needs", "refs", "links", "status", "why", "at", "size", "note", "added"},
-    "asks": {"id", "question", "who", "status", "answer", "links", "since"},
+    "items": {"id", "title", "piece", "row", "needs", "refs", "links", "status", "why", "at", "size", "note", "added",
+              "impact"},
+    "asks": {"id", "question", "who", "status", "answer", "links", "since", "impact"},
     "sessions": {"id", "name", "harness", "resume", "on", "note", "ended"},
 }
 REQUIRED = {"phases": ["name"], "rows": ["name"], "pieces": ["name"], "items": ["title"],
@@ -53,6 +55,8 @@ def problems(data):
             for field in {"piece", "row", "phase"} & set(row):
                 if not isinstance(row[field], str):
                     out.append(f"{where}: {field} must be text")
+            if "impact" in row and row["impact"] not in IMPACTS and "impact" in FIELDS[section]:
+                out.append(f"{where}: impact '{row['impact']}' isn't one of {', '.join(IMPACTS)}")
             for field in {"later", "collapsed"} & set(row):
                 if not isinstance(row[field], bool):
                     out.append(f"{where}: {field} must be true or false")
@@ -328,12 +332,18 @@ def compute(data):
     for i in committed:
         counts[counted[i["id"]]] = counts.get(counted[i["id"]], 0) + 1
 
-    def first(rows, ident):
-        return sorted(rows, key=lambda r: -len(holds.get(ident(r), [])))  # what holds up most comes first
+    impact = {r["id"]: r.get("impact") for r in items + data.get("asks", [])}
 
-    asks = first([a for a in data.get("asks", []) if status[a["id"]] == "ask"], lambda a: a["id"])
+    def first(idents):
+        """The highest impact, then what holds up the most."""
+        return sorted(idents, key=lambda i: ((IMPACTS + [None]).index(impact[i]), -len(holds.get(i, []))))
+
+    asks = {a["id"]: a for a in data.get("asks", []) if status[a["id"]] == "ask"}
+    moving = [i for s in ("blocked", "review", "active") for i in first(
+        [r["id"] for r in items if status[r["id"]] == s])]
     return {"status": status, "why": why, "waits": waits, "holds": holds, "over": over,
-            "ready": first(ready, str), "asks": asks, "counts": counts, "counted": counted}
+            "ready": first(ready), "asks": [asks[i] for i in first(asks)], "moving": moving, "impact": impact,
+            "counts": counts, "counted": counted}
 
 
 def lagging(data, status):

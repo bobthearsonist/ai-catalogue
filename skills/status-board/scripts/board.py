@@ -322,20 +322,22 @@ def cmd_summary(path, _args):
         n = len(c["holds"].get(ident, []))
         return f" (holds up {n})" if n else ""
 
+    def rated(ident):
+        rating = c["impact"].get(ident)
+        return f" [{rating} {words.terms(data)['impact']}]" if rating else ""
+
     counts = ", ".join(f"{n} {say[s]}" for s, n in c["counts"].items())
     print(f"{data['title']}: {counts or 'no cards yet'}")
     print(f"states read: {data.get('read_at', 'never')}")
     for p in data["pieces"]:
         print(f"{p['name']} [{p['id']}]: {say[c['status'][p['id']]]}")
     for a in c["asks"]:
-        print(f"decision for {a.get('who', '(no one named)')}: {a['id']}: {a['question']}{held(a['id'])}")
-    for s in ("blocked", "active", "review", "unknown"):
-        for i in names:
-            if c["status"][i] == s:
-                until = f" (can't finish before {', '.join(c['waits'][i])})" if c["waits"][i] else ""
-                print(f"{say[s]}: {i}: {names[i]}{until}")
+        print(f"decision for {a.get('who', '(no one named)')}: {a['id']}: {a['question']}{rated(a['id'])}{held(a['id'])}")
+    for i in c["moving"] + [i for i in names if c["status"][i] == "unknown"]:
+        until = f" (can't finish before {', '.join(c['waits'][i])})" if c["waits"][i] else ""
+        print(f"{say[c['status'][i]]}: {i}: {names[i]}{rated(i)}{until}")
     for i in c["ready"]:
-        print(f"ready to start: {i}: {names[i]}{held(i)}")
+        print(f"ready to start: {i}: {names[i]}{rated(i)}{held(i)}")
     for i, s, ref, state in model.lagging(data, c["status"]):
         print(f"ticket behind the work: {model.label(ref)} is {state}, but {i} is {say[s]}")
 

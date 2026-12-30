@@ -87,10 +87,14 @@ class Page:
         rest = idents[most:]
         return shown + (f' <span title="{esc(", ".join(rest))}">+{len(rest)}</span>' if rest else "")
 
+    def impact(self, ident):
+        rating = self.c["impact"].get(ident)
+        return f'<b class="impact i-{rating}">{rating} {esc(self.terms["impact"])}</b> ' if rating else ""
+
     def card(self, item):
         i, c = item["id"], self.c
         status, held = c["status"][i], c["holds"].get(i, [])
-        lines = []
+        lines = [f"<div>{self.impact(i)}</div>"] if item.get("impact") else []
         if item.get("why") and c["why"][i] == item["why"]:
             lines.append(f'<div class="why">{esc(c["why"][i])}</div>')
         if c["waits"][i] and status not in model.SETTLED:
@@ -143,15 +147,14 @@ class Page:
             tail = f' <span class="meta">{" · ".join(small)}</span>' if small else ""
             links = "".join(self.ref(x) for x in a.get("links", []))
             who = f'<b>{esc(a["id"])}{" · " + esc(a["who"]) if a.get("who") else ""}:</b> '
-            rows.append(f'<li id="{anchor(a["id"])}">{who}{esc(a["question"])}{tail} {links}</li>')
-        moving = [i for s in ("blocked", "review", "active") for i in self.d.get("items", [])
-                  if c["status"][i["id"]] == s]
+            rows.append(f'<li id="{anchor(a["id"])}">{self.impact(a["id"])}{who}{esc(a["question"])}{tail} {links}</li>')
+        items = {i["id"]: i for i in self.d.get("items", [])}
         flight = [f'<li><span class="pill s-{c["status"][i["id"]]}">{esc(self.labels[c["status"][i["id"]]])}</span> '
-                  f'{self.jump(i["id"])} {esc(i["title"])} {"".join(self.ref(r, True) for r in i.get("refs", []))}'
+                  f'{self.impact(i["id"])}{self.jump(i["id"])} {esc(i["title"])} {"".join(self.ref(r, True) for r in i.get("refs", []))}'
                   + (f' <span class="meta">waits on {self.jumps(c["waits"][i["id"]])}</span>' if c["waits"][i["id"]] else "")
                   + "</li>"
-                  for i in moving]
-        start = [f'<li>{self.jump(i)} {esc(self.names[i])}'
+                  for i in map(items.get, c["moving"])]
+        start = [f'<li>{self.impact(i)}{self.jump(i)} {esc(self.names[i])}'
                  + (f' <span class="meta">holds up {len(c["holds"][i])}</span>' if c["holds"].get(i) else "")
                  + "</li>" for i in c["ready"]]
         return (f'<section class="now">{self.panel(t["needs_you"], rows, "you")}'
@@ -334,6 +337,7 @@ a{color:inherit}.fresh,.meta{color:var(--soft)}.meta{font-size:11px}.stale{color
 .divider{width:2px;margin:0 auto;background:var(--title);position:relative}.divider span{position:absolute;top:-17px;left:-4px;white-space:nowrap;font-size:11px;font-weight:700}
 .card{border-radius:7px;padding:5px 7px;border:1px solid color-mix(in srgb,currentColor 28%,transparent);border-left:4px solid;font-size:11.5px;line-height:1.3;overflow-wrap:anywhere}
 .card .meta{color:inherit;opacity:.85;font-size:10.5px}.top{display:flex;justify-content:space-between;gap:6px}.top span{font-size:10px;font-weight:600;white-space:nowrap}
+.impact{border:1px solid;border-radius:7px;padding:0 6px;font-size:10px;white-space:nowrap}.i-high{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .why{font-weight:600;font-size:10.5px}.s-dropped .what{text-decoration:line-through}
 .waits{background:color-mix(in srgb,var(--todo) 38%,var(--bg));color:var(--ink);border-style:dashed;border-color:color-mix(in srgb,var(--todo-i) 45%,transparent)}
 .pill.waits{border:1px dashed}.card:target,.panel li:target{outline:3px solid var(--h-active);outline-offset:1px}
