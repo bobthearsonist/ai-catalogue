@@ -113,14 +113,6 @@ if [ "${_r7:-0}" -gt "$_now" ] 2>/dev/null; then
     RL7_WALL=$(fmt_epoch "$_r7" '%a %I:%M%p' | tr 'APM' 'apm'); RL7_WALL=${RL7_WALL/ 0/ }
 fi
 
-# --- Publish rate-limit state for the UserPromptSubmit gate ------------------
-# ~/.claude/hooks/usage-gate.sh reads this instead of recomputing usage itself.
-# The statusline is the only place that receives rate_limits.* from Claude Code,
-# and it already re-renders on a timer, so it is the natural producer. Fields:
-#   five_hour_pct  seven_day_pct  five_hour_resets_at_epoch  written_at_epoch
-# printf is a builtin and the redirect is shell-level, so this costs no fork.
-printf '%s %s %s %s\n' "${RL5:-0}" "${RL7:-0}" "${_r5:-0}" "$_now" > "$HOME/.claude/rate-limit-state" 2>/dev/null
-
 # --- Usage-credit spend (only while a plan limit is used up) ------------------
 # Past 100% of the 5h or 7d window, work bills to usage credits. The statusline
 # JSON has no field for that on claude.ai seats, so ask the CLI through its
