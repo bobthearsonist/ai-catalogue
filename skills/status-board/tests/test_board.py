@@ -237,10 +237,12 @@ class Impact(unittest.TestCase):
         self.assertEqual(c["moving"], ["a2", "a1"])
         self.assertEqual([a["id"] for a in c["asks"]], ["Q2", "Q1"])
 
-    def test_it_is_drawn_in_the_boards_own_word(self):
-        self.assertIn('<b class="impact i-high">high impact</b>', page.render(self.data))
-        self.assertIn("high priority", page.render({**self.data, "terms": {"impact": "priority"}}))
+    def test_the_label_is_one_word_and_the_key_says_what_it_rates(self):
+        self.assertIn('<b class="impact i-high" title="high impact">High</b>', page.render(self.data))
+        self.assertIn('<b>high</b> <b class="impact i-high"', page.render(self.data))  # beside the card's id
+        self.assertIn('title="high priority"', page.render({**self.data, "terms": {"impact": "priority"}}))
         self.assertNotIn('class="impact', page.render(make(items=[{"id": "A", "title": "a"}])))
+        self.assertEqual(page.render(self.data).count('class="rated"'), 1)  # the key says what the words mean
 
     def test_only_the_three_ratings_are_accepted(self):
         for bad in ("High", "urgent", 1, ["high"]):

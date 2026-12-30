@@ -103,13 +103,15 @@ class Page:
 
     def impact(self, ident):
         rating = self.c["impact"].get(ident)
-        return f'<b class="impact i-{rating}">{rating} {esc(self.terms["impact"])}</b> ' if rating else ""
+        return " " + self.rating(rating) if rating else ""
+
+    def rating(self, name):
+        return f'<b class="impact i-{name}" title="{name} {esc(self.terms["impact"])}">{name.capitalize()}</b>'
 
     def card(self, item):
         i, c = item["id"], self.c
         status, held = c["status"][i], c["holds"].get(i, [])
-        lines = [f"<div>{self.impact(i)}</div>"] if item.get("impact") else []
-        lines.append(self.boards(item))
+        lines = [self.boards(item)]
         if item.get("why") and c["why"][i] == item["why"]:
             lines.append(f'<div class="why">{esc(c["why"][i])}</div>')
         if c["waits"][i] and status not in model.SETTLED:
@@ -123,7 +125,7 @@ class Page:
         cls = " waits" if status == "todo" and i not in c["ready"] else ""
         tip = c["why"][i] or ("nothing in its way" if i in c["ready"] else "")
         return (f'<div class="card s-{status}{cls}" id="{anchor(i)}" title="{esc(tip)}">'
-                f'<div class="top"><b>{text(i)}</b><span>{GLYPHS[status]} {esc(self.labels[status])}</span></div>'
+                f'<div class="top"><div><b>{text(i)}</b>{self.impact(i)}</div><span>{GLYPHS[status]} {esc(self.labels[status])}</span></div>'
                 f'<div class="what">{text(item["title"])}</div>{"".join(lines)}{self.refs(item)}</div>')
 
     def tally(self, statuses):
@@ -162,15 +164,15 @@ class Page:
                 [f"asked {esc(when(a['since']))}"] if a.get("since") else [])
             tail = f' <span class="meta">{" · ".join(small)}</span>' if small else ""
             links = "".join(self.ref(x) for x in a.get("links", []))
-            who = f'<b>{esc(a["id"])}{" · " + esc(a["who"]) if a.get("who") else ""}:</b> '
-            rows.append(f'<li id="{anchor(a["id"])}">{self.impact(a["id"])}{who}{esc(a["question"])}{tail} {links}</li>')
+            who = f'<b>{esc(a["id"])}</b>{self.impact(a["id"])}<b>{" · " + esc(a["who"]) if a.get("who") else ""}:</b> '
+            rows.append(f'<li id="{anchor(a["id"])}">{who}{esc(a["question"])}{tail} {links}</li>')
         items = {i["id"]: i for i in self.d.get("items", [])}
         flight = [f'<li><span class="pill s-{c["status"][i["id"]]}">{esc(self.labels[c["status"][i["id"]]])}</span> '
-                  f'{self.impact(i["id"])}{self.jump(i["id"])} {esc(i["title"])} {"".join(self.ref(r, True) for r in i.get("refs", []))}'
+                  f'{self.jump(i["id"])}{self.impact(i["id"])} {esc(i["title"])} {"".join(self.ref(r, True) for r in i.get("refs", []))}'
                   + (f' <span class="meta">waits on {self.jumps(c["waits"][i["id"]])}</span>' if c["waits"][i["id"]] else "")
                   + "</li>"
                   for i in map(items.get, c["moving"])]
-        start = [f'<li>{self.impact(i)}{self.jump(i)} {esc(self.names[i])}'
+        start = [f'<li>{self.jump(i)}{self.impact(i)} {esc(self.names[i])}'
                  + (f' <span class="meta">holds up {len(c["holds"][i])}</span>' if c["holds"].get(i) else "")
                  + "</li>" for i in c["ready"]]
         elsewhere = [(r["id"], sum(self.facts.get(x, {}).get("decisions", 0)
@@ -289,6 +291,8 @@ class Page:
                       for s in ("done", "review", "active", "todo", "blocked", "parked"))
         key += '<span class="pill s-todo waits">{0} {1}, still waiting on something</span>'.format(
             GLYPHS["todo"], esc(self.labels["todo"]))
+        if any(self.c["impact"].values()):
+            key += f'<span class="rated">{esc(self.terms["impact"])}: {" ".join(map(self.rating, model.IMPACTS))}</span>'
         rows = []
         for s in sorted(self.d.get("sessions", []), key=lambda s: bool(s.get("ended"))):
             on = f' · on {self.jumps(s["on"], 6)}' if s.get("on") else ""
@@ -359,7 +363,7 @@ a{color:inherit}.fresh,.meta{color:var(--soft)}.meta{font-size:11px}.stale{color
 .divider{width:2px;margin:0 auto;background:var(--title);position:relative}.divider span{position:absolute;top:-17px;left:-4px;white-space:nowrap;font-size:11px;font-weight:700}
 .card{border-radius:7px;padding:5px 7px;border:1px solid color-mix(in srgb,currentColor 28%,transparent);border-left:4px solid;font-size:11.5px;line-height:1.3;overflow-wrap:anywhere}
 .card .meta{color:inherit;opacity:.85;font-size:10.5px}.top{display:flex;justify-content:space-between;gap:6px}.top span{font-size:10px;font-weight:600;white-space:nowrap}
-.impact{border:1px solid;border-radius:7px;padding:0 6px;font-size:10px;white-space:nowrap}.i-high{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.impact{font-weight:400;font-size:10px;white-space:nowrap;margin-left:3px}.impact::before{content:"";display:inline-block;width:7px;height:7px;margin-right:3px;border-radius:50%;box-shadow:inset 0 0 0 1px #0003}.i-high::before{background:#d32f2f}.i-medium::before{background:#f59f00}.i-low::before{background:#43a047}.rated{font-size:11px;margin-left:8px}
 .part{height:5px;margin:4px 0 2px;border-radius:3px;background:color-mix(in srgb,currentColor 18%,transparent);overflow:hidden}.part i{display:block;height:100%;background:currentColor}
 .why{font-weight:600;font-size:10.5px}.s-dropped .what{text-decoration:line-through}
 .waits{background:color-mix(in srgb,var(--todo) 38%,var(--bg));color:var(--ink);border-style:dashed;border-color:color-mix(in srgb,var(--todo-i) 45%,transparent)}
