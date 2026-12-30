@@ -48,6 +48,8 @@ Attach the image in **both** places — they serve different audiences:
 - **The issue tracker** (the bug/ticket) — for the reporter and stakeholders tracking the defect.
 - **The code review / pull (or merge) request** — for the reviewer approving the change.
 
+Post to either one only when the user has asked you to. Otherwise hand over the image and say where it goes. Check first that it shows no real customer data or credentials.
+
 ## When there's no programmatic upload
 
 Some trackers and PR/MR platforms expose no API for attaching images. In that case:
