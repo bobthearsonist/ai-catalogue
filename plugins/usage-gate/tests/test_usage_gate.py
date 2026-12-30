@@ -87,6 +87,13 @@ class Gate(TempHome):
             (self.dir / "overrides" / "s-1").write_text(f"{until}\n", newline="\n")
             self.assertIsNotNone(self.gate(self.low, self.spent_week, "tool"))
 
+    def test_override_lasts_until_the_five_hour_limit_resets(self):
+        grant = self.dir / "overrides" / "s-1"
+        self.gate((95, self.now + 2 * HOUR), (14, self.now + DAY), prompt="OVERRIDE")
+        self.assertEqual(int(grant.read_text()), self.now + 2 * HOUR)
+        self.gate((5, self.now + 60), self.spent_week, prompt="OVERRIDE")
+        self.assertAlmostEqual(int(grant.read_text()), self.now + 5 * HOUR, delta=60)
+
     def test_override_leaves_other_sessions_stopped(self):
         self.gate(self.low, self.spent_week, prompt="OVERRIDE")
         for event in ("prompt", "tool"):
