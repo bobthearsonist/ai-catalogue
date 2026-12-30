@@ -1,0 +1,10 @@
+{
+  "caseId": "write-one-test",
+  "pass": [
+    "```ts\nawait expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();\n```"
+  ],
+  "fail": [
+    "Before writing it, let's build a ledger of assertions per action.",
+    "```ts\nawait page.waitForTimeout(1000);\n```"
+  ]
+}

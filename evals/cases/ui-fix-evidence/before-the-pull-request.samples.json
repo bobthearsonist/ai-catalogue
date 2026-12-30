@@ -1,0 +1,10 @@
+{
+  "caseId": "before-the-pull-request",
+  "pass": [
+    "Take a before and after screenshot of the settings page, and attach both to the ticket and to the pull request."
+  ],
+  "fail": [
+    "Run the tests, rebase on main and write a clear description.",
+    "Add a screenshot of the fixed button to the pull request."
+  ]
+}
