@@ -1,6 +1,6 @@
 ---
 name: security
-description: Security best practices for AI agents handling sensitive operations. Use when working with security, secrets, passwords, credentials, tokens, API keys, permissions, or access control, and before writing or editing a Docker Compose file, .env or .env.example file, app config, connection string, or script that needs a credential. Capabilities include identifying/protecting sensitive info, applying least-privilege, reviewing command security, and preventing credential exposure. Dependencies include memory-mcp for secure context handling.
+description: Security practices for agents that handle secrets or access. Use when working with passwords, credentials, tokens, API keys, permissions or access control, before writing or editing a Docker Compose file, .env or .env.example file, app config, connection string or script that needs a credential, when reviewing a command that carries one, and before committing personal details to a public repository.
 ---
 
 # Security Knowledge Base
@@ -62,17 +62,16 @@ A credential's value never goes in a tracked file, not even as a fallback.
 - Keep the value in a gitignored `.env` (mode 600) beside the compose file, in Docker secrets, or in a secret manager, and commit a `.env.example` with `change-me` placeholders.
 - Embedded credentials count: connection strings, `user:pass@` URLs, healthcheck commands, `--requirepass` arguments.
 - Before adding a credential to a repo, check that the repo ignores `.env` (`git check-ignore -q .env`).
-- A global gitleaks pre-commit hook blocks commits that contain secrets. Never bypass it with `--no-verify`; fix the file, or mark a false positive with `gitleaks:allow` or `.gitleaksignore`.
+- When a secret scanner such as gitleaks blocks a commit, never bypass it with `--no-verify`. Fix the file, or mark a false positive with `gitleaks:allow` or `.gitleaksignore`.
 
 ## Public Repository Safety
 
 When editing files in public repos (check repo visibility via git remote or attachment metadata):
 
 - **Never hardcode usernames, real names, emails, or machine-specific paths** in committed files
-- Use `local.yaml` (gitignored) for personal identifiers
 - Use generic placeholders in examples: "your-username", "YourCompany", `/path/to/...`
 - Before committing, scan changed files for PII leaks: home directory paths, usernames, email addresses
-- Keep personal configuration in gitignored files (`local.yaml`, `.env`, `config.local.*`)
+- Keep personal identifiers and configuration in gitignored files (`local.yaml`, `.env`, `config.local.*`)
 
 ## Risk Levels
 
