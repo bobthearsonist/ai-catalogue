@@ -43,6 +43,14 @@ Never guess a rating.
 | `ado:wi/123` | An Azure DevOps work item |
 | `ado:pr/123` | An Azure DevOps pull request |
 | `gh:owner/repo#12` | A GitHub issue or pull request |
+| `board:../other/Other board.json` | Another board's data file, relative to this board's folder, with forward slashes |
+
+A board ref gives the other board's status, how much of it is done, how many
+decisions are open, and when its states were read. `refresh` reads that file as it
+is and never changes it. The other board counts as done only when all its
+committed work is and no decision is open, and as blocked only when nothing on it
+is moving or can start. Two boards can't both take their status from each other; to
+point back, use `links`.
 
 ```json
 "sources": {

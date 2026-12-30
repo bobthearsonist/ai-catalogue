@@ -14,6 +14,7 @@ It must:
 5. Let several sessions update the same board without losing a change.
 6. Say how old its statuses are.
 7. Work with any method's words for the pieces.
+8. Show several efforts on one board, each with the status its own board gives it.
 
 It doesn't change tickets or pull requests, decide how work is split, or refresh
 itself on a schedule.
@@ -28,10 +29,12 @@ graph TB
   board["status-board<br/>checks the data, works out statuses, draws the page"]:::ours
   ado["Azure DevOps"]:::outside
   github["GitHub"]:::outside
+  others["Other boards"]:::outside
   agent -->|"adds work and decisions,<br/>asks for a refresh"| board
   board -->|"shows the page to"| user
   board -->|"reads work items<br/>and pull requests"| ado
   board -->|"reads issues<br/>and pull requests"| github
+  board -->|"reads their<br/>data files"| others
   classDef ours fill:#dcebfb,stroke:#1f5fa8,stroke-width:2px,color:#0d2743
   classDef outside fill:#f3f5f7,stroke:#8a949e,color:#22272c
 ```
@@ -80,8 +83,8 @@ graph TB
   person -->|"no"| read["What the tracker says"]
 ```
 
-*D3. The proof is the card's own tickets and pull requests, or else a pull request
-that delivers its whole piece.*
+*D3. The proof is the card's own tickets, pull requests and boards, or else a pull
+request that delivers its whole piece. Another board counts as a ticket.*
 
 ## What must stay true
 
@@ -95,9 +98,12 @@ that delivers its whole piece.*
    nobody may edit the file by hand (`board.py`).
 5. The user's sign-in goes only to Azure DevOps: a board is a shared file, so it
    can't be trusted to name the server (`sources.py`).
-6. Text from boards and trackers is escaped before it reaches the page
+6. A board names another board only by a relative path, so it can't send a reader to
+   another computer (`model.py`). It reads that board and never writes to it
+   (`board.py`).
+7. Text from boards and trackers is escaped before it reaches the page
    (`page.py`).
-7. Everything but the age warning and links into a collapsed group works without
+8. Everything but the age warning and links into a collapsed group works without
    scripts (`page.py`).
 
 ## Choices worth keeping
@@ -106,6 +112,7 @@ that delivers its whole piece.*
 |---|---|
 | Cards sit in ordered columns, not in a grid | A grid hides that the pieces are parts of one whole |
 | Shared work is placed by its dependencies, never by hand | It moves by itself when the dependencies change |
+| A board of boards reads the other boards' files and doesn't refresh them | Each board has its own sign-in, sources and sessions, and one slow tracker would hold up all of them |
 | The page is generated, and looks the same for every effort | Pages edited by hand drift from the facts |
 | Boards live outside code repositories | Each worktree would hold its own copy |
 | Python's standard library only | The skill is installed by copying its folder, with no install step |

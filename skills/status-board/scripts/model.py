@@ -93,7 +93,8 @@ def problems(data):
                     out.append(f"{where}: needs '{need}', which doesn't exist")
             for ref in r.get("refs", []) + [x for x in r.get("links", []) if not is_web(x)]:
                 if not valid_ref(ref):
-                    out.append(f"{where}: '{ref}' isn't a ref (ado:wi/123, ado:pr/123, gh:owner/repo#12)")
+                    out.append(f"{where}: '{ref}' isn't a ref (ado:wi/123, ado:pr/123, gh:owner/repo#12, "
+                               "board:folder/other.json)")
             status = r.get("status")
             if status is None:
                 continue
@@ -147,7 +148,7 @@ def source_problems(found):
 
 
 def tracked(data):
-    """Every ticket and pull request named anywhere on the board."""
+    """Every ticket, pull request and other board named anywhere on the board."""
     rows = [data] + [r for s in ("items", "pieces", "asks") for r in data.get(s, [])]
     return {x for r in rows for x in r.get("refs", []) + r.get("links", []) if not is_web(x)}
 
@@ -156,7 +157,15 @@ def is_web(link):
     return link.startswith(("https://", "http://"))
 
 
+def is_board(ref):
+    return ref.startswith("board:")
+
+
 def valid_ref(ref):
+    if is_board(ref):
+        # A relative path only: a board is a shared file, so it must not be able to name another computer.
+        path = ref[6:]
+        return path.endswith(".json") and not path.startswith("/") and not set(path) & set('\\:') and path.isprintable()
     if ref.startswith(("ado:wi/", "ado:pr/")):
         return ref.split("/", 1)[1].isdigit()
     if ref.startswith("gh:"):
@@ -226,6 +235,8 @@ def from_refs(refs, facts):
         return "done", why
     if "unknown" in every:
         return "unknown", why
+    if every == {"parked"}:  # only another board can say this
+        return "parked", why
     if "blocked" in issues:
         return "blocked", why
     if prs - {"done"}:
@@ -346,6 +357,26 @@ def compute(data):
             "counts": counts, "counted": counted}
 
 
+def whole(data):
+    """What another board says about this one: its status, and the counts that explain it."""
+    c = compute(data)
+    parts = [s for s, n in c["counts"].items() for _ in range(n)]
+    states = set(parts) | {c["status"][p["id"]] for p in data.get("pieces", []) if not p.get("later")}
+    live = states - {"parked", "dropped"}
+    if not live:
+        status = "parked" if "parked" in states else "dropped" if states else "todo"
+    elif live <= {"done", "review"}:
+        status = "done" if live == {"done"} and not c["asks"] else "review"  # an open decision isn't finished work
+    elif live & {"active", "review", "done"}:
+        status = "active"
+    elif live == {"unknown"}:
+        status = "unknown"
+    else:  # one stuck card doesn't block an effort that has other work to start
+        status = "blocked" if "blocked" in live and not c["ready"] else "todo"
+    return {"status": status, "done": parts.count("done"), "decisions": len(c["asks"]),
+            "total": len([s for s in parts if s not in ("parked", "dropped")])}
+
+
 def lagging(data, status):
     """Tickets that say less than the card or piece they are on: work moved, but nobody moved the ticket."""
     facts, out = data.get("read", {}), []
@@ -357,7 +388,7 @@ def lagging(data, status):
         landed = prs == {"done"} or i.get("status") == "review"
         for r in refs + i.get("links", []):
             f = facts.get(r, {})
-            if is_pr(r, f) or f.get("status") != "todo":
+            if is_board(r) or is_pr(r, f) or f.get("status") != "todo":
                 continue
             # GitHub issues have no "in progress": one that stays open is only behind once its work has landed.
             if not r.startswith("gh:") or (r in refs and landed):
@@ -371,6 +402,8 @@ def is_pr(ref, fact):
 
 
 def label(ref):
+    if is_board(ref):
+        return ref[6:-5].split("/")[-1]
     if ref.startswith("ado:pr/"):
         return "PR " + ref[7:]
     if ref.startswith("ado:wi/"):
