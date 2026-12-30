@@ -94,6 +94,25 @@ class Gate(TempHome):
         self.gate((5, self.now + 60), self.spent_week, prompt="OVERRIDE")
         self.assertAlmostEqual(int(grant.read_text()), self.now + 5 * HOUR, delta=60)
 
+    def test_a_stopped_session_is_recorded_until_it_goes_on(self):
+        five, week = (95, self.now + 2 * HOUR), (14, self.now + DAY)
+        record = self.dir / "stopped" / "s-1"
+        for event in ("prompt", "tool"):
+            self.gate(five, week, event)
+            stopped, reset = map(int, record.read_text().split())
+            self.assertAlmostEqual(stopped, self.now, delta=60)
+            self.assertEqual(reset, five[1])
+            self.assertIsNone(self.gate((3, self.now + 6 * HOUR), week, event))
+            self.assertFalse(record.exists())
+        self.gate(five, self.spent_week)
+        self.assertEqual(int(record.read_text().split()[1]), self.spent_week[1])
+
+    def test_an_override_clears_only_its_own_record(self):
+        for session in ("s-1", "s-2"):
+            self.gate(self.low, self.spent_week, "tool", session=session)
+        self.gate(self.low, self.spent_week, prompt="OVERRIDE")
+        self.assertEqual([f.name for f in (self.dir / "stopped").iterdir()], ["s-2"])
+
     def test_override_leaves_other_sessions_stopped(self):
         self.gate(self.low, self.spent_week, prompt="OVERRIDE")
         for event in ("prompt", "tool"):

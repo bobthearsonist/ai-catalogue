@@ -63,6 +63,9 @@ ID_RE='"session_id"[[:space:]]*:[[:space:]]*"([A-Za-z0-9_-]+)"'
 # Only the start of the input, because a tool's own input can have a session_id too.
 [[ ${input:0:2000} =~ $ID_RE ]] && SESSION=${BASH_REMATCH[1]}
 GRANTS="$DIR/overrides"
+# Holds when this session was stopped and when the limit resets, until the session goes on. A
+# stopped session ends its turn normally, so this is the only sign that it is waiting.
+STOPPED="$DIR/stopped/$SESSION"
 
 # The word has to start a line. The gate's own message holds it elsewhere, and a stopped
 # subagent's report reaches this hook as a prompt.
@@ -84,6 +87,7 @@ if [ "$EVENT" = prompt ] && [[ $input == *OVERRIDE* ]]; then
       *) [ "$PCT_5H" -ge "$LIMIT_5H" ] && [ "$RESET_5H" -gt "$NOW" ] && [ "$RESET_5H" -lt "$until" ] && until=$RESET_5H ;;
     esac
     printf '%s\n' "$until" > "$GRANTS/$SESSION"
+    rm -f "$STOPPED"
     # Without this, a session tends to put its work off until the limit resets.
     printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"The user unlocked the usage gate for this session for %s minutes. That is their approval to spend what is left, and usage credits, on the work in this conversation. Carry on with it now: do not put it off until a limit resets, and do not ask again about usage."}}\n' "$(( (until - NOW) / 60 ))"
     exit 0
@@ -103,6 +107,7 @@ read -r PCT_5H RESET_5H PCT_7D RESET_7D _ < "$DIR/state"
 
 OVER=""
 UNDER=""
+RESET=0   # when the last of the limits in the way resets
 check() { # $1=name $2=percent used $3=reset time $4=limit
   local left when
   case "$2" in ''|*[!0-9]*) return ;; esac
@@ -115,10 +120,19 @@ check() { # $1=name $2=percent used $3=reset time $4=limit
   elif [ "$left" -ge 3600 ]; then when="$(( left / 3600 ))h $(( left % 3600 / 60 ))m"
   else when="$(( left / 60 ))m"; fi
   OVER="$OVER ${2}% of the $1 limit is used (the gate is set to ${4}%). It resets in $when."
+  if [ "$3" -gt "$RESET" ]; then RESET=$3; fi
 }
 check 5-hour "$PCT_5H" "$RESET_5H" "$LIMIT_5H"
 check weekly "$PCT_7D" "$RESET_7D" "$LIMIT_7D"
-[ -n "$OVER" ] || exit 0
+if [ -z "$OVER" ]; then
+  [ -f "$STOPPED" ] && rm -f "$STOPPED"
+  exit 0
+fi
+
+if [ "$SESSION" != none ]; then
+  [ -d "$DIR/stopped" ] || mkdir -p "$DIR/stopped"
+  printf '%s %s\n' "$NOW" "$RESET" > "$STOPPED"
+fi
 
 # Nothing below needs JSON escaping.
 WHY="USAGE GATE:${OVER}${UNDER}"

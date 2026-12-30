@@ -31,6 +31,9 @@ that reaches for them, not a script written to get around it.
 
 - A session that is already writing an answer finishes it. The gate acts on the next message
   or tool call.
+- A stopped session doesn't start again by itself when the limit resets. Its ID stays in
+  `~/.claude/usage-gate/stopped/`, with when it stopped and when the limit resets, until it goes
+  on or you unlock it. A script of your own can use that to message the ones still waiting.
 - Usage is only as fresh as the last status line update, so you can pass 90% by a little.
 - If a limit is reset early, the old percentage stays until the time it was due to reset.
   Delete `~/.claude/usage-gate/state` to clear it.
