@@ -1,6 +1,6 @@
 {
   "name": "usage-gate",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Stops Claude Code at 90% of the 5-hour or weekly usage limit, so you decide what the rest goes to.",
   "author": {
     "name": "bobthearsonist",
