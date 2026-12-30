@@ -22,8 +22,8 @@ Set these with `board.py set BOARD.json board field=value`. The tool writes `rea
 | Section | Required | Optional |
 |---|---|---|
 | `pieces` | `id`, `name` | `note`, `phase` (required once `phases` exist), `later`, `needs`, `refs`, `links`, `status`, `why` |
-| `items` | `id`, `title` | `piece`, `row`, `needs`, `refs`, `links`, `status`, `why`, `size`, `note`, `added` (date) |
-| `asks` | `id`, `question` | `who`, `status` (`open` or `answered`), `answer`, `links`, `since` (date) |
+| `items` | `id`, `title` | `piece`, `row`, `needs`, `refs`, `links`, `status`, `why`, `size`, `note`, `added` (date), `impact` |
+| `asks` | `id`, `question` | `who`, `status` (`open` or `answered`), `answer`, `links`, `since` (date), `impact` |
 | `rows` | `id`, `name` | `note` |
 | `phases` | `id`, `name` | `collapsed` |
 | `sessions` | `id`, `name` | `harness`, `resume` (command), `on` (ids), `note`, `ended` (date) |
@@ -31,6 +31,10 @@ Set these with `board.py set BOARD.json board field=value`. The tool writes `rea
 Order in the file is the order on the page, so `pieces` are in delivery order. `move`
 changes it. An ask's `answer` stays in the file as the record; the page shows only
 open asks.
+
+`impact` is `high`, `medium` or `low`: how much the work matters, as the user rates
+it. The lists of open decisions, moving work and ready work put the highest first.
+Never guess a rating.
 
 ## Refs
 
@@ -82,7 +86,7 @@ These are the defaults. Set only the ones that should read differently.
   "whole": "The whole", "pieces": "pieces", "items": "items",
   "before": "Before the pieces", "anytime": "Any time", "later": "later",
   "needs_you": "Decisions needed", "moving": "In flight or blocked", "ready": "Ready to start",
-  "sessions": "Sessions", "other_row": "other",
+  "sessions": "Sessions", "other_row": "other", "impact": "impact",
   "status": {
     "todo": "to do", "active": "in progress", "review": "in review", "done": "done",
     "blocked": "blocked", "parked": "parked", "dropped": "dropped", "unknown": "not read"
