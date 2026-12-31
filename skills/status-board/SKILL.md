@@ -2,16 +2,12 @@
 name: status-board
 description: >-
   Use before making, sketching or updating anything that shows where a body of
-  work stands: a status board, status page, dashboard, tracker, slice board or
-  progress picture for a feature, migration or multi-session effort. Also use
-  when the user keeps losing track of work spread over many tickets or pull
-  requests, asks what is blocked, waiting on someone or ready to pick up across
-  it, wants one page over several efforts or boards, or says a board is stale;
-  and when an effort's notes or plan link to a status board and the work has
-  changed, such as a merged pull request. Draws the page from one data file and
-  reads statuses from the trackers. Not for a single pull request, a sprint
-  board in a tracker, charts of numbers, listing plans (`plan-docs`), or a
-  one-off diagram of steps or architecture (`diagrams`).
+  work stands: a status page, dashboard, tracker or progress picture for a
+  feature, migration or multi-session effort, or one page over several boards.
+  Also when the user loses track of work, asks what is blocked, waiting or
+  ready, or calls a board stale, and when work changed that a linked board
+  shows, such as a merge. Not for one pull request, sprint boards, charts,
+  plans (`plan-docs`) or one-off diagrams (`diagrams`).
 ---
 
 # Status board
