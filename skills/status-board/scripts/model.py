@@ -224,7 +224,7 @@ def from_refs(refs, facts):
     known = [(r, facts.get(r) or {}) for r in refs]
     why = "; ".join(f"{label(r)} {f.get('state', 'not read yet')}" for r, f in known)
     live = [(is_pr(r, f), f.get("status", "unknown")) for r, f in known if f.get("status") != "dropped"]
-    live = [x for x in live if x[1] != "parked"] or live  # a parked board says nothing about the rest
+    aside, live = live, [x for x in live if x[1] != "parked"] or live  # a parked board says nothing about the rest
     if not live:
         # An abandoned pull request leaves the work undone; a removed ticket cancels it.
         cancelled = any(not is_pr(r, f) for r, f in known)
@@ -233,7 +233,7 @@ def from_refs(refs, facts):
     issues = {s for pr, s in live if not pr}
     every = prs | issues
     if every == {"done"}:
-        return "done", why
+        return ("done" if len(aside) == len(live) else "parked"), why
     if "unknown" in every:
         return "unknown", why
     if every == {"parked"}:  # only another board can say this
@@ -337,8 +337,12 @@ def compute(data):
     # Unfinished cards of a parked or dropped piece stopped with it, so they aren't work left to do.
     counted = {i: status[home[i]] if status.get(home[i]) in ("parked", "dropped") and status[i] != "done" else status[i]
                for i in home}
+    def idle(row):
+        """Whether the card stands for other boards on which no card can start."""
+        return bool(row.get("refs")) and all((facts.get(r) or {}).get("waiting") for r in row["refs"])
+
     ready = [i["id"] for i in committed
-             if status[i["id"]] == "todo" and not waits[i["id"]] and not waits.get(i.get("piece"))
+             if status[i["id"]] == "todo" and not idle(i) and not waits[i["id"]] and not waits.get(i.get("piece"))
              and status.get(home[i["id"]]) not in ("parked", "dropped") and status.get(i.get("piece")) != "blocked"]
     counts = {}
     for i in committed:
@@ -365,24 +369,34 @@ def whole(data):
     pieces = {p["id"]: c["status"][p["id"]] for p in data.get("pieces", []) if not p.get("later")}
     states = set(parts) | set(pieces.values())
     live = states - {"parked", "dropped"}
-    # A piece counts as started once one of its cards is done, so it can't show by itself that work is moving.
-    split = {i.get("piece") for i in data.get("items", [])}
-    own = set(parts) | {pieces[p["id"]] for p in data.get("pieces", []) if p["id"] in pieces
-                        and (p["id"] not in split or p.get("refs") or p.get("status"))}
-    stuck = "blocked" in own or any(a["id"] in c["holds"] for a in c["asks"])
+    # A piece counts as started once one of its cards is done, so its own status can't show that work is moving.
+    # What it is typed as, or what its own refs say, can.
+    split, own = {i.get("piece") for i in data.get("items", [])}, set(parts)
+    for p in data.get("pieces", []):
+        if p["id"] in pieces and not p.get("status") and p.get("refs"):
+            own.add(from_refs(p["refs"], data.get("read", {}))[0])
+        elif p["id"] in pieces and (p.get("status") or p["id"] not in split):
+            own.add(pieces[p["id"]])
+    # A decision only holds the effort up through work that is committed and hasn't been stopped.
+    later, stopped = {p["id"] for p in data.get("pieces", []) if p.get("later")}, ("parked", "dropped")
+    going = {p for p, s in pieces.items() if s not in stopped} | {
+        i["id"] for i in data.get("items", []) if c["counted"][i["id"]] not in stopped
+        and (i.get("piece") or c["over"].get(i["id"])) not in later}
+    stuck = "blocked" in own or any(going & set(c["holds"].get(a["id"], [])) for a in c["asks"])
     if not live:
         status = "parked" if "parked" in states else "dropped" if states else "todo"
     elif live <= {"done", "review"}:
         status = "done" if live == {"done"} and not c["asks"] else "review"  # an open decision isn't finished work
     elif own & {"active", "review"}:
         status = "active"
-    elif "unknown" in live:
+    elif "unknown" in live | own:
         status = "unknown"
     elif stuck and not c["ready"]:  # one stuck card doesn't block an effort that has other work to start
         status = "blocked"
     else:
-        status = "active" if "done" in live else "todo"
+        status = "active" if "done" in live | own else "todo"
     return {"status": status, "done": parts.count("done"), "decisions": len(c["asks"]), "unread": parts.count("unknown"),
+            "waiting": bool(data.get("items")) and not c["ready"],
             "total": len([s for s in parts if s not in ("parked", "dropped")])}
 
 

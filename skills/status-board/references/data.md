@@ -53,11 +53,15 @@ it is and never changes it. Two boards can't both take their status from each ot
 to point back, use `links`. The other board counts as:
 
 - **done** only when all its committed work is, and no decision is open
+- **in review** when all of it is finished, but something awaits acceptance or a
+  decision is open
 - **in progress** when something on it is moving, or some of it is done and more can
   start
 - **not read** when nothing is known to be moving and some of its work was never read
 - **blocked** when nothing on it is moving, no card can start, and a card is blocked
-  or a decision holds work up
+  or a decision holds up committed work
+- **to do** otherwise. It is listed as ready only if one of its cards can start, or if
+  it has no cards yet
 
 ```json
 "sources": {
@@ -86,7 +90,7 @@ that way. A finished state that still awaits acceptance often comes out as
 | `review` | In review, or finished and awaiting acceptance |
 | `done` | Every ref finished |
 | `blocked` | The state of its ticket or board says so |
-| `parked` | Everything on its board is parked |
+| `parked` | Everything on its board is parked, and nothing else is left to do |
 | `dropped` | Its ticket was removed, or everything on its board was dropped |
 | not read | A ref has never been read |
 

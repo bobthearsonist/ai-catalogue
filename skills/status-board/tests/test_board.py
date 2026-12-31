@@ -423,7 +423,30 @@ class Whole(unittest.TestCase):
     def test_a_parked_board_says_nothing_about_the_other_refs(self):
         for other in ("todo", "active", "review", "done", "blocked"):
             facts = {"board:a.json": fact("parked"), "board:b.json": fact(other)}
-            self.assertEqual(model.from_refs(list(facts), facts)[0], other)
+            expected = "parked" if other == "done" else other  # done needs every ref to be done
+            self.assertEqual(model.from_refs(list(facts), facts)[0], expected)
+
+    def test_a_ticket_on_a_piece_does_not_hide_that_the_effort_is_stuck_or_unread(self):
+        done = {"id": "A", "title": "a", "piece": "P", "status": "done", "why": "seen"}
+        blocked = {"id": "B", "title": "b", "piece": "P", "status": "blocked", "why": "w"}
+        waiting = {"id": "B", "title": "b", "piece": "P", "needs": ["Q"]}
+        todo = {"id": "B", "title": "b", "piece": "P", "refs": ["ado:wi/2"]}
+        ask = {"id": "Q", "question": "q"}
+        read = {WI: fact("todo"), "ado:wi/2": fact("todo")}
+        for items, asks, facts, expected in (([done, blocked], [], read, "blocked"), ([done, waiting], [ask], read, "blocked"),
+                                             ([done], [], {}, "unknown"), ([todo], [], {"ado:wi/2": fact("todo")}, "unknown"),
+                                             ([done, blocked], [], {WI: fact("active")}, "active")):
+            found = self.whole(items=items, asks=asks, read=facts, pieces=[{"id": "P", "name": "p", "refs": [WI]}])
+            self.assertEqual(found["status"], expected, (items, facts))
+
+    def test_a_decision_only_blocks_an_effort_when_it_holds_up_committed_work(self):
+        done = {"id": "A", "title": "a", "status": "done", "why": "seen"}
+        ask, open_piece = {"id": "Q", "question": "q"}, {"id": "P2", "name": "p"}
+        for card, piece in (({"status": "parked", "why": "w"}, None), ({"piece": "P"}, {"status": "parked", "why": "w"}),
+                            ({"piece": "P"}, {"later": True})):
+            pieces = [open_piece] + ([{"id": "P", "name": "p", **piece}] if piece else [])
+            found = self.whole(items=[done, {"id": "B", "title": "b", "needs": ["Q"], **card}], asks=[ask], pieces=pieces)
+            self.assertEqual(found["status"], "active", (card, piece))
 
     def test_only_a_relative_path_is_a_ref(self):
         for good in ("board:a.json", "board:../b c/a.json"):
@@ -694,6 +717,31 @@ class Commands(unittest.TestCase):
         self.assertIn("0 of 2 done, 1 not read (as of an unknown time)", out)
         self.assertNotIn("ready to start", out)
 
+    def test_an_effort_whose_cards_all_wait_is_not_ready_to_start(self):
+        ref = self.other("other.json", {"id": "X", "title": "x", "status": "parked", "why": "w"},
+                         {"id": "Y", "title": "y", "needs": ["X"]})
+        empty = self.other("empty.json")
+        self.run_ok("add", "items", json.dumps([{"id": "A", "title": "a", "refs": [ref]},
+                                                {"id": "B", "title": "b", "refs": [empty]}]))
+        self.run_ok("refresh")
+        out = self.run_ok("summary")
+        self.assertNotIn("ready to start: A", out)
+        self.assertIn("ready to start: B", out)
+
+    def test_tickets_another_board_could_not_read_are_counted(self):
+        ref = self.other("other.json", {"id": "X", "title": "x", "refs": [WI]}, {"id": "Y", "title": "y", "refs": [PR]},
+                         read={WI: fact("done", error="signed out"), PR: fact("done")}, read_at=board.now())
+        self.run_ok("add", "items", json.dumps({"id": "A", "title": "a", "refs": [ref]}))
+        self.run_ok("refresh")
+        self.assertIn("2 of 2 done, 1 could not be read", self.run_ok("summary"))
+
+    def test_a_board_kept_by_hand_is_never_old(self):
+        ref = self.other("other.json", {"id": "X", "title": "x"}, read_at="2020-01-01T00:00:00+00:00",
+                         changed="2026-01-02T00:00:00+00:00")
+        self.run_ok("add", "items", json.dumps({"id": "A", "title": "a", "refs": [ref]}))
+        self.assertNotIn("own states are old", self.run_ok("refresh"))
+        self.assertIn("as of 2026-01-02", self.run_ok("summary"))
+
     def test_an_effort_without_cards_shows_no_empty_count(self):
         ref = self.other("other.json", pieces=[{"id": "P", "name": "p", "status": "done", "why": "seen"}])
         self.run_ok("add", "items", json.dumps({"id": "A", "title": "a", "refs": [ref]}))
@@ -711,7 +759,7 @@ class Commands(unittest.TestCase):
 
     def test_messages_tell_boards_with_the_same_file_name_apart(self):
         for name in ("one", "two"):
-            ref = self.other(name + "/b.json", {"id": "X", "title": "x"}, read_at="2020-01-01T00:00:00+00:00")
+            ref = self.other(name + "/b.json", {"id": "X", "title": "x", "refs": [WI]}, read_at="2020-01-01T00:00:00+00:00")
             self.run_ok("add", "items", json.dumps({"id": name, "title": "a", "refs": [ref]}))
         self.run_ok("add", "items", '{"id": "gone", "title": "a", "refs": ["board:gone/b.json"]}')
         out = self.run_board("refresh")[1]
@@ -719,13 +767,13 @@ class Commands(unittest.TestCase):
             self.assertIn(name, out)
 
     def test_an_old_board_that_is_only_linked_is_not_named(self):
-        self.other("all.json", {"id": "X", "title": "x"}, read_at="2020-01-01T00:00:00+00:00")
+        self.other("all.json", {"id": "X", "title": "x", "refs": [WI]}, read_at="2020-01-01T00:00:00+00:00")
         self.run_ok("set", "board", 'links=["board:all.json"]')
         self.assertNotIn("own states are old", self.run_ok("refresh"))
 
     def test_refresh_names_a_board_whose_own_states_are_old(self):
         for read_at, named in (("2020-01-01T00:00:00+00:00", True), (board.now(), False)):
-            ref = self.other("other.json", {"id": "X", "title": "x"}, read_at=read_at)
+            ref = self.other("other.json", {"id": "X", "title": "x", "refs": [WI]}, read={WI: fact("todo")}, read_at=read_at)
             if named:
                 self.run_ok("add", "items", json.dumps({"id": "A", "title": "a", "refs": [ref]}))
             self.assertEqual("own states are old" in self.run_ok("refresh"), named)
