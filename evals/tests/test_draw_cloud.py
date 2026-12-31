@@ -4,11 +4,12 @@ draw-cloud.test.mjs runs this. Nothing here touches the network or a browser.
 """
 
 import random
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
-from subprocess import CompletedProcess, TimeoutExpired
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "skills/diagrams/scripts"))
@@ -17,6 +18,15 @@ import draw_cloud as cloud  # noqa: E402
 LABELS = ("HTTPS", "SQL", "reads files", "company sign-in", "upload, each with its own identity", "events")
 LAYOUTS = 25
 PNG = b"\x89PNG\r\n\x1a\n" + b"pixels" + b"\x00\x00\x00\x00IEND\xaeB`\x82"
+# Stand-ins for a browser.
+DRAWS_AND_STAYS = f"""
+import sys, time
+[target] = [part.split("=", 1)[1] for part in sys.argv if part.startswith("--screenshot=")]
+open(target, "wb").write({PNG!r})
+time.sleep(60)
+"""
+STAYS_WITHOUT_DRAWING = "import time; time.sleep(60)"
+FAILS = "import sys; sys.exit('no space left')"
 
 
 def layout(seed):
@@ -145,26 +155,26 @@ class Pictures(unittest.TestCase):
         self.svg.write_text('<svg width="10" height="10"/>', encoding="utf-8")
         self.png.write_bytes(b"the old picture")
 
-    def write(self, run):
+    def write(self, browser):
+        start = subprocess.Popen
+
+        def launch(command, **options):
+            return start([sys.executable, "-c", browser, *command[1:]] if command[0] == "chrome" else command, **options)
+
         with mock.patch.object(cloud, "find_browser", lambda: "chrome"), mock.patch.object(cloud.shutil, "which", lambda _: None), \
-                mock.patch.object(cloud.subprocess, "run", run):
+                mock.patch.object(cloud.subprocess, "Popen", launch):
             return cloud.write_png(self.svg, self.png)
 
-    def test_a_png_names_the_svg_it_was_drawn_from(self):
-        def run(command, **_):
-            Path(next(part for part in command if "--screenshot=" in part).split("=", 1)[1]).write_bytes(PNG)
-            return CompletedProcess(command, 0, b"", b"")
+    def test_a_png_is_taken_as_soon_as_it_is_drawn_and_names_its_svg(self):
+        begin = time.monotonic()
+        self.assertIsNone(self.write(DRAWS_AND_STAYS))
+        self.assertLess(time.monotonic() - begin, 30)
+        self.assertEqual(PNG[:-12] + cloud.mark(self.svg.read_text(encoding="utf-8")) + PNG[-12:], self.png.read_bytes())
 
-        self.assertIsNone(self.write(run))
-        self.assertIn(cloud.mark(self.svg.read_text(encoding="utf-8")), self.png.read_bytes())
-        self.assertTrue(self.png.read_bytes().endswith(PNG[-12:]))
-
-    def test_a_browser_that_fails_is_named_and_the_old_png_stays(self):
-        def hang(command, timeout, **_):
-            raise TimeoutExpired(command, timeout)
-
-        self.assertIn("no space left", self.write(lambda command, **_: CompletedProcess(command, 1, b"", b"no space left")))
-        self.assertIn("TimeoutExpired", self.write(hang))
+    def test_a_browser_that_draws_nothing_is_named_and_the_old_png_stays(self):
+        self.assertEqual("chrome drew nothing: no space left", self.write(FAILS))
+        with mock.patch.object(cloud, "PATIENCE", 1):
+            self.assertEqual("chrome drew nothing", self.write(STAYS_WITHOUT_DRAWING))
         self.assertEqual(b"the old picture", self.png.read_bytes())
 
     def test_wide_characters_get_their_full_width(self):

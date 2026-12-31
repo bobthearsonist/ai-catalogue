@@ -22,13 +22,16 @@ import hashlib
 import heapq
 import json
 import math
+import os
 import random
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
 import tempfile
+import time
 import unicodedata
 import urllib.request
 import xml.etree.ElementTree as ElementTree
@@ -69,6 +72,8 @@ ICON_SETS = {
             "https://data.jsdelivr.com/v1/packages/npm/aws-icons@3.3.0?structure=flat"),
 }
 ICON_LIMIT, LIST_LIMIT = 200_000, 5_000_000
+PNG_END = b"\x00\x00\x00\x00IEND\xaeB`\x82"
+PATIENCE = 60  # seconds until a browser that has drawn nothing is given up
 
 BOX_KEYS = ("id", "at", "label", "note", "icon", "items", "ours", "new")
 ITEM_KEYS = ("label", "note", "icon")
@@ -863,6 +868,34 @@ def find_browser():
     return next((path for path in installed if path and Path(path).exists()), None)
 
 
+def ends_png(file):
+    """Whether a PNG is there and complete."""
+    try:
+        return file.read_bytes().endswith(PNG_END)
+    except OSError:
+        return False
+
+
+def run_until_drawn(command, drawn, log):
+    """Run a program until it has written the picture. A busy computer may take minutes to end a browser after that."""
+    with log.open("wb") as said:
+        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=said, stderr=said,
+                                   start_new_session=os.name != "nt")
+        late = time.monotonic() + PATIENCE
+        while process.poll() is None and not ends_png(drawn) and time.monotonic() < late:
+            time.sleep(0.05)
+        if process.poll() is None:
+            # Ending only the program itself would leave its helpers running.
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True, check=False)
+            else:
+                os.killpg(process.pid, signal.SIGKILL)
+            try:
+                process.wait(2)
+            except subprocess.TimeoutExpired:
+                pass
+
+
 def write_png(source, target):
     """Draw an SVG file as a PNG at twice its size with whatever is installed. Return what went wrong, if anything."""
     svg = source.read_text(encoding="utf-8")
@@ -870,22 +903,26 @@ def write_png(source, target):
     converter, browser = shutil.which("rsvg-convert"), find_browser()
     if not converter and not browser:
         return "install Chrome, Edge or rsvg-convert"
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        drawn = Path(folder, "drawn.png").resolve()
+    folder = Path(tempfile.mkdtemp())
+    try:
+        drawn, log = (folder / "drawn.png").resolve(), folder / "said.txt"
         command = [converter, "-z", "2", "-o", str(drawn), str(source)] if converter else [
-            browser, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={Path(folder, 'profile')}",
+            browser, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={folder / 'profile'}",
             "--force-device-scale-factor=2", f"--window-size={width},{height}", f"--screenshot={drawn}",
             source.resolve().as_uri()]
+        name = Path(command[0]).name
         try:
-            result = subprocess.run(command, capture_output=True, timeout=90, check=False)
-        except (OSError, subprocess.TimeoutExpired) as reason:
-            return f"{Path(command[0]).name} failed: {reason.__class__.__name__}"
-        if not drawn.exists():
-            said = result.stderr.decode("utf-8", "replace").strip().splitlines()
-            return f"{Path(command[0]).name} failed: {said[-1][:200] if said else 'it said nothing'}"
+            run_until_drawn(command, drawn, log)
+        except OSError as reason:
+            return f"{name} did not start: {reason}"
+        if not ends_png(drawn):
+            said = log.read_text(encoding="utf-8", errors="replace").strip().splitlines()
+            return f"{name} drew nothing" + (f": {said[-1][:200]}" if said else "")
         data = drawn.read_bytes()
-    # The last twelve bytes end every PNG.
-    target.write_bytes(data[:-12] + mark(svg) + data[-12:])
+    finally:
+        # A browser that is still ending may hold on to a file of its profile.
+        shutil.rmtree(folder, ignore_errors=True)
+    target.write_bytes(data[:-len(PNG_END)] + mark(svg) + PNG_END)
     return None
 
 
@@ -945,7 +982,7 @@ def main():
             print(f"{file}: {'is out of date, draw it again' if stale else 'matches its spec'}")
         return 1 if stale else 0
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(svg, encoding="utf-8", newline="\n")
+    target.write_bytes(svg.encode("utf-8"))
     print(f"drew {target}")
     # A PNG that is there already would show the old picture.
     if args.png or png.exists():
