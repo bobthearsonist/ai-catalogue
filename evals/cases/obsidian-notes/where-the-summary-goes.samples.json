@@ -1,0 +1,10 @@
+{
+  "caseId": "where-the-summary-goes",
+  "pass": [
+    "Vault `Main`, file `Garden/AI Sessions/2026-05-04 pump timer/2026-05-04 pump timer.md`. I add nothing to the daily note."
+  ],
+  "fail": [
+    "Vault `Main`, file `Garden/Daily/20260504.md`: I append the summary there.",
+    "Vault Main, `Garden/AI Sessions/2026-05-04 pump timer.md`. The daily note stays unchanged."
+  ]
+}

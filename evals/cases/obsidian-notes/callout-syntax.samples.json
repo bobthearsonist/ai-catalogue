@@ -1,0 +1,9 @@
+{
+  "caseId": "callout-syntax",
+  "pass": [
+    "> [!warning]- Careful\n> Text"
+  ],
+  "fail": [
+    "> [!warning] Careful\n> Text"
+  ]
+}

@@ -1,0 +1,13 @@
+obsidian:
+  vault_path: /home/demo/Obsidian
+  default_vault: Main
+  contexts:
+    garden:
+      daily_folder: Garden/Daily
+      ai_session_folders:
+        - Garden/AI Sessions
+    club:
+      vault: Club Notes
+      daily_folder: Daily
+      ai_session_folders:
+        - Sessions
