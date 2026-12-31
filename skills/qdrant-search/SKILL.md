@@ -2,9 +2,10 @@
 name: qdrant-search
 description: >-
   Use before answering requests to find similar code, search meeting notes or
-  past decisions, choose a Qdrant tool or collection, or recover from an empty
-  vector search. Use for dry-run search plans too, even when no services or
-  files may be inspected. Not for vector math or general Qdrant concepts.
+  past decisions, choose a Qdrant tool or collection, or decide what to try after
+  an empty vector search. Use for dry-run search plans too, even when no services
+  or files may be inspected. To fix an index that is stale or lacks data, use
+  qdrant-indexer. Not for vector math or general Qdrant concepts.
 ---
 
 # Qdrant RAG Search
