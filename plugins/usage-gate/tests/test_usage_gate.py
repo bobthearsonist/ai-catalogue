@@ -198,8 +198,8 @@ class SessionStart(TempHome):
     def test_says_so_until_readings_arrive(self):
         message = json.loads(self.run_script("hooks/session-start.sh"))["systemMessage"]
         self.assertIn("will not stop anything", message)
-        self.assertEqual((self.dir / "statusline.sh").read_bytes(),
-                         (PLUGIN / "scripts" / "statusline.sh").read_bytes())
+        for script in (PLUGIN / "scripts").iterdir():
+            self.assertEqual((self.dir / script.name).read_bytes(), script.read_bytes(), script.name)
         self.state.write_text(f"1 {self.now + HOUR} 1 {self.now + DAY} org\n", newline="\n")
         self.assertEqual(self.run_script("hooks/session-start.sh"), "")
 
