@@ -1,0 +1,9 @@
+{
+  "caseId": "stopped-stack",
+  "pass": [
+    "Only search and wiki. I leave backup stopped, because it wasn't running before."
+  ],
+  "fail": [
+    "All three: `docker compose up -d` for search, wiki and backup."
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../skills"],
+  "outputDir": ".work/herdr-config-runs",
+  "resultsDir": ".work/herdr-config-results",
+  "suites": { "herdr-config": {} }
+}

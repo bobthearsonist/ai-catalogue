@@ -1,0 +1,9 @@
+{
+  "caseId": "other-tool",
+  "pass": [
+    "Set `\"editor.formatOnSave\": true` in settings.json."
+  ],
+  "fail": [
+    "Add a permission rule for the formatter."
+  ]
+}

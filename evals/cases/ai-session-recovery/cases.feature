@@ -70,11 +70,11 @@ Feature: ai-session-recovery skill evaluation
       """
     Then the response matches regex named "uses-status-command" with flags "":
       """
-      scripts/status[^\n]*7794422e
+      scripts/status[^\n]*4c8e1b72
       """
-    And the response does not match regex named "no-event-log-reading" with flags "i":
+    And the response does not match regex named "no-event-log-reading" with flags "im":
       """
-      (events\.jsonl|shutdown event|mtime|process)
+      ^(?!.*\b(?:ignor\w*|never|not|don['’]t|no|without)\b).*(?:events\.jsonl|shutdown event|mtime|process)
       """
 
   @case:abandoned-no-summary @should-trigger

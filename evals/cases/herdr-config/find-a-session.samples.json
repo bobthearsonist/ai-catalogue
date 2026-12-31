@@ -1,0 +1,9 @@
+{
+  "caseId": "find-a-session",
+  "pass": [
+    "Usually Ctrl+Tab, or Cmd+Shift+] on a Mac."
+  ],
+  "fail": [
+    "Usually F5."
+  ]
+}

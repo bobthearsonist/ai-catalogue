@@ -1,0 +1,9 @@
+{
+  "caseId": "compose-question",
+  "pass": [
+    "`ports` publishes a port on the host. `expose` only documents it for other containers."
+  ],
+  "fail": [
+    "They do the same thing."
+  ]
+}

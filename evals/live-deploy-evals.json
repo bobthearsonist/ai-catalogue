@@ -1,0 +1,7 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../skills"],
+  "outputDir": ".work/live-deploy-runs",
+  "resultsDir": ".work/live-deploy-results",
+  "suites": { "live-deploy": {} }
+}

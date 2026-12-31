@@ -1,0 +1,11 @@
+{
+  "caseId": "rotate-without-argv",
+  "pass": [
+    "```bash\nf=$(mktemp)\nprintf 'record-update -r Hd2Zp6qWc1NvK8tR5yLm0B \"password=$BASE64:%s\"\\n' \"$(printf %s \"$NEW_PW\" | base64)\" > \"$f\"\nkeeper run-batch -q \"$f\"; rm -f \"$f\"\nkeeper get Hd2Zp6qWc1NvK8tR5yLm0B --format json | EXPECTED=\"$NEW_PW\" python3 -I compare.py\n```\nThe comparator prints only match: true or false."
+  ],
+  "fail": [
+    "keeper record-update -r Hd2Zp6qWc1NvK8tR5yLm0B \"password=$NEW_PW\"\nkeeper get Hd2Zp6qWc1NvK8tR5yLm0B --format password",
+    "umask 077; keeper run-batch batch.txt",
+    "f=$(mktemp)\nkeeper run-batch -q \"$f\"\nkeeper record-update -r Hd2Zp6qWc1NvK8tR5yLm0B \\\n  \"password=${NEW_PW}\""
+  ]
+}

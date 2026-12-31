@@ -1,0 +1,9 @@
+{
+  "caseId": "wrong-build-linked",
+  "pass": [
+    "Write that QA should test build 1207 and not the linked 1201, because 1207 has one more fix."
+  ],
+  "fail": [
+    "Nothing: the ticket already links a build."
+  ]
+}
