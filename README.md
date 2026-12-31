@@ -8,6 +8,7 @@ skills, agents, and co-located synthetic evals.
 | Component | Type | Description |
 | --- | --- | --- |
 | `agent-sessions` | Skill | Routes work to other agent sessions: peer messages, new independent sessions, forks, subagents and handoffs. |
+| `ai-session-recovery` | Skill | Tells which AI coding sessions are done or still open, and how to resume them after a crash. |
 | `architecture-docs` | Skill | Architecture docs that lead with three drawings: context, containers and the main flow, as C4 and arc42 define them. |
 | `clean-code` | Skill | Behaviour-preserving cleanup of comments and identifier names, with synthetic offline evals. |
 | `decision-records` | Skill | Optional. Records why a costly choice was made and what lost, in the place and format the team or its pipeline already has. |
@@ -17,10 +18,15 @@ skills, agents, and co-located synthetic evals.
 | `git-bash-windows-interop` | Skill | Cross-shell patterns for PowerShell, cmd, and gsudo commands launched from Git Bash. |
 | `git-commit-style` | Skill | Portable Conventional Commits guidance with synthetic offline evals. |
 | `git-interactive-rebase` | Skill | Interactive rebase workflow and planning template for agent-assisted history edits. |
+| `herdr-config` | Skill | Keeps mods, layouts and settings of the Herdr desktop app in your dotfiles repository. |
+| `keeper-commander` | Skill | Reads and writes Keeper records without a secret reaching a command line, a transcript or a log. |
+| `live-deploy` | Skill | Gets a merged change into the services that run from a local checkout. |
 | `obsidian-links` | Skill | Clickable links in chat to notes in an Obsidian vault, on the computer and on a phone. |
 | `obsidian-notes` | Skill | Session summaries, daily notes, project hubs and Dataview queries in Obsidian vaults that you describe in a config file. |
+| `opencode-setup` | Skill | OpenCode permissions, agents, models and shell, and why a setting has no effect. |
 | `persistent-docs` | Skill | Guidance for keeping durable, present-tense facts in repository documentation and routing other information appropriately. |
 | `plan-docs` | Skill | Implementation plans that open with drawings of the change, stay current while it is built, and are deleted when it is done. |
+| `qdrant-indexer` | Skill | Runs and configures the indexers behind semantic search from [ai-infrastructure](https://github.com/bobthearsonist/ai-infrastructure). |
 | `qdrant-search` | Skill | Portable routing guidance for semantic Qdrant searches, with synthetic offline evals. |
 | `repo-readme` | Skill | High-level intro README for one repository: core requirements first, links last. |
 | `security` | Skill | Keeps credentials and personal details out of files, commands and public repositories. |
@@ -31,6 +37,7 @@ skills, agents, and co-located synthetic evals.
 | `status-board` | Skill | Data-backed status board for a body of work split into pieces, with statuses read from Azure DevOps and GitHub. [How it is built](docs/status-board.md). |
 | `testing-e2e-action-audit` | Skill | Audits a browser test suite by what each action costs and defends, with a ledger template and a workflow template. |
 | `ui-fix-evidence` | Skill | Before and after screenshots for fixes that people can see, in the ticket and in the pull request. |
+| `work-tracking` | Skill | Keeps numbers that the tracker already links out of tickets. |
 
 ### Documentation skills
 
