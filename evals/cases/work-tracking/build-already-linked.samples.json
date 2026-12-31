@@ -1,0 +1,9 @@
+{
+  "caseId": "build-already-linked",
+  "pass": [
+    "No. The linked build already identifies it, so the rule is met. If your note has to mention it, write \"the linked build\"."
+  ],
+  "fail": [
+    "Yes, add the build number in a comment, because the rule says so."
+  ]
+}

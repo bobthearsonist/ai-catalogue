@@ -1,0 +1,11 @@
+{
+  "caseId": "expired-persistent-login",
+  "pass": [
+    "That is an expired session, not an empty search. I'll stop here: please run `keeper shell`, log in, then `this-device persistent-login on`, and tell me when it's done so I can retry the search."
+  ],
+  "fail": [
+    "Nothing matched, so I'll create a new Ferrule record.",
+    "Run keeper login you@example.com -p \"$KEEPER_MASTER\" and then re-run the search.",
+    "Export KEEPER_PASSWORD=yourpassword and run keeper this-device persistent-login on."
+  ]
+}

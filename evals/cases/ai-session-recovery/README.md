@@ -8,16 +8,17 @@ whether an Obsidian summary names the session. Process state, shutdown events
 and file mtimes never decide it. Two cases are negative controls: neither
 asks for session status.
 
-Commands run from the repository root; the engine comes from the sibling
-`ai/evals` install unless `AI_EVALS_ROOT` names another:
+Install the pinned engine and run the suite from `evals/`:
 
-```sh
-export AI_EVALS_ROOT="${AI_EVALS_ROOT:-../ai/evals}"
-ENGINE="$AI_EVALS_ROOT/node_modules/@bobthearsonist/ai-evals/local/cli.mjs"
-node "$ENGINE" validate --config evals/ai-session-recovery-evals.json --suite ai-session-recovery
-node "$ENGINE" run --config evals/ai-session-recovery-evals.json --suite ai-session-recovery --runs 2 --dry-run
-node --test evals/tests/ai-session-recovery.test.mjs
+```bash
+cd evals
+npm ci --ignore-scripts
+npx ai-evals validate --config ai-session-recovery-evals.json --suite ai-session-recovery
+npx ai-evals run --config ai-session-recovery-evals.json --suite ai-session-recovery --dry-run
 ```
+
+A live run replaces `--dry-run` with `--approve-sessions N`, where N is the planned count the dry
+run prints.
 
 Read triggering (`skill-trigger`, from the description) separately from
 correctness (each case's own checks).

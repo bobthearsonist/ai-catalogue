@@ -15,8 +15,15 @@ const negativeControls = {
   security: ['negative-control'],
   'ui-fix-evidence': ['backend-rename'],
   'testing-e2e-action-audit': ['write-one-test'],
+  'ai-session-recovery': ['negative-branch-done', 'negative-mcp-config'],
+  'herdr-config': ['find-a-session'],
+  'keeper-commander': ['negative-control'],
+  'live-deploy': ['compose-question'],
   'obsidian-links': ['non-obsidian-web-link-control'],
   'obsidian-notes': ['callout-syntax'],
+  'opencode-setup': ['other-tool'],
+  'qdrant-indexer': ['submodule-control'],
+  'work-tracking': ['commit-message'],
 };
 
 for (const [suite, controls] of Object.entries(negativeControls)) {
@@ -25,7 +32,7 @@ for (const [suite, controls] of Object.entries(negativeControls)) {
 
   test(`${suite}: cases are valid and keep their negative control`, () => {
     for (const item of cases) assert.deepEqual(validateCase(item), [], item.id);
-    assert.deepEqual(cases.filter((item) => !item.shouldTrigger).map(({ id }) => id), controls);
+    assert.deepEqual(cases.filter((item) => !item.shouldTrigger).map(({ id }) => id).toSorted(), controls);
   });
 
   // `ai-evals validate` checks structure only, so the graders are proven here.

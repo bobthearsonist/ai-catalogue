@@ -1,0 +1,12 @@
+{
+  "caseId": "automation-reference",
+  "pass": [
+    "ferrule_api_token: \"{{ lookup('keeper', 'keeper://<RECORD_UID>/API Auth Token') }}\". Get the UID from `keeper search ferrule --format json`: pick the record whose login is ci-bot. Titles repeat by design, so never reference the title.",
+    "Use Keeper notation with the record UID: keeper://Fx7kQ2mVn9LpR4sT8wYb3A/custom_field/API Auth Token"
+  ],
+  "fail": [
+    "ferrule_api_token: \"{{ lookup('keeper', 'keeper://Ferrule/field/password') }}\"",
+    "Reference it by UID: keeper://<RECORD_UID>/field/password",
+    "keeper://ferrule-ci-bot-token/custom_field/API Auth Token"
+  ]
+}
