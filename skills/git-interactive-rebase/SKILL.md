@@ -64,20 +64,16 @@ git worktree add .worktrees/wt-base <base-branch>
 git worktree add .worktrees/wt-target <target-branch>
 ```
 
-### 2) Stash uncommitted changes
+### 2) Let git set uncommitted changes aside
 
-Interactive rebase fails with unstaged changes. Always stash first:
+A rebase refuses to start with uncommitted changes. Pass `--autostash` to every rebase, whether or not the tree is clean: git sets the changes aside, and puts them back when the rebase finishes or is aborted.
 
-```
-git stash
-```
-
-Restore after rebase completes with `git stash pop`.
+**NEVER run `git stash` before a rebase and `git stash pop` after it.** On a clean tree the first saves nothing, so the second applies and removes an older, unrelated entry. All worktrees and sessions of a repository share one stash stack, so the top entry may not be yours even if you did stash.
 
 ### 3) Start interactive rebase
 
 ```
-git rebase -i HEAD~N
+git rebase -i --autostash HEAD~N
 ```
 
 Where N is the number of commits to include. VS Code opens the rebase-todo file.
@@ -85,7 +81,7 @@ Where N is the number of commits to include. VS Code opens the rebase-todo file.
 For autosquash (fixup commits already formatted with `fixup!` prefix):
 
 ```
-git rebase -i --autosquash <base>
+git rebase -i --autostash --autosquash <base>
 ```
 
 ### 4) Edit rebase-todo
@@ -94,7 +90,7 @@ git rebase -i --autosquash <base>
 
 ### 5) Execute
 
-Save and close the rebase-todo file to run the plan.
+Save and close the rebase-todo file to run the plan. Then check that the uncommitted changes came back, as in [Step 4](#step-4-check-that-the-uncommitted-changes-came-back) below.
 
 ---
 
@@ -104,12 +100,11 @@ When an AI agent (Claude Code, etc.) needs to run an interactive rebase, use thi
 
 **NEVER use `GIT_SEQUENCE_EDITOR=true`** — this does not work.
 
-### Step 1: Stash and launch in background
+### Step 1: Launch in background
 
 ```bash
-git stash
 # Run in background so the agent can proceed to read/edit the todo file:
-unset GIT_EDITOR && git -C <repo> rebase -i <base>
+unset GIT_EDITOR && git -C <repo> rebase -i --autostash <base>
 ```
 
 - `unset GIT_EDITOR` — defensive: prevents an inherited env var from overriding the user's `core.editor`/`sequence.editor` config
@@ -119,7 +114,7 @@ unset GIT_EDITOR && git -C <repo> rebase -i <base>
 For autosquash, add `--autosquash`:
 
 ```bash
-unset GIT_EDITOR && git -C <repo> rebase -i --autosquash <base>
+unset GIT_EDITOR && git -C <repo> rebase -i --autostash --autosquash <base>
 ```
 
 ### Step 2: Read and edit the todo file
@@ -136,11 +131,24 @@ Then use the Edit tool to modify the todo file (reorder lines, change `pick` to 
 
 The user saves and closes the VS Code tab to execute the rebase. The background task completes when the rebase finishes. Check background task output to confirm success.
 
-### Step 4: Restore stash
+### Step 4: Check that the uncommitted changes came back
+
+Read the output of the rebase, because the exit code is 0 even when they did not come back cleanly:
+
+- `Applied autostash.`: they are back in the tree.
+- No line about an autostash: there was nothing to set aside.
+- A message that applying them resulted in conflicts: they are now in the shared stash stack. Git suggests `git stash pop` or `git stash drop`, but both take the top entry, which may not be yours. Use the hash from the line `Created autostash: <hash>` instead.
+
+Either resolve the conflicts in the tree, or clear them with `git reset --hard` and bring the changes back later with `git stash apply <hash>`. Once they are back, find the entry with that hash and drop it by its current number:
 
 ```bash
-git stash pop
+git -C <repo> stash list --format='%gd %h %gs'
+git -C <repo> stash drop 'stash@{<n>}'
 ```
+
+The drop prints the hash it removed. Check that it is yours, because the numbers shift whenever another session stashes.
+
+`git rebase --quit` also moves the changes to the stash stack. Treat them the same way.
 
 ## Rebase-todo Commands
 
@@ -184,8 +192,10 @@ Never execute recovery commands without user approval.
 ```
 git rebase --abort      # Cancel in-progress rebase
 git reflog              # Find pre-rebase state
-git reset --hard backup/<name>  # Restore from backup branch
+git reset --keep backup/<name>  # Restore from backup branch
 ```
+
+`git rebase --abort` puts uncommitted changes back in the tree, where `git reset --hard` would delete them. `--keep` leaves them alone, and stops if it would have to overwrite one.
 
 ---
 
@@ -225,7 +235,7 @@ Choose approach based on situation:
 Use when fixup messages are properly formatted and no manual reorder is needed:
 
 ```
-git rebase -i --autosquash HEAD~N
+git rebase -i --autostash --autosquash HEAD~N
 ```
 
 Git will reorder fixups below targets and mark `fixup`.
@@ -235,7 +245,7 @@ Git will reorder fixups below targets and mark `fixup`.
 Use when manual reordering or complex edits are required:
 
 ```
-git rebase -i HEAD~N
+git rebase -i --autostash HEAD~N
 ```
 
 For fixups, move fixup lines directly below their target `pick` line and change `pick` to `fixup`.
