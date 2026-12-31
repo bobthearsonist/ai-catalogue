@@ -5,8 +5,10 @@ description: Keeper vault conventions and secret-safe use of the Keeper Commande
 
 # Keeper Commander
 
-How the vault is organized, and how to read and write it without a secret value reaching a
+How to organize the vault, and how to read and write it without a secret value reaching a
 command line, a terminal, a transcript or a log.
+
+If the vault already follows another convention, keep that one and ask before reorganizing it.
 
 ## Vault convention
 
