@@ -6,8 +6,8 @@ description: >-
   to something, where data goes, what order work goes in, or what can run at the
   same time and what waits, even when nobody says "diagram" and the answer is a
   docs section, plan or pull request description. Also before drawing any
-  diagram (C4, sequence, data flow, state, ER, flowchart, timeline) or
-  infographic. Picks and checks the drawing.
+  diagram (C4, cloud, sequence, data flow, state, ER, flowchart, timeline) or
+  infographic. Picks and checks it.
 ---
 
 # Diagrams
@@ -29,6 +29,7 @@ the wrong drawing, or two drawings in one.
 | What decides the outcome? | Flowchart | Each decision as a question, and where every answer leads |
 | What is stored, and how is it related? | ER | The keys, and the fields other parts rely on |
 | What runs where? | Deployment | The nodes of one environment, and what runs on each |
+| Where does it sit in the cloud, and who can reach it? | Cloud picture | Networks and resource groups around what they hold, and every way in |
 | What does this change touch? | Change map | What is new, changed and removed, with enough of the rest to place it |
 | How will it behave differently? | Today and after | Both in one sequence, with the same participants in the same order, and shared steps only once |
 | What do we build first? | Step graph | What waits for what, and what you can see when each step lands |
@@ -48,6 +49,8 @@ names: each box, line and note has to come from your own system.
 - [flow.md](references/flow.md): sequence, overlap, data flow, state, flowchart, ER
 - [change.md](references/change.md): change map, today and after, step graph,
   options, timeline
+- [cloud.md](references/cloud.md): cloud picture, which a script draws with the
+  icons of Azure or AWS
 
 ## One visual language
 
