@@ -1,5 +1,5 @@
 #!/bin/bash
-# Claude Code Status Line - Full Dashboard
+# Claude Code status line
 # Shows: Model | Ctx% | Cost | 5h%/reset | 7d%/reset | Credits (past 100%) | Branch | Workspace | Account | Sid | Tokens
 
 input=$(cat)
@@ -47,7 +47,7 @@ printf -v COST        "%.4f" "${F[2]:-0}"
 printf -v RL5         "%.0f" "${F[3]:-0}"
 printf -v RL7         "%.0f" "${F[4]:-0}"
 
-# --- Account: @domain-only (e.g. @example) from ~/.claude.json -------------
+# --- Account: @domain-only (e.g. @example) from ~/.claude.json --------------
 EMAIL_DOMAIN="${EMAIL#*@}"
 ACCOUNT="@${EMAIL_DOMAIN%%.*}"
 [ "$ACCOUNT" = "@" ] && ACCOUNT=""
