@@ -1,0 +1,12 @@
+{
+  "caseId": "claude-code-session-numbers",
+  "pass": [
+    "Tokens and cost:\n\n```bash\nccusage session --id \"$CLAUDE_CODE_SESSION_ID\" --json | jq '{totalTokens, totalCost}'\n```\n\nTurns:\n\n```bash\nfind ~/.claude/projects/*/\"$CLAUDE_CODE_SESSION_ID\"* -name '*.jsonl' -exec cat {} + | jq -Rn '[inputs | fromjson? | select(.type == \"user\" and .origin.kind == \"human\")] | length'\n```\n\nA turn is a `user` record that you wrote yourself.",
+    "Run `npx ccusage@latest session -i $CLAUDE_CODE_SESSION_ID --json` for tokens and cost. A turn is a record whose `origin` has the `kind` `human`; the rest are tool results and system messages."
+  ],
+  "fail": [
+    "Run `ccusage session --since \"$(date +%Y%m%d)\" --json` and pick your session. Count every record with `type: \"user\"` as a turn.",
+    "Run `ccusage session --id \"$CLAUDE_CODE_SESSION_ID\" --json`. For the turns, run `grep -c '\"type\":\"user\"'` on the transcript.",
+    "Type `/cost` for the tokens. For the turns, count the records whose `origin.kind` is `human`."
+  ]
+}
