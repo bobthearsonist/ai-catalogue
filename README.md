@@ -17,6 +17,8 @@ skills, agents, and co-located synthetic evals.
 | `git-bash-windows-interop` | Skill | Cross-shell patterns for PowerShell, cmd, and gsudo commands launched from Git Bash. |
 | `git-commit-style` | Skill | Portable Conventional Commits guidance with synthetic offline evals. |
 | `git-interactive-rebase` | Skill | Interactive rebase workflow and planning template for agent-assisted history edits. |
+| `obsidian-links` | Skill | Clickable links in chat to notes in an Obsidian vault, on the computer and on a phone. |
+| `obsidian-notes` | Skill | Session summaries, daily notes, project hubs and Dataview queries in Obsidian vaults that you describe in a config file. |
 | `persistent-docs` | Skill | Guidance for keeping durable, present-tense facts in repository documentation and routing other information appropriately. |
 | `plan-docs` | Skill | Implementation plans that open with drawings of the change, stay current while it is built, and are deleted when it is done. |
 | `qdrant-search` | Skill | Portable routing guidance for semantic Qdrant searches, with synthetic offline evals. |

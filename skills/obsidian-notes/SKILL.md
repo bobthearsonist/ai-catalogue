@@ -1,19 +1,12 @@
 ---
 name: obsidian-notes
 description: >-
-  Save AI session summaries and daily-note entries to the user's Obsidian vaults
-  using the vault contexts configured in local.yaml, their Templater templates,
-  Tasks format and tagging rules, and run Dataview queries against the vault.
-  Use when saving a session summary, appending to a context's daily note,
-  creating a project hub note or setting its status, choosing which vault or
-  context to write to, or running Dataview queries.
-  AUTO-TRIGGER: When all items in the session's todo list are marked completed.
-  Also triggered at end of sessions when the user wants to capture work done.
-  For general Obsidian CLI commands or Obsidian Markdown syntax, use
-  obsidian:obsidian-cli and obsidian:obsidian-markdown instead. Triggers on:
-  "daily note", "session summary", "save notes", "save to obsidian",
-  "end of session", "project hub", "dataview", "vault query",
-  todo-list-complete.
+  Save AI session summaries and daily-note entries to the user's Obsidian vaults,
+  with their contexts, templates, Tasks format and tags. Use when every item on the
+  session's todo list is completed, when the user wraps up or asks for a session
+  summary, and for a daily note, a project hub note or its status, choosing a vault
+  or context, or a Dataview query. For other Obsidian CLI commands or Markdown
+  syntax, use obsidian:obsidian-cli and obsidian:obsidian-markdown.
 ---
 
 # Obsidian Notes
@@ -23,7 +16,7 @@ The user's session-summary and daily-note workflow for their Obsidian vaults. Ge
 - `obsidian:obsidian-cli`: running the CLI, `obsidian help`, command and parameter syntax, `file=`/`path=` targeting, `content=` escaping and size limits, `eval`.
 - `obsidian:obsidian-markdown`: wikilinks, embeds, callouts, properties (frontmatter) and tag syntax.
 
-Where this skill and those skills disagree, this skill wins on this machine.
+Where this skill and those skills disagree, this skill wins.
 
 ## Overrides to the official Obsidian skills
 
@@ -54,7 +47,7 @@ Where this skill and those skills disagree, this skill wins on this machine.
 
 ## Configuration
 
-Vaults and folder layout are stored in `~/ai/local.yaml` (per-machine, gitignored). `obsidian.vault_path` is the **root folder that holds every vault**; each vault is a folder under it that contains `.obsidian/`. `obsidian.contexts` keys are user-defined contexts (the names are free-form — agents enumerate them, they aren't hardcoded):
+Vaults and folder layout are stored in `~/ai/local.yaml`, a file that stays on the machine and out of git (`AI_LOCAL_YAML` names another one). If it doesn't exist, show the user the block below and ask for their values. `obsidian.vault_path` is the **root folder that holds every vault**; each vault is a folder under it that contains `.obsidian/`. `obsidian.contexts` keys are user-defined contexts (the names are free-form — agents enumerate them, they aren't hardcoded):
 
 ```yaml
 obsidian:
@@ -80,20 +73,20 @@ Legacy single-vault configs (no `default_vault`) still work: `vault_path` is the
 
 ### Resolving vaults and folders
 
-Don't grep `local.yaml` or build vault paths yourself — use the helper scripts. They hide the YAML shape and handle both layouts. Never hardcode a vault path in a skill, script or note.
+Don't grep `local.yaml` or build vault paths yourself — use the helper scripts in this skill's `scripts/` folder. They need `yq`, hide the YAML shape and handle both layouts. Never hardcode a vault path in a skill, script or note.
 
 ```bash
 # every vault on this machine (TSV: <name>\t<absolute path>\t<default|->)
-~/ai/skills/obsidian-notes/scripts/vault.sh
-~/ai/skills/obsidian-notes/scripts/vault.sh --default    # default vault path
-~/ai/skills/obsidian-notes/scripts/vault.sh "Recipes"  # one vault's path
-~/ai/skills/obsidian-notes/scripts/vault.sh --root       # the root itself
+scripts/vault.sh
+scripts/vault.sh --default    # default vault path
+scripts/vault.sh "Recipes"  # one vault's path
+scripts/vault.sh --root       # the root itself
 
 # list available context keys (one per line)
-~/ai/skills/obsidian-notes/scripts/context.sh
+scripts/context.sh
 
 # fields for one context (TSV: <field>\t<value>); folders are relative to vault_dir
-~/ai/skills/obsidian-notes/scripts/context.sh work
+scripts/context.sh work
 # → vault_dir            /Users/me/Obsidian/Main
 #   daily_folder         Work/Daily
 #   ai_session_folders   Work/AI Sessions
@@ -333,7 +326,6 @@ Before selecting tags, always list the vault's existing tags (see *Count tags fr
 - Heading: carries the whole-session tag set as a scannable label and for note-level `FROM #tag` queries.
 - Each outcome/next-step line: carries every heading tag that applies to that line, plus any narrower tag specific to it.
 - If a tag only applies to one bullet, put it on that bullet only — do not add it to the heading.
-- Trial rule (2026-04-28): repeating every heading tag on every task line is verbose. Back off if it becomes unmanageable in practice — but only with evidence from real use.
 
 **Useful tag categories** (include when applicable):
   - workflow/context tag (e.g., `#ai-tooling`, `#note-taking`)
@@ -348,7 +340,7 @@ Before selecting tags, always list the vault's existing tags (see *Count tags fr
 
 ### Steps
 
-1. **Pick the context** — see *Picking the active context* above. Run `~/ai/skills/obsidian-notes/scripts/context.sh` to list available contexts; infer from session signals or ask. Then resolve folders with `context.sh <name>` and capture `daily_folder` and `ai_session_folders[0]` (call them `$DAILY` and `$SESSIONS` below). The vault name is the last folder of `vault_dir`; call it `$VAULT`.
+1. **Pick the context** — see *Picking the active context* above. Run `scripts/context.sh` to list available contexts; infer from session signals or ask. Then resolve folders with `context.sh <name>` and capture `daily_folder` and `ai_session_folders[0]` (call them `$DAILY` and `$SESSIONS` below). The vault name is the last folder of `vault_dir`; call it `$VAULT`.
 2. **Get the current local time** from the terminal — the AI context only provides the date, not the time. Never guess.
 3. **Capture harness/model metadata** — read directly from the harness's runtime (see [references/harness-metrics.md](references/harness-metrics.md) for per-harness specifics):
   - **Claude Code (≥ 2.1.132):** `session_id=$CLAUDE_CODE_SESSION_ID` — the env var is set in every Bash tool subprocess. No hook, no sentinel, no asking.

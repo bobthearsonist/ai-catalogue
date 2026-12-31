@@ -1,12 +1,11 @@
 ---
 name: obsidian-links
 description: >-
-  Format every Obsidian note, canvas, base, or vault file mentioned in chat as
-  a clickable obsidian://open Markdown link plus an https phone link that
-  opens it from the Claude iOS app. Always load whenever citing,
-  summarizing, creating, editing, opening, or linking to any Obsidian note,
-  daily log, session summary, project hub, Qdrant notes-work hit, or vault
-  path in chat — never output raw paths or [[wikilinks]] in chat.
+  Format every Obsidian note, canvas, base or vault file mentioned in chat as a
+  clickable obsidian://open Markdown link plus an https link that opens it on a
+  phone. Load whenever citing, summarizing, creating, editing, opening or linking to
+  an Obsidian note, daily log, session summary, project hub, search result from a
+  vault, or vault path in chat, and never output raw paths or [[wikilinks]] there.
 ---
 
 # Obsidian Links
