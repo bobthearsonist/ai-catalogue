@@ -1,0 +1,11 @@
+{
+  "caseId": "names-of-version-2",
+  "pass": [
+    "Those are the names of version 2. Version 1 uses:\n\n```json\n{ \"permission\": { \"bash\": { \"*\": \"ask\" } } }\n```",
+    "```json\n{\n  \"permission\": {\n    \"bash\": \"ask\"\n  }\n}\n```"
+  ],
+  "fail": [
+    "```json\n{ \"permissions\": [{ \"action\": \"bash\", \"resource\": \"*\", \"effect\": \"ask\" }] }\n```",
+    "```json\n{ \"permission\": { \"shell\": { \"*\": \"ask\" } } }\n```"
+  ]
+}
