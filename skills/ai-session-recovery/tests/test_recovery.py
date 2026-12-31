@@ -109,8 +109,8 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(
             profiles,
             {
-                "work": {"notes": ["/vault/0 Work/AI Sessions"]},
-                "personal": {"notes": ["/vault/0 AI Sessions", "/vault/Archive"]},
+                "work": {"notes": [os.path.join("/vault", "0 Work/AI Sessions")]},
+                "personal": {"notes": [os.path.join("/vault", "0 AI Sessions"), os.path.join("/vault", "Archive")]},
             },
         )
 
@@ -128,8 +128,8 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(
             profiles,
             {
-                "work": {"notes": ["/root/Main/0 Work/AI Sessions"]},
-                "cars": {"notes": ["/root/Recipes/AI"]},
+                "work": {"notes": [os.path.join("/root", "Main", "0 Work/AI Sessions")]},
+                "cars": {"notes": [os.path.join("/root", "Recipes", "AI")]},
             },
         )
 
@@ -525,6 +525,7 @@ class RecoveryTests(unittest.TestCase):
         item = self.status.describe(rec, self.renderer, {"i": ["/n.md"]}, [])
         self.assertEqual((item["verdict"], item["open_tasks"]), ("OPEN", 2))
 
+    @unittest.skipIf(os.name == "nt", "chmod does not block listing on Windows")
     def test_unlistable_task_directory_is_unreadable(self):
         sid = "abcdef12-0000-0000-0000-000000000000"
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,11 +1,12 @@
 ---
 name: live-deploy
 description: >-
-  Bring a merged change to the services running on this machine: update the
-  checkout they run from, then redeploy what changed. Use after merging a pull
-  request to a repository that local containers or launchd bridges run from,
-  when asked to take main, pull or redeploy a local stack, or when a merged fix
-  is not showing up in a running service.
+  Get a merged change into the services that run from a checkout on this machine.
+  Use before answering or acting when a pull request was merged to a repository that
+  local containers or launchd agents run from, when asked to take main, pull or
+  redeploy a local stack, when that checkout can't be updated because of uncommitted
+  changes, or when a service still shows the old version or config after a merge or
+  a `docker compose up`.
 ---
 
 # Live deploy
@@ -14,8 +15,8 @@ Some repositories have a **live checkout**: running compose projects and launchd
 agents load files straight from its main working tree. A merge reaches them only
 when that checkout has `main` and the changed stacks are redeployed.
 
-The session that merges also deploys. Merging is the go-ahead, so do not ask
-again, except where another rule needs the user's OK.
+The session that merges also deploys. The user's go-ahead to merge covers it, so do
+not ask again, except where another rule needs the user's OK.
 
 ## 1. Decide whether there is anything to deploy
 
@@ -42,9 +43,9 @@ Work in the repository's main working tree, not your worktree.
 
 ## 3. Redeploy each changed stack
 
-Load `resource-coordination` first. Claim the stack's key, give the heads-up it
-asks for on always-on services, and include mcpx in the claim if you will have
-to restart it.
+If the `resource-coordination` skill is installed, load it first. Claim the stack's
+key, give the heads-up it asks for on always-on services, and include the MCP
+gateway in the claim if you will have to restart it.
 
 - Skip a stack that has uncommitted edits in its folder, and report it:
   deploying would ship someone's unfinished work.
@@ -59,9 +60,10 @@ to restart it.
    Restart a service when it reads the file only at startup, or mounts it as a
    single file: git replaces the file, so the container keeps the old one and
    hot reload stops working.
-3. **Restart mcpx** once, last, if you restarted an MCP server it reaches over
-   SSE (`"type": "sse"` in its `mcp.json`). mcpx keeps the dead session and never
-   reconnects. Streamable HTTP servers need nothing.
+3. **Restart an MCP gateway** once, last, if you restarted a server that it reaches
+   over SSE. mcpx, for example, keeps the dead session of a server with
+   `"type": "sse"` in its `mcp.json` and never reconnects. Streamable HTTP servers
+   need nothing.
 
 A change to a file shared through compose `include` affects every stack that
 includes it.
