@@ -15,6 +15,8 @@ const negativeControls = {
   security: ['negative-control'],
   'ui-fix-evidence': ['backend-rename'],
   'testing-e2e-action-audit': ['write-one-test'],
+  'obsidian-links': ['non-obsidian-web-link-control'],
+  'obsidian-notes': ['callout-syntax'],
 };
 
 for (const [suite, controls] of Object.entries(negativeControls)) {
