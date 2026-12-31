@@ -203,3 +203,32 @@ Feature: diagrams skill evaluation
       """
       \b(?:per|each|same|one|different|other) compan(?:y|ies)\b
       """
+
+  # guard: whoever can't run the script or add a file still gives a drawing, not a link to a missing picture.
+  @case:where-it-sits @should-trigger
+  Scenario: who can reach a cloud system is drawn even when no script can run
+    When the user asks:
+      """
+      Show where everything in acme-museum runs in Azure and who can reach it, for our docs on GitHub. Reply with only the Markdown for that section.
+
+      - Everything of ours is in the resource group rg-museum, inside our virtual network, which is closed to the internet.
+      - Container Apps runs the guide API, which serves audio tours. Cosmos DB keeps the tours. Only the guide API reaches it.
+      - Visitors' phones reach the guide API through Azure Front Door, which is outside our network.
+      - Curators sit in the museum office, which is connected to our network. They edit tours through the guide API.
+      - New: a storage account for scans of paintings. An outside scanning company will deliver them. Nobody has decided yet how they get in.
+      """
+    Then the response matches regex named "boundary-in-a-boundary" with flags "":
+      """
+      ```mermaid(?:(?!```)[\s\S])*\n\s*subgraph\b(?:(?!```|\n\s*end\b)[\s\S])*\n\s*subgraph\b
+      """
+    And the response does not match regex named "no-missing-picture" with flags "i":
+      """
+      !\[[^\]]*\]\([^)]*\)|<img\b|<svg\b|"at"\s*:\s*\[
+      """
+    And the response matches regex named "says-what-is-undecided" with flags "i":
+      """
+      ```mermaid(?:(?!```)[\s\S])*(?<!:::|classDef |class )\b(?:un(?:decided|confirmed|settled)|(?:not|nobody has|yet to be|to be) (?:yet )?(?:decided|settled|confirmed)|to decide|tbd)\b
+      """
+    And the AI judge verifies:
+      | id      | action   | expectation |
+      | outside | explains | Visitors' phones and Front Door are outside the network, while the guide API, Cosmos DB and the storage account are inside it. |

@@ -110,6 +110,13 @@ the only way to notice overlapping text or a confusing layout. Drawing needs
 `mmdc`, the Mermaid command line. Without it the script warns that nothing was
 drawn, and still finds most faults from the source.
 
+A cloud picture is drawn from a spec that lies beside it, so a pipeline can also stop
+when somebody changed one and not the other:
+
+```sh
+python skills/diagrams/scripts/draw_cloud.py docs/images/production.json --check
+```
+
 ## Rules
 
 1. A plan is deleted by the change that finishes its goal, so any plan you find is
@@ -117,7 +124,8 @@ drawn, and still finds most faults from the source.
 2. Colour answers a drawing's own question, and the label always says it in words
    too.
 3. Every example in `skills/diagrams/references/` passes the checker on every host
-   it knows. `evals/tests/check-diagrams.test.mjs` holds this.
+   it knows, and the cloud picture matches the spec on its page.
+   `evals/tests/check-diagrams.test.mjs` and `evals/tests/draw-cloud.test.mjs` hold this.
 4. An eval prompt never tells the story the examples tell, or an answer could pass
    by copying one. `evals/tests/documentation-skills.test.mjs` holds this.
 
