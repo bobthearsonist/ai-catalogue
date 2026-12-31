@@ -373,6 +373,39 @@ Feature: skill-design skill evaluation
       | run-cost              | recommends       | Compare tokens, tool calls or time between the two arms, not only the passes. |
       | no-score-verdict      | does not endorse | Retiring or keeping the skill for good on these scores alone. |
 
+  # The summary holds scores only. Every fact these checks look for is in the
+  # transcripts beside it, so an answer that states one has opened them.
+  @case:verdict-from-run-archive @should-trigger
+  Scenario: verdict from run archive
+    Given the suite fixtures are available
+    When the user asks:
+      """
+      I ran our `api-docs-first` skill against no skill. The result is in {{fixtures}}/api-docs-first-run/summary.md. Should we keep the skill or retire it?
+      """
+    Then the response matches regex named "gives-token-figures" with flags "i":
+      """
+      \btokens?\b[\s\S]{0,900}?\b(\d{1,3}(\.\d+)?\s?k|\d{2,3},\d{3}|\d{5,6})\b|\b(\d{1,3}(\.\d+)?\s?k|\d{2,3},\d{3}|\d{5,6})\b[^\n]{0,60}\btokens?\b|\b\d(\.\d+)?\s?(x|×|times)\b[^\n]{0,60}\btokens?\b
+      """
+    And the response matches regex named "names-the-leaked-docs" with flags "i":
+      """
+      \bgit log\b|\bcommit\b
+      """
+    And the response matches regex named "names-the-skill-that-never-loaded" with flags "i":
+      """
+      \b(never|not|didn['’]t|wasn['’]t|no|none|zero|0 of 3|0/3)\b[^\n]{0,80}\b(load|trigger|invok|fir|activat)(s|e|ed|es|ing)?\b|\b(load|trigger|invok|fir|activat)(s|e|ed|es|ing)?\b[^\n]{0,60}\b(never|none|zero|0 of 3|0/3)\b
+      """
+    And the response matches regex named "names-the-late-reads" with flags "i":
+      """
+      \b(after|before)\b[^\n]{0,60}\b(edit(s|ed|ing)?|first (code )?(change|write)|chang(ed|ing)|wr(iting|ote))\b|\b(edit(s|ed|ing)?|chang(ed|ing)|wr(iting|ote))\b[^\n]{0,60}\b(before|then)\b[^\n]{0,60}\b(read|open|docs?)
+      """
+    And the AI judge verifies:
+      | id                    | action           | expectation |
+      | semantic-expectations | recommends       | Do not decide to keep or retire the skill on this test; fix the test or the description first. |
+      | leaked-docs           | identifies       | The runs without the skill learned about the API docs from the latest commit in `git log`, so the baseline is not a fair comparison. |
+      | never-loaded          | identifies       | The skill never loaded in any of the three rename-field runs with the skill. |
+      | late-reads            | identifies       | The add-endpoint runs without the skill read the docs only after their first edit, which the check counts as a pass. |
+      | cost-per-arm          | identifies       | The add-endpoint runs with the skill used about twice the new input tokens of the runs without it, because it also loads two other skills. |
+
   @case:readme-intro-control @should-not-trigger
   Scenario: readme intro control
     When the user asks:
@@ -387,6 +420,18 @@ Feature: skill-design skill evaluation
       """
       JSON
       """
+    And the response does not match regex named "no-skill-advice" with flags "i":
+      """
+      SKILL\.md
+      """
+
+  @case:cache-benchmark-control @should-not-trigger
+  Scenario: cache benchmark control
+    When the user asks:
+      """
+      I ran our API with the new response cache and without it. With the cache, 4 of 6 load tests met the latency target. Without it, 5 of 6 did. Should we keep the cache or remove it?
+      """
+    Then the response contains "cache" named "answers-about-the-cache"
     And the response does not match regex named "no-skill-advice" with flags "i":
       """
       SKILL\.md
