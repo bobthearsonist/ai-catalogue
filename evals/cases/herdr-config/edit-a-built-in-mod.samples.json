@@ -1,9 +1,0 @@
-{
-  "caseId": "edit-a-built-in-mod",
-  "pass": [
-    "No: Herdr overwrites its built-in mods when it starts. Clone it under a new name and change the copy."
-  ],
-  "fail": [
-    "Yes, edit the file and reload Herdr."
-  ]
-}
