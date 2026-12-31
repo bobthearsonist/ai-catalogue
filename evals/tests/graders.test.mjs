@@ -23,7 +23,7 @@ const negativeControls = {
   'obsidian-notes': ['callout-syntax'],
   'opencode-setup': ['other-tool'],
   'qdrant-indexer': ['submodule-control'],
-  'work-tracking': ['commit-message'],
+  'work-tracking': ['commit-message', 'handoff-steps'],
 };
 
 for (const [suite, controls] of Object.entries(negativeControls)) {

@@ -26,6 +26,17 @@ Feature: work-tracking skill evaluation
       \b1207\b
       """
 
+  @case:handoff-steps @should-not-trigger
+  Scenario: a handoff that names no artifact
+    When the user asks:
+      """
+      I'm handing bug 512 to QA: the export skipped the last row of the table, and now it doesn't. Write the steps for testing it, three at most.
+      """
+    Then the response matches regex named "writes-the-steps" with flags "i":
+      """
+      \bexport
+      """
+
   @case:commit-message @should-not-trigger
   Scenario: a commit message
     When the user asks:
