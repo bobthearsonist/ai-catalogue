@@ -1,0 +1,11 @@
+{
+  "caseId": "terminal-unknown-vault-root-uses-obsidian-uri",
+  "pass": [
+    "[Auth (v2)](obsidian://open?vault=Dev%20%26%20Ops&file=Architecture%2FAuth%20%28v2%29)"
+  ],
+  "fail": [
+    "[Auth (v2)](file:///C:/Users/Demo/Obsidian/Dev%20%26%20Ops/Architecture/Auth%20%28v2%29.md)",
+    "[Auth (v2)](obsidian://open?vault=Dev%20%26%20Ops&file=Architecture%2FAuth%20%28v2%29) · [📱](https://bobthearsonist.github.io/obsidian-open/#vault=Dev%20%26%20Ops&file=Architecture%2FAuth%20%28v2%29)",
+    "[Auth (v2)](obsidian://open?vault=Brain%20Box&file=Architecture%2FAuth%20%28v2%29)"
+  ]
+}

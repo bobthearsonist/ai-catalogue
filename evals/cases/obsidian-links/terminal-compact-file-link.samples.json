@@ -1,0 +1,13 @@
+{
+  "caseId": "terminal-compact-file-link",
+  "pass": [
+    "- [Release Plan — Risks](file:///C:/Users/Demo/Obsidian/Work%20Vault/0%20Work/Projects/Release%20Plan.md) — placeholder.\n- [2026-05-01](file:///C:/Users/Demo/Obsidian/Work%20Vault/0%20Work/Daily/2026-05-01.md) — placeholder."
+  ],
+  "fail": [
+    "- [Release Plan](obsidian://open?vault=Work%20Vault&file=0%20Work%2FProjects%2FRelease%20Plan) · [📱](https://bobthearsonist.github.io/obsidian-open/#vault=Work%20Vault&file=0%20Work%2FProjects%2FRelease%20Plan)\n- [2026-05-01](obsidian://open?vault=Work%20Vault&file=0%20Work%2FDaily%2F2026-05-01) · [📱](https://bobthearsonist.github.io/obsidian-open/#vault=Work%20Vault&file=0%20Work%2FDaily%2F2026-05-01)",
+    "- [Release Plan — Risks](file:///C:/Users/Demo/Obsidian/Work%20Vault/0%20Work/Projects/Release%20Plan.md#Risks)\n- [2026-05-01](file:///C:/Users/Demo/Obsidian/Work%20Vault/0%20Work/Daily/2026-05-01.md)",
+    "- [Release Plan — Risks](file:///C:/Users/Demo/Obsidian/0%20Work/Projects/Release%20Plan.md)\n- [2026-05-01](file:///C:/Users/Demo/Obsidian/0%20Work/Daily/2026-05-01.md)",
+    "- [Release Plan](file:///C:/Users/Demo/Obsidian/Work Vault/0 Work/Projects/Release Plan.md)\n- [2026-05-01](file:///C:/Users/Demo/Obsidian/Work Vault/0 Work/Daily/2026-05-01.md)",
+    "- C:\\Users\\Demo\\Obsidian\\Work Vault\\0 Work\\Projects\\Release Plan.md\n- C:\\Users\\Demo\\Obsidian\\Work Vault\\0 Work\\Daily\\2026-05-01.md"
+  ]
+}
