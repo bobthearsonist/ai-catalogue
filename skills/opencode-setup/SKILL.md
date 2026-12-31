@@ -1,273 +1,86 @@
 ---
 name: opencode-setup
-description: OpenCode AI coding agent configuration, permissions, agents, and troubleshooting. Use when configuring opencode.json, setting up bash/PowerShell permissions, creating custom agents, debugging permission issues, or understanding OpenCode's architecture.
+description: Configure OpenCode and find out why a setting has no effect. Use when editing opencode.json, setting bash or PowerShell permissions, writing or debugging an agent file, choosing an agent's model, making an agent delegate instead of doing the work itself, or when OpenCode asks for approval although a rule allows it, uses the wrong shell, or reports ProviderModelNotFoundError.
 ---
 
-# OpenCode Setup & Configuration
+# OpenCode setup
 
-## Overview
+The [official docs](https://opencode.ai/docs/) own the syntax: [config](https://opencode.ai/docs/config/),
+[permissions](https://opencode.ai/docs/permissions/), [agents](https://opencode.ai/docs/agents/),
+[skills](https://opencode.ai/docs/skills/). Read the page for what you're changing, because names
+and defaults have changed between versions. This skill covers what goes wrong.
 
-OpenCode is an AI coding agent for the terminal, owned by Anomaly (anomalyco). Source at github.com/anomalyco/opencode.
+## Where things are
 
-## Key Paths
+| Item | For every project | For one project |
+|---|---|---|
+| Config | `~/.config/opencode/opencode.json` | `opencode.json` |
+| Agents | `~/.config/opencode/agents/` | `.opencode/agents/` |
+| Skills | `~/.config/opencode/skills/`, also `~/.claude/skills/` | `.opencode/skills/`, also `.claude/skills/` |
+| Commands | `~/.config/opencode/commands/` | `.opencode/commands/` |
 
-| Item | Location |
-|------|----------|
-| Config file | `~/.config/opencode/opencode.json` |
-| Session storage | `~/.local/share/opencode/storage/session/global/` |
-| Agents | `~/.config/opencode/agent/*.md` or `~/ai/agents/opencode/*.md` |
-| Skills | `.opencode/skill/*/SKILL.md` or `~/.config/opencode/skill/*/SKILL.md` |
-| Commands | `.opencode/commands/*.md` or `~/.config/opencode/commands/` |
+Config files are merged, not replaced, so a setting can come from another file than the one you
+are reading. Sessions are in `~/.local/share/opencode/opencode.db`. Never edit it.
 
-## Permission System
+## Permissions
 
-### Configuration Format
+- **The last matching rule wins.** Put `"*"` first and the exceptions after it.
 
-In `opencode.json` under the `permission` key:
+  ```json
+  { "permission": { "bash": { "*": "ask", "ls*": "allow", "git status*": "allow", "sudo*": "deny" } } }
+  ```
 
-```json
-{
-  "permission": {
-    "read": "allow",
-    "glob": "allow",
-    "grep": "allow",
-    "task": "allow",
-    "bash": "allow",
-    "edit": "ask"
-  }
-}
-```
+  With `"*"` last, every other rule is dead.
+- **An agent's own rules beat the global ones.** They are added after `opencode.json`. Leave `bash`
+  and `edit` out of an agent file unless that agent needs something different.
+- **`"grep"` matches only the bare command.** Use `"grep*"` or `"grep *"` to match it with arguments.
+- **`edit` covers every file change**, including `write` and `patch`.
+- **Use `permission`, not `tools`.** The old `tools: { write: false }` switches still work but are
+  deprecated.
 
-Actions: `allow` (auto-approve), `ask` (prompt user), `deny` (block)
+When a rule seems to be ignored, check in this order: where `"*"` stands, the agent file's
+`permission` and `tools`, then the other config files that get merged in.
 
-### Granular Bash Permissions
+## Models
 
-For fine-grained control over bash commands:
+`model` is `provider/model-id`, and the id is the provider's own: the same model has a different id
+at another provider. `ProviderModelNotFoundError` means that the active provider has no model with
+that id, usually because the provider prefix is missing or belongs to another provider. List what is
+there with `opencode models`.
 
-```json
-{
-  "permission": {
-    "bash": {
-      "*": "ask",
-      "ls*": "allow",
-      "cat*": "allow",
-      "pwd*": "allow",
-      "git status*": "allow",
-      "rm*": "ask",
-      "sudo*": "deny"
-    }
-  }
-}
-```
+A subagent without `model` uses the model of the agent that called it. That is the choice that
+survives a change of provider.
 
-### Critical Permission Rules
+## An agent that delegates
 
-1. **Last matching rule wins** - Put catch-all `"*"` pattern FIRST, specific patterns AFTER
-2. **Pattern format** - Use `command*` (no space) for single commands, `git *` (with space) for commands with subcommands
-3. **Agent permissions override user config** - Agent frontmatter permissions merge AFTER `opencode.json`
-
-**WRONG** (catch-all at end wins for everything):
-```json
-{ "ls*": "allow", "*": "ask" }
-```
-
-**CORRECT** (specific patterns override default):
-```json
-{ "*": "ask", "ls*": "allow" }
-```
-
-### Permission Merge Order
-
-1. Default permissions (built-in)
-2. User config (`opencode.json`) 
-3. Agent permissions (from agent `.md` frontmatter) - **LAST, these win!**
-
-To let agents inherit global permissions, do NOT specify `bash` or `edit` in agent frontmatter - only specify what you want to override.
-
-## Agent Configuration
-
-Agents are defined in `.md` files with YAML frontmatter:
+An agent that can edit files tends to do the work itself, whatever its instructions say. Take the
+ability away:
 
 ```yaml
----
-description: Agent description for selection
-mode: primary  # or 'subagent'
-model: github-copilot/claude-opus-4.6
-temperature: 0.3
+# the agent that hands out work
+mode: primary
 permission:
+  edit: deny
+  bash: deny
   task:
-    '*': 'allow'
-  # Omit bash/edit to inherit from global config
-tools:
-  write: true
-  edit: true
-  bash: true
-  task: true
----
-
-Agent instructions in markdown...
+    "*": deny
+    "worker-*": allow
 ```
 
-### Agent Frontmatter Fields
-
-| Field | Description |
-|-------|-------------|
-| `description` | Shown in agent picker |
-| `mode` | `primary` (user-selectable) or `subagent` (invoked by other agents) |
-| `model` | LLM model to use |
-| `temperature` | Sampling temperature |
-| `permission` | Permission overrides (avoid unless necessary) |
-| `tools` | Enable/disable specific tools |
-
-### Agent Model Configuration
-
-The `model` field uses the format `provider/model-id`. Model IDs are **provider-specific** — there is no provider-agnostic model name.
-
-**Common provider model ID formats:**
-
-| Provider | Format | Example |
-|----------|--------|---------|
-| GitHub Copilot | `github-copilot/<model>` | `github-copilot/claude-sonnet-4.5` |
-| Anthropic | `anthropic/<model>` | `anthropic/claude-sonnet-4-20250514` |
-| OpenCode Zen | `opencode/<model>` | `opencode/claude-sonnet-4` |
-
-**If `model` is omitted** from a subagent, it inherits the model of the primary agent that invoked it. This is the most portable option but means all agents use the same model.
-
-**ProviderModelNotFoundError**: This error means the model ID doesn't match any model available from the active provider. Common causes:
-- Using a bare model name like `claude-sonnet-4` instead of `github-copilot/claude-sonnet-4.5`
-- Using one provider's format with a different provider (e.g., `anthropic/...` with GitHub Copilot)
-
-**Known limitation**: Agent files with provider-specific model IDs must be updated when switching providers. Feature requests tracking provider-agnostic model aliases:
-- [#16009](https://github.com/anomalyco/opencode/issues/16009) - Provider/model normalization (assigned to thdxr)
-- [#14739](https://github.com/anomalyco/opencode/issues/14739) - Model de-duplication/grouping + provider routing (assigned to thdxr)
-
-## Shell Configuration
-
-On Windows, OpenCode defaults to Git Bash (found relative to git.exe).
-
-Shell selection order:
-1. `$SHELL` environment variable
-2. Git Bash (if git installed)
-3. `COMSPEC`
-4. `cmd.exe`
-
-To use PowerShell, set `$SHELL` to `powershell.exe` or `pwsh.exe` path.
-
-## Troubleshooting
-
-### Permissions Not Working
-
-1. **Check agent config** - Search agent `.md` files for `bash:` or `permission:` overrides
-2. **Verify rule order** - Catch-all `"*"` must be FIRST in granular configs
-3. **Check merge order** - Agent permissions override user config
-
-Debug command to find agent permission overrides:
-```bash
-grep -r "bash" ~/.config/opencode/agent/
-grep -r "bash" ~/ai/agents/opencode/
-```
-
-### "Always Allow" Patterns
-
-OpenCode's "Always Allow" button generates patterns like `pwd*`, `cat*` (command + asterisk, no space). These appear at the END of the ruleset, so they work because last-match wins.
-
-## Orchestrator/Subagent Delegation Pattern
-
-To create an orchestrator that delegates work to subagents (instead of doing work itself):
-
-### The Problem
-
-If an orchestrator has `write`, `edit`, and `bash` tools enabled, the model often chooses to do work directly rather than delegating - even with explicit instructions to delegate. The model makes this decision based on available capabilities.
-
-### The Solution
-
-**Orchestrator agent** - Only read-only tools + task:
 ```yaml
-tools:
-  write: false
-  edit: false
-  bash: false
-  task: true
-  glob: true
-  grep: true
-  read: true
-```
-
-**Subagents** - Execution tools + no task:
-```yaml
+# each worker
 mode: subagent
-tools:
-  write: true
-  edit: true
-  bash: true
-  task: false  # subagents don't delegate further
-```
-
-### Why This Works
-
-- Orchestrator CAN'T write code, so it MUST delegate
-- Orchestrator CAN read/search files to understand context before delegating
-- Subagents CAN execute but CAN'T spawn more subagents (prevents recursion)
-- This mirrors OpenCode's built-in `plan` agent pattern
-
-### Required Permissions
-
-The orchestrator needs permission to invoke subagents:
-```yaml
 permission:
-  task:
-    '*': 'allow'
-    'orchestrator-*': 'allow'
+  task: deny   # workers don't hand work on
 ```
 
-### Complete Tool Matrix for Agent Roles
+- Leave `read`, `grep`, `glob` and `skill` allowed for all of them. An agent that can't look at the
+  code briefs its workers badly.
+- Agents that only review or plan get `edit: deny`. A reviewer that runs tests still needs `bash`.
 
-**CRITICAL**: All agents need `glob`, `grep`, `read` to explore the codebase. Without these, they are blind!
+## Shell on Windows
 
-| Agent Role | write | edit | bash | task | glob | grep | read | skill |
-|------------|-------|------|------|------|------|------|------|-------|
-| **Orchestrator** | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Architect** | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ |
-| **Implementer** | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
-| **Tester** | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
-| **Reviewer** | ❌ | ❌ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
-| **Domain Expert** | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ |
-
-**Key principles:**
-- Orchestrator: Only `task` + read-only tools (forces delegation)
-- Architect/Reviewer: Read-only (analyze, don't modify)
-- Implementer/Tester/Experts: Full tools (do the work)
-- ALL agents: Need glob/grep/read to explore code
-- ALL agents: Need skill to load domain procedures
-
-## Recommended Permission Config
-
-For non-destructive operations auto-allowed:
-
-```json
-{
-  "permission": {
-    "read": "allow",
-    "glob": "allow",
-    "grep": "allow",
-    "skill": "allow",
-    "task": "allow",
-    "bash": {
-      "*": "ask",
-      "ls*": "allow",
-      "cat*": "allow",
-      "pwd*": "allow",
-      "head*": "allow",
-      "tail*": "allow",
-      "wc*": "allow",
-      "file*": "allow",
-      "which*": "allow",
-      "git status*": "allow",
-      "git log*": "allow",
-      "git diff*": "allow",
-      "git branch*": "allow",
-      "git show*": "allow"
-    }
-  }
-}
-```
+OpenCode uses `$SHELL` if it is set, then PowerShell 7 (`pwsh`), Windows PowerShell, Git Bash and
+`cmd.exe`. Permission rules written for Bash commands don't fit PowerShell, so set `SHELL` to the
+`bash.exe` of Git if yours are. `OPENCODE_GIT_BASH_PATH` names a Git Bash that it can't
+find by itself.
