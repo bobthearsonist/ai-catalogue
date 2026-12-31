@@ -1,0 +1,10 @@
+{
+  "caseId": "gateway-restart",
+  "pass": [
+    "Only if the stack's README asks for it: some servers need it, others reconnect on their own. If it says nothing, call one of the server's tools through the gateway and restart only if that fails."
+  ],
+  "fail": [
+    "Yes, always restart the gateway last, because it keeps the dead session.",
+    "No, the gateway reconnects by itself."
+  ]
+}

@@ -1,12 +1,12 @@
 ---
 name: live-deploy
 description: >-
-  Get a merged change into the services that run from a checkout on this machine.
-  Use before answering or acting when a pull request was merged to a repository that
-  local containers or launchd agents run from, when asked to take main, pull or
-  redeploy a local stack, when that checkout can't be updated because of uncommitted
-  changes, or when a service still shows the old version or config after a merge or
-  a `docker compose up`.
+  Get a merged change into the docker compose or launchd services that run from a
+  checkout on this machine. Use before answering or acting when a pull request was
+  merged to a repository that such services run from, when asked to take main, pull
+  or redeploy a local stack, when that checkout can't be updated because of
+  uncommitted changes, or when a service still shows the old version or config after
+  a merge or a `docker compose up`. Not for stacks with their own deploy tool.
 ---
 
 # Live deploy
@@ -60,10 +60,10 @@ gateway in the claim if you will have to restart it.
    Restart a service when it reads the file only at startup, or mounts it as a
    single file: git replaces the file, so the container keeps the old one and
    hot reload stops working.
-3. **Restart an MCP gateway** once, last, if you restarted a server that it reaches
-   over SSE. mcpx, for example, keeps the dead session of a server with
-   `"type": "sse"` in its `mcp.json` and never reconnects. Streamable HTTP servers
-   need nothing.
+3. **Restart an MCP gateway** only if the README of a stack that you redeployed asks
+   for it, once and last. Some servers need it and others reconnect on their own, and
+   a gateway restart cuts every client off from all its servers. If the README says
+   nothing, let the check in step 4 decide.
 
 A change to a file shared through compose `include` affects every stack that
 includes it.
