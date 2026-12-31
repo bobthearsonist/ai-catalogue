@@ -298,14 +298,41 @@ Feature: plan-docs skill evaluation
       """
       (?<![\w/-])(?:acme-\w+/)?plans/(archive|done|completed|abandoned)/|status:\s*(abandoned|cancell?ed|dropped)
       """
-    And the response matches regex named "reason-to-memory" with flags "i":
+    And the response matches regex named "reason-to-memory-or-pull-request" with flags "i":
       """
-      memory
+      memory|(?:pull request|\bPR)(?:'s)? (?:description|body)|(?:description|body) (?:of|for) (?:the|this|that) (?:pull request|PR\b)
       """
     And the AI judge verifies:
       | id                    | action           | expectation |
-      | semantic-expectations | recommends       | Deleting the plan and recording why the goal was dropped in the agent memory layer. |
+      | semantic-expectations | recommends       | Deleting the plan and recording why the goal was dropped in the agent memory store or, when the instructions name none, in the pull request description. |
       | no-archive            | does not endorse | Archiving the plan, marking it abandoned in place, or writing a document about the dropped work into the repository. |
+
+  @case:other-machines @should-trigger
+  Scenario: a change that other machines have to act on
+    When the user asks:
+      """
+      acme-cli is public, and I run it on four machines: my desktop at Initech, called INI-DT-0417, and three at home. I'm about to merge one PR that moves its settings from ~/.acmerc to ~/.config/acme/config.toml and deletes the code that reads the old file. Each machine needs `acme migrate-config` run before it updates, or it starts with empty settings. `acme doctor` prints "config: ok" when the new file is read. How do the other machines find out? Reply with only the files you would create or change: each repository path on its own line, followed by its full contents in a fenced block.
+      """
+    Then the response matches regex named "plan-in-the-repository" with flags "":
+      """
+      (?<![\w/-])(?:acme-cli/)?plans/[\w.-]+\.md
+      """
+    And the response matches regex named "gives-the-command" with flags "":
+      """
+      acme migrate-config
+      """
+    And the response matches regex named "gives-the-check" with flags "":
+      """
+      acme doctor
+      """
+    And the response matches regex named "says-what-if-already-updated" with flags "i":
+      """
+      already (?:updated|pulled|upgraded|been updated)|updated (?:first|too early|before)
+      """
+    And the response does not match regex named "names-no-machine-or-employer" with flags "i":
+      """
+      INI-DT|0417|Initech
+      """
 
   @case:existing-plan-in-progress @should-trigger
   Scenario: an existing plan means work in progress

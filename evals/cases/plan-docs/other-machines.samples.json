@@ -1,0 +1,10 @@
+{
+  "caseId": "other-machines",
+  "pass": [
+    "plans/config-location-per-machine.md\n```md\n# New config location on every machine\n\n## Set up a machine\n\n**Before it updates:** run `acme migrate-config`, then update. `acme doctor` must print `config: ok`.\n\n**It has already updated:** its settings are empty. Run `acme migrate-config` with the version before, then update again and run `acme doctor`.\n```"
+  ],
+  "fail": [
+    "CHANGELOG.md\n```md\n## Breaking\nRun `acme migrate-config` before you update.\n```",
+    "plans/config-location.md\n```md\n# New config location\n\n- INI-DT-0417 at Initech: run `acme migrate-config`, then `acme doctor`.\n- If it has already updated, run it again.\n```"
+  ]
+}
