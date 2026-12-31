@@ -1,0 +1,10 @@
+{
+  "caseId": "commit-message",
+  "pass": [
+    "fix(dates): read short dates in the user's locale"
+  ],
+  "fail": [
+    "fix(dates): follow the locale\n\nSee plans/date-parser.md for the other machines.",
+    "chore: update"
+  ]
+}

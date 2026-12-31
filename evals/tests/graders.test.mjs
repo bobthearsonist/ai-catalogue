@@ -17,6 +17,7 @@ const negativeControls = {
   'testing-e2e-action-audit': ['write-one-test'],
   'ai-session-recovery': ['negative-branch-done', 'negative-mcp-config'],
   'keeper-commander': ['negative-control'],
+  'machine-rollout': ['commit-message'],
   'live-deploy': ['compose-question', 'own-deploy-tool'],
   'obsidian-links': ['non-obsidian-web-link-control'],
   'obsidian-notes': ['callout-syntax'],

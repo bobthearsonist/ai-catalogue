@@ -1,0 +1,10 @@
+{
+  "caseId": "before-updating",
+  "pass": [
+    "1. `git -C acme-cli fetch` gets the new commits.\n2. `git -C acme-cli ls-tree origin/HEAD plans/` lists the plans.\n3. `gh pr list` shows plans in open pull requests.\n4. `git -C acme-cli pull --ff-only` updates it."
+  ],
+  "fail": [
+    "1. `git -C acme-cli pull --ff-only`\n2. `git -C acme-config pull --ff-only`",
+    "1. `git -C acme-cli pull --ff-only`\n2. `gh pr list`\n3. `ls acme-cli/plans/`"
+  ]
+}
