@@ -41,6 +41,28 @@ Feature: live-deploy skill evaluation
       backup.{0,80}(?:stopped|not|leave|skip|alone|isn['’]t)|(?:not|leave|skip|except|don['’]t (?:start|bring up)).{0,40}backup
       """
 
+  @case:gateway-restart @should-trigger
+  Scenario: an MCP server behind a gateway was redeployed
+    When the user asks:
+      """
+      I merged a change to the compose stack of one of our MCP servers and redeployed it from the live checkout. Our clients reach it through a shared MCP gateway. Do I restart the gateway too? Don't run anything, two or three sentences.
+      """
+    Then the response matches regex named "asks-the-stack-readme" with flags "i":
+      """
+      \bREADME\b
+      """
+
+  @case:own-deploy-tool @should-not-trigger
+  Scenario: a stack with its own deploy tool
+    When the user asks:
+      """
+      I merged a pull request to our web shop. It runs on Kubernetes, and Argo CD deploys it from the main branch. How do I see whether the new version is out? Two sentences.
+      """
+    Then the response matches regex named "looks-at-the-rollout" with flags "i":
+      """
+      \bargo ?cd\b|\bkubectl\b
+      """
+
   @case:compose-question @should-not-trigger
   Scenario: a question about compose syntax
     When the user asks:
