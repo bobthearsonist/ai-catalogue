@@ -35,6 +35,7 @@ skills, agents, and co-located synthetic evals.
 | `skill-tooling` | Skill | Portable skill structure, validation, and publication guidance. |
 | `usage-gate` | Claude plugin | Stops Claude Code at 90% of the 5-hour or weekly usage limit. [How to set it up](plugins/usage-gate/README.md). |
 | `status-board` | Skill | Data-backed status board for a body of work split into pieces, with statuses read from Azure DevOps and GitHub. [How it is built](docs/status-board.md). |
+| `statusline` | Script | Claude Code status line with context, cost, usage limits, branch and account. [How to set it up](statusline/README.md). |
 | `testing-e2e-action-audit` | Skill | Audits a browser test suite by what each action costs and defends, with a ledger template and a workflow template. |
 | `ui-fix-evidence` | Skill | Before and after screenshots for fixes that people can see, in the ticket and in the pull request. |
 | `work-tracking` | Skill | Keeps numbers that the tracker already links out of tickets. |
