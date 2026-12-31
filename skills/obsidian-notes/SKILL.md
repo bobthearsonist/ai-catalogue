@@ -254,7 +254,7 @@ Every summary includes a metrics line and an execution metadata line directly be
 
 A line with just `**Time:** HH:MM` is fine if other metrics are unavailable.
 
-Per-harness recipes for surfacing these fields (Claude Code `/status`, hook stdin, `ccusage`) and for deriving the project ID from `pwd` live in [references/harness-metrics.md](references/harness-metrics.md). Read it when a required field isn't already in your runtime context.
+For Claude Code, [references/harness-metrics.md](references/harness-metrics.md) has the commands for the exact values: tokens and cost from `ccusage session --id`, and turns, model and tools from the session's transcript. Read it when a field isn't already in your runtime context.
 
 Use `|` as separator between fields. Round cost to two decimal places. Express tokens in `k` shorthand (e.g., `52k` for 52,000). For millions, use `M` (e.g., `4.1M`).
 
