@@ -18,7 +18,6 @@ skills, agents, and co-located synthetic evals.
 | `git-bash-windows-interop` | Skill | Cross-shell patterns for PowerShell, cmd, and gsudo commands launched from Git Bash. |
 | `git-commit-style` | Skill | Portable Conventional Commits guidance with synthetic offline evals. |
 | `git-interactive-rebase` | Skill | Interactive rebase workflow and planning template for agent-assisted history edits. |
-| `herdr-config` | Skill | Keeps mods, layouts and settings of the Herdr desktop app in your dotfiles repository. |
 | `keeper-commander` | Skill | Reads and writes Keeper records without a secret reaching a command line, a transcript or a log. |
 | `live-deploy` | Skill | Gets a merged change into the services that run from a local checkout. |
 | `obsidian-links` | Skill | Clickable links in chat to notes in an Obsidian vault, in a terminal, in an app and on a phone. |
@@ -26,7 +25,6 @@ skills, agents, and co-located synthetic evals.
 | `opencode-setup` | Skill | OpenCode permissions, agents, models and shell, and why a setting has no effect. |
 | `persistent-docs` | Skill | Guidance for keeping durable, present-tense facts in repository documentation and routing other information appropriately. |
 | `plan-docs` | Skill | Implementation plans that open with drawings of the change, stay current while it is built, and are deleted when it is done. |
-| `qdrant-indexer` | Skill | Runs and configures the indexers behind semantic search from [ai-infrastructure](https://github.com/bobthearsonist/ai-infrastructure). |
 | `qdrant-search` | Skill | Portable routing guidance for semantic Qdrant searches, with synthetic offline evals. |
 | `repo-readme` | Skill | High-level intro README for one repository: core requirements first, links last. |
 | `security` | Skill | Keeps credentials and personal details out of files, commands and public repositories. |

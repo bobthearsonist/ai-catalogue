@@ -16,13 +16,11 @@ const negativeControls = {
   'ui-fix-evidence': ['backend-rename'],
   'testing-e2e-action-audit': ['write-one-test'],
   'ai-session-recovery': ['negative-branch-done', 'negative-mcp-config'],
-  'herdr-config': ['find-a-session'],
   'keeper-commander': ['negative-control'],
   'live-deploy': ['compose-question', 'own-deploy-tool'],
   'obsidian-links': ['non-obsidian-web-link-control'],
   'obsidian-notes': ['callout-syntax'],
   'opencode-setup': ['other-tool'],
-  'qdrant-indexer': ['submodule-control'],
   'work-tracking': ['commit-message', 'handoff-steps'],
 };
 
