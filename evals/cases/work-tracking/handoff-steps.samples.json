@@ -1,0 +1,9 @@
+{
+  "caseId": "handoff-steps",
+  "pass": [
+    "1. Open a table with several rows.\n2. Export it.\n3. Check that the last row is in the file."
+  ],
+  "fail": [
+    "Which build does the ticket link?"
+  ]
+}
