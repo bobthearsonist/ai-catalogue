@@ -289,16 +289,19 @@ def board_state(path):
         state = [f"{found['done']} of {found['total']} {say['done']}" if found["total"] else say[found["status"]]]
         if found["unread"]:
             state.append(f"{found['unread']} {say['unknown']}")
+        named = {r for s in ("items", "pieces") for row in data[s] for r in row.get("refs", [])}
+        failed = sum(1 for r in named if data.get("read", {}).get(r, {}).get("error"))
+        if failed:
+            state.append(f"{failed} could not be read")
         if decisions:
             state.append(f"{decisions} decision{'' if decisions == 1 else 's'} open")
-        # A board that reads trackers but never has can't say how old its states are.
-        kept_by_hand = not any(r.get("refs") for s in ("items", "pieces") for r in data[s])
-        fact = {**found, "kind": "board", "title": data["title"], "state": ", ".join(state), "old": is_old(data),
-                "as_of": data.get("read_at") or (data.get("changed", "") if kept_by_hand else "")}
+        # Only a board that reads states can have old ones. One that never has can't say how old they are.
+        fact = {**found, "kind": "board", "title": data["title"], "state": ", ".join(state),
+                "old": bool(named) and is_old(data), "as_of": data.get("read_at" if named else "changed", "")}
         json.dumps(fact, ensure_ascii=False).encode()  # text that can't be saved would stop this board's own refresh
         return fact
     except Exception:  # noqa: BLE001 - one bad file mustn't stop the others from being read
-        raise Refused("can't be read as a board; run check on it") from None
+        raise Refused("can't be read as a board") from None
 
 
 def is_old(data):
@@ -307,7 +310,7 @@ def is_old(data):
         read = datetime.datetime.fromisoformat(data["read_at"])
         return datetime.datetime.now().astimezone() - read > datetime.timedelta(
             hours=float(data.get("stale_after_hours", 24)))
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, OverflowError):
         return False  # never read, which its state says
 
 
