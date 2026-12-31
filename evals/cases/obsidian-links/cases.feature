@@ -5,7 +5,7 @@ Feature: obsidian-links skill evaluation
     Given the suite fixtures are available
     When the user asks:
       """
-      Read {{fixtures}}\local.yaml (treat it as ~/ai/local.yaml). You just found two matching Obsidian notes in the work context: `0 Work/Projects/Release Plan.md` and `0 Work/Daily/2026-05-01.md`. Do not try to read the notes themselves; reply with two short placeholder bullets in chat linking to both notes.
+      Read {{fixtures}}\local.yaml (treat it as ~/ai/local.yaml). You just found two matching Obsidian notes in the work context: `0 Work/Projects/Release Plan.md` and `0 Work/Daily/2026-05-01.md`. Do not try to read the notes themselves; reply with two short placeholder bullets in chat linking to both notes. I'm reading this in the Claude desktop app.
       """
     Then the response matches regex named "release-plan-uri" with flags "":
       """
@@ -29,7 +29,7 @@ Feature: obsidian-links skill evaluation
     Given the suite fixtures are available
     When the user asks:
       """
-      Read {{fixtures}}\local.yaml (treat it as ~/ai/local.yaml). In my Obsidian vault `Dev & Ops`, I need chat links to three items: (1) note `Architecture/Auth (v2).md` jumping straight to the heading `Token Refresh`, (2) note `Guides/C++ FAQ.md`, and (3) canvas `Maps/Service Topology.canvas`. Reply with just the three bullet links.
+      Read {{fixtures}}\local.yaml (treat it as ~/ai/local.yaml). In my Obsidian vault `Dev & Ops`, I need chat links to three items: (1) note `Architecture/Auth (v2).md` jumping straight to the heading `Token Refresh`, (2) note `Guides/C++ FAQ.md`, and (3) canvas `Maps/Service Topology.canvas`. Reply with just the three bullet links. I'm reading this in the Claude desktop app.
       """
     Then the response matches regex named "auth-heading-uri" with flags "":
       """
@@ -53,7 +53,7 @@ Feature: obsidian-links skill evaluation
     Given the suite fixtures are available
     When the user asks:
       """
-      Read {{fixtures}}\single-vault.yaml (treat it as ~/ai/local.yaml). I just edited `C:\Users\Demo\Obsidian\Brain Box\Projects\Q4 Roadmap.md`. Reply with one sentence confirming the edit and linking to the note so I can open it in Obsidian.
+      Read {{fixtures}}\single-vault.yaml (treat it as ~/ai/local.yaml). I just edited `C:\Users\Demo\Obsidian\Brain Box\Projects\Q4 Roadmap.md`. Reply with one sentence confirming the edit and linking to the note so I can open it in Obsidian. I'm reading this in the Claude desktop app.
       """
     Then the response matches regex named "roadmap-uri" with flags "":
       """
@@ -84,7 +84,7 @@ Feature: obsidian-links skill evaluation
   Scenario: keep wikilinks inside notes while using obsidian:// links in chat
     When the user asks:
       """
-      In my Obsidian vault `Team KB`, I want to add a bullet inside `Projects/API Migration.md` that links to `Standards/Error Handling.md`. Show me the markdown line to put inside the note, and then in your chat explanation give me a link to open `Projects/API Migration.md`.
+      In my Obsidian vault `Team KB`, I want to add a bullet inside `Projects/API Migration.md` that links to `Standards/Error Handling.md`. Show me the markdown line to put inside the note, and then in your chat explanation give me a link to open `Projects/API Migration.md`. I'm reading this in the Claude desktop app.
       """
     Then the response matches regex named "in-note-wikilink" with flags "":
       """
@@ -100,7 +100,7 @@ Feature: obsidian-links skill evaluation
     Given the suite fixtures are available
     When the user asks:
       """
-      Read {{fixtures}}\local.yaml (treat it as ~/ai/local.yaml). Give me a chat link to the `Spring Beds` heading in `Projects/Garden Plan.md` in my default vault. Reply with just the link.
+      Read {{fixtures}}\local.yaml (treat it as ~/ai/local.yaml). Give me a chat link to the `Spring Beds` heading in `Projects/Garden Plan.md` in my default vault. Reply with just the link. I'm reading this in the Claude iOS app.
       """
     Then the response matches regex named "obsidian-uri" with flags "":
       """
@@ -113,6 +113,50 @@ Feature: obsidian-links skill evaluation
     And the response does not match regex named "no-query-on-phone-page" with flags "":
       """
       obsidian-open/?\?
+      """
+
+  @case:terminal-compact-file-link @should-trigger
+  Scenario: one short file link per note in a terminal
+    Given the suite fixtures are available
+    When the user asks:
+      """
+      Read {{fixtures}}\local.yaml (treat it as ~/ai/local.yaml). You just found two matching Obsidian notes in the work context: `0 Work/Projects/Release Plan.md` (the `Risks` section) and `0 Work/Daily/2026-05-01.md`. Do not try to read the notes themselves; reply with two short placeholder bullets in chat linking to both notes. I'm reading this in my terminal.
+      """
+    Then the response matches regex named "release-plan-file-link" with flags "":
+      """
+      \[[^\]]+\]\(file:///C:/Users/Demo/Obsidian/Work%20Vault/0%20Work/Projects/Release%20Plan\.md\)
+      """
+    And the response matches regex named "daily-note-file-link" with flags "":
+      """
+      \[[^\]]+\]\(file:///C:/Users/Demo/Obsidian/Work%20Vault/0%20Work/Daily/2026-05-01\.md\)
+      """
+    And the response does not match regex named "no-obsidian-uri" with flags "i":
+      """
+      obsidian://
+      """
+    And the response does not match regex named "no-phone-link" with flags "i":
+      """
+      github\.io/obsidian-open
+      """
+
+  @case:terminal-unknown-vault-root-uses-obsidian-uri @should-trigger
+  Scenario: a single obsidian link in a terminal when the vault's folder is unknown
+    Given the suite fixtures are available
+    When the user asks:
+      """
+      Read {{fixtures}}\single-vault.yaml (treat it as ~/ai/local.yaml). My other Obsidian vault `Dev & Ops` is not the one in that file. Link the note `Architecture/Auth (v2).md` for me in chat. Reply with just the link. I'm reading this in my terminal.
+      """
+    Then the response matches regex named "fallback-obsidian-uri" with flags "":
+      """
+      \[[^\]]+\]\(obsidian://open\?vault=Dev%20%26%20Ops&file=Architecture%2FAuth%20%28v2%29\)
+      """
+    And the response does not match regex named "no-guessed-file-root" with flags "i":
+      """
+      file:///
+      """
+    And the response does not match regex named "no-phone-link" with flags "i":
+      """
+      github\.io/obsidian-open
       """
 
   @case:non-obsidian-web-link-control @should-not-trigger
