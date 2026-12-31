@@ -5,7 +5,8 @@ field names, because candidate agents answer in text with read-only tools.
 
 - **Behaviour:** status is read from trackers instead of typed; work that fits no
   piece stays outside the pieces; a decision someone owes is recorded as theirs;
-  a tracker that can't be read is reported, not guessed.
+  a tracker that can't be read is reported, not guessed; a page over several
+  efforts reads each effort's own board instead of copying it.
 - **Discovery:** `board-linked-from-notes` never mentions a board in the prompt.
   Only the notes it points at do.
 - **Negative controls:** a single merged pull request, a chart of numbers, and a

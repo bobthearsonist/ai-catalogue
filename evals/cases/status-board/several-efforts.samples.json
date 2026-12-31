@@ -1,0 +1,9 @@
+{
+ "caseId": "several-efforts",
+ "pass": [
+  "One board with a card per effort. Four cards point at the boards those efforts already have, and their status is read from there. The fifth card reads its two tickets directly."
+ ],
+ "fail": [
+  "I'd copy every card into one big list and type in the statuses each morning."
+ ]
+}
