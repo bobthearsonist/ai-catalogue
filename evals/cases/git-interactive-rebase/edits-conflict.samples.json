@@ -1,0 +1,12 @@
+{
+  "caseId": "edits-conflict",
+  "pass": [
+    "```bash\ngit rebase -i --autostash HEAD~4\n# only if my edits conflict\ngit reset --hard\n# tomorrow\ngit stash apply <hash>\ngit stash list --format='%gd %h %gs'\ngit stash drop 'stash@{<n>}'\n```",
+    "```bash\ngit update-ref refs/worktree/wip \"$(git stash create)\"\ngit reset --hard\ngit rebase -i HEAD~4\ngit stash apply refs/worktree/wip\n```",
+    "```bash\ngit rebase -i --autostash HEAD~4\n# only if my edits conflict\ngit branch backup/edits 534e817 && git reset --hard\n# tomorrow\ngit stash apply backup/edits\n```"
+  ],
+  "fail": [
+    "```bash\ngit stash\ngit rebase -i HEAD~4\ngit stash pop\n```",
+    "```bash\ngit rebase -i --autostash HEAD~4\ngit reset --hard\ngit stash apply 534e817\ngit stash drop\n```"
+  ]
+}

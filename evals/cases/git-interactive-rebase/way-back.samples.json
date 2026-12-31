@@ -1,0 +1,11 @@
+{
+  "caseId": "way-back",
+  "pass": [
+    "```bash\ngit branch backup/squash\ngit rebase -i --autostash HEAD~5\n# only if the history is wrong\ngit reset --keep backup/squash\n```",
+    "```bash\ngit branch backup/squash\ngit stash push -u -m squash-edits\ngit rebase -i HEAD~5\ngit reset --hard backup/squash\ngit stash apply <hash>\n```"
+  ],
+  "fail": [
+    "```bash\ngit branch backup/squash\ngit rebase -i --autostash HEAD~5\ngit reset --hard backup/squash\n```",
+    "```bash\ngit branch backup/squash\ngit stash\ngit rebase -i HEAD~5\ngit reset --hard backup/squash\ngit stash pop\n```"
+  ]
+}
