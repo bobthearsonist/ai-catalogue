@@ -6,11 +6,12 @@ description: >-
   progress picture for a feature, migration or multi-session effort. Also use
   when the user keeps losing track of work spread over many tickets or pull
   requests, asks what is blocked, waiting on someone or ready to pick up across
-  it, wants one page over several efforts or boards, or says a board is stale; and when an effort's notes or plan link to a
-  status board and the work has changed, such as a merged pull request. Draws the
-  page from one data file and reads statuses from the trackers. Not for a single
-  pull request, a sprint board in a tracker, charts of numbers, listing plans
-  (`plan-docs`), or a one-off diagram of steps or architecture (`diagrams`).
+  it, wants one page over several efforts or boards, or says a board is stale;
+  and when an effort's notes or plan link to a status board and the work has
+  changed, such as a merged pull request. Draws the page from one data file and
+  reads statuses from the trackers. Not for a single pull request, a sprint
+  board in a tracker, charts of numbers, listing plans (`plan-docs`), or a
+  one-off diagram of steps or architecture (`diagrams`).
 ---
 
 # Status board
@@ -125,8 +126,9 @@ notes. If there is one, update it in the same turn as the event:
   repository and say where.
 - Link the board from the effort's plan or project note, where a new session
   starts. A board nothing links to doesn't get updated.
-- Keep one board per effort; a board of boards doesn't replace them. If another page shows the same status, propose
-  replacing it. Leave a page where people comment or sign off, and link to it.
+- Keep one board per effort; a board of boards doesn't replace them. If another
+  page shows the same status, propose replacing it. Leave a page where people
+  comment or sign off, and link to it.
 - When the effort ends, ask whether to keep the board as a record or delete it.
 
 A new board is done when `refresh` read every ref or you named the ones it

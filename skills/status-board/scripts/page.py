@@ -80,11 +80,11 @@ class Page:
         """How far along the boards are that this card or piece takes its status from."""
         out = ""
         for f in (self.facts.get(r, {}) for r in row.get("refs", []) if model.is_board(r)):
-            if "total" in f:
-                share = round(100 * f["done"] / (f["total"] or 1))
+            if f.get("state"):
                 as_of = f' · as of {esc(when(f["as_of"]))}' if f.get("as_of") else ""
-                out += (f'<div class="part"><i style="width:{share}%"></i></div>'
-                        f'<div class="meta"><b>{esc(f["state"])}</b>{as_of}</div>')
+                if f.get("total"):
+                    out += f'<div class="part"><i style="width:{round(100 * f["done"] / f["total"])}%"></i></div>'
+                out += (f'<div class="meta"><b>{esc(f["state"])}</b>{as_of}</div>')
         return out
 
     def refs(self, row):
@@ -179,7 +179,9 @@ class Page:
                                    for x in r.get("refs", []) if model.is_board(x)))
                      for s in ("pieces", "items") for r in self.d.get(s, [])]
         elsewhere = sorted([x for x in elsewhere if x[1]], key=lambda x: -x[1])
-        note = (f'<p class="meta">{sum(n for _, n in elsewhere)} open on other boards: '
+        named = {x for s in ("pieces", "items") for r in self.d.get(s, []) for x in r.get("refs", []) if model.is_board(x)}
+        total = sum(self.facts.get(x, {}).get("decisions", 0) for x in named)  # two cards may name the same board
+        note = (f'<p class="meta">{total} open on other boards: '
                 f'{", ".join(f"{self.jump(i)} {n}" for i, n in elsewhere)}</p>' if elsewhere else "")
         return (f'<section class="now">{self.panel(t["needs_you"], rows, "you", note=note)}'
                 f'{self.panel(t["moving"], flight)}{self.panel(t["ready"], start)}</section>')
@@ -362,7 +364,7 @@ a{color:inherit}.fresh,.meta{color:var(--soft)}.meta{font-size:11px}.stale{color
 .later .cell{background:repeating-linear-gradient(45deg,var(--even) 0 6px,var(--bg) 6px 12px)}
 .divider{width:2px;margin:0 auto;background:var(--title);position:relative}.divider span{position:absolute;top:-17px;left:-4px;white-space:nowrap;font-size:11px;font-weight:700}
 .card{border-radius:7px;padding:5px 7px;border:1px solid color-mix(in srgb,currentColor 28%,transparent);border-left:4px solid;font-size:11.5px;line-height:1.3;overflow-wrap:anywhere}
-.card .meta{color:inherit;opacity:.85;font-size:10.5px}.top{display:flex;justify-content:space-between;gap:6px}.top span{font-size:10px;font-weight:600;white-space:nowrap}
+.card .meta,.head .meta{color:inherit;opacity:.85;font-size:10.5px}.top{display:flex;justify-content:space-between;gap:6px}.top span{font-size:10px;font-weight:600;white-space:nowrap}
 .impact{font-weight:400;font-size:10px;white-space:nowrap;margin-left:3px}.impact::before{content:"";display:inline-block;width:7px;height:7px;margin-right:3px;border-radius:50%;box-shadow:inset 0 0 0 1px #0003}.i-high::before{background:#d32f2f}.i-medium::before{background:#f59f00}.i-low::before{background:#43a047}.rated{font-size:11px;margin-left:8px}
 .part{height:5px;margin:4px 0 2px;border-radius:3px;background:color-mix(in srgb,currentColor 18%,transparent);overflow:hidden}.part i{display:block;height:100%;background:currentColor}
 .why{font-weight:600;font-size:10.5px}.s-dropped .what{text-decoration:line-through}

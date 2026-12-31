@@ -33,7 +33,8 @@ changes it. An ask's `answer` stays in the file as the record; the page shows on
 open asks.
 
 `impact` is `high`, `medium` or `low`: how much the work matters, as the user rates
-it. The page shows the word alone beside the id, with a red, amber or green dot; the key names what it rates.
+it. The page shows the word alone beside the id, with a red, amber or green dot; the
+key names what it rates.
 The lists of open decisions, moving work and ready work put the highest first.
 Never guess a rating.
 
@@ -46,12 +47,17 @@ Never guess a rating.
 | `gh:owner/repo#12` | A GitHub issue or pull request |
 | `board:../other/Other board.json` | Another board's data file, relative to this board's folder, with forward slashes |
 
-A board ref gives the other board's status, how much of it is done, how many
-decisions are open, and when its states were read. `refresh` reads that file as it
-is and never changes it. The other board counts as done only when all its
-committed work is and no decision is open, and as blocked only when nothing on it
-is moving or can start. Two boards can't both take their status from each other; to
-point back, use `links`.
+A board ref gives the other board's status, how much of it is done, how many of its
+own decisions are open, and when its states were read. `refresh` reads that file as
+it is and never changes it. Two boards can't both take their status from each other;
+to point back, use `links`. The other board counts as:
+
+- **done** only when all its committed work is, and no decision is open
+- **in progress** when something on it is moving, or some of it is done and more can
+  start
+- **not read** when nothing is known to be moving and some of its work was never read
+- **blocked** when nothing on it is moving, no card can start, and a card is blocked
+  or a decision holds work up
 
 ```json
 "sources": {
@@ -79,8 +85,9 @@ that way. A finished state that still awaits acceptance often comes out as
 | `active` | A draft, or work part-way |
 | `review` | In review, or finished and awaiting acceptance |
 | `done` | Every ref finished |
-| `blocked` | Its ticket's own state says so |
-| `dropped` | Its ticket was removed |
+| `blocked` | The state of its ticket or board says so |
+| `parked` | Everything on its board is parked |
+| `dropped` | Its ticket was removed, or everything on its board was dropped |
 | not read | A ref has never been read |
 
 A typed `blocked` or `review` gives way when the refs are all done. A piece's status

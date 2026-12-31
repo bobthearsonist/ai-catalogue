@@ -257,7 +257,7 @@ def leads_back(child, home):
         if path in seen:
             continue
         seen.add(path)
-        with contextlib.suppress(Refused, OSError):  # one that can't be read leads nowhere
+        with contextlib.suppress(Exception):  # one that can't be read leads nowhere
             data = load_valid(path)
             queue += [(path.parent / r[6:]).resolve() for s in ("items", "pieces") for row in data[s]
                       for r in row.get("refs", []) if model.is_board(r)]
@@ -274,16 +274,31 @@ def read_boards(refs, home, deciding):
                 raise Refused("no board file there")
             if ref in deciding and leads_back(path, home):
                 raise Refused("the two boards take their status from each other; put one of them in links instead")
-            data = load_valid(path)
-            found = model.whole(data)
-            decisions = found["decisions"]
-            state = f"{found['done']} of {found['total']} {words.labels(data)['done']}" + (
-                f", {decisions} decision{'' if decisions == 1 else 's'} open" if decisions else "")
-            out[ref] = {**found, "kind": "board", "title": data["title"], "state": state,
-                        "as_of": data.get("read_at") or data.get("changed", ""), "old": is_old(data)}
-        except (Refused, OSError) as e:
+            out[ref] = board_state(path)
+        except Refused as e:
             out[ref] = {"error": str(e)}
     return out
+
+
+def board_state(path):
+    """What another board's file says. The reason it can't be read may quote that file, so it isn't passed on."""
+    try:
+        data = load_valid(path)
+        found, say = model.whole(data), words.labels(data)
+        decisions = found["decisions"]
+        state = [f"{found['done']} of {found['total']} {say['done']}" if found["total"] else say[found["status"]]]
+        if found["unread"]:
+            state.append(f"{found['unread']} {say['unknown']}")
+        if decisions:
+            state.append(f"{decisions} decision{'' if decisions == 1 else 's'} open")
+        # A board that reads trackers but never has can't say how old its states are.
+        kept_by_hand = not any(r.get("refs") for s in ("items", "pieces") for r in data[s])
+        fact = {**found, "kind": "board", "title": data["title"], "state": ", ".join(state), "old": is_old(data),
+                "as_of": data.get("read_at") or (data.get("changed", "") if kept_by_hand else "")}
+        json.dumps(fact, ensure_ascii=False).encode()  # text that can't be saved would stop this board's own refresh
+        return fact
+    except Exception:  # noqa: BLE001 - one bad file mustn't stop the others from being read
+        raise Refused("can't be read as a board; run check on it") from None
 
 
 def is_old(data):
@@ -293,7 +308,7 @@ def is_old(data):
         return datetime.datetime.now().astimezone() - read > datetime.timedelta(
             hours=float(data.get("stale_after_hours", 24)))
     except (KeyError, TypeError, ValueError):
-        return False  # never read, so its cards already say so
+        return False  # never read, which its state says
 
 
 def left_out(data):
@@ -325,10 +340,11 @@ def cmd_refresh(path, _args):
         for ref, fact in facts.items():
             if "error" in fact:
                 read.setdefault(ref, {})["error"] = fact["error"]  # keep the last good state beside the error
-                failed.append(f"{model.label(ref)}: {fact['error']}")
+                failed.append(f"{ref[6:] if model.is_board(ref) else model.label(ref)}: {fact['error']}")
             else:
                 read[ref] = {**fact, "at": at}
-        if len(failed) < len(facts):
+        # A board that is only linked says nothing about how fresh this one is.
+        if any("error" not in f for r, f in facts.items() if r in deciding or not model.is_board(r)):
             data["read_at"] = at
         save(path, data)
     new = model.compute(data)["status"]
@@ -341,7 +357,7 @@ def cmd_refresh(path, _args):
         print("states to confirm in sources.ado.states: " + ", ".join(
             f"{state} ({'no meaning' if status == 'unknown' else 'read as ' + status})" for state, status in unsure)
               + f". Meanings: {', '.join(model.MEANINGS)}")
-    aged = [model.label(r) for r in boards if facts[r].get("old")]
+    aged = [r[6:] for r in boards if r in deciding and facts[r].get("old")]
     if aged:
         print("boards whose own states are old (refresh them, then this one): " + ", ".join(aged))
     try:

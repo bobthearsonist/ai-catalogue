@@ -381,7 +381,8 @@ class Whole(unittest.TestCase):
         for statuses, expected in ((("done", "done"), "done"), (("done", "dropped"), "done"), (("done", "todo"), "active"),
                                    (("done", "review"), "review"), (("todo", "todo"), "todo"), ((), "todo"),
                                    (("parked", "dropped"), "parked"), (("dropped",), "dropped"),
-                                   (("todo", "blocked"), "todo"), (("blocked", "blocked"), "blocked")):
+                                   (("todo", "blocked"), "todo"), (("blocked", "blocked"), "blocked"),
+                                   (("done", "blocked"), "blocked"), (("active", "blocked"), "active")):
             self.assertEqual(self.whole(*statuses)["status"], expected, statuses)
 
     def test_an_open_decision_or_an_empty_piece_keeps_it_from_being_done(self):
@@ -392,7 +393,25 @@ class Whole(unittest.TestCase):
         self.assertEqual(self.whole("done", pieces=[{"id": "P", "name": "p", "later": True}])["status"], "done")
 
     def test_unread_work_is_not_guessed(self):
-        self.assertEqual(self.whole(items=[{"id": "A", "title": "a", "refs": [WI]}])["status"], "unknown")
+        unread = {"id": "A", "title": "a", "refs": [WI]}
+        done = {"id": "B", "title": "b", "status": "done", "why": "seen"}
+        for known, expected in (([], "unknown"), ([{"id": "B", "title": "b"}], "unknown"), ([done], "unknown"),
+                                ([{"id": "B", "title": "b", "status": "active"}], "active")):
+            found = self.whole(items=[unread, *known])
+            self.assertEqual((found["status"], found["unread"]), (expected, 1), known)
+
+    def test_an_effort_that_can_only_wait_is_blocked(self):
+        ask = {"id": "Q", "question": "q"}
+        stuck = {"id": "A", "title": "a", "needs": ["Q"]}
+        self.assertEqual(self.whole(items=[stuck], asks=[ask])["status"], "blocked")
+        self.assertEqual(self.whole(items=[stuck, {"id": "B", "title": "b"}], asks=[ask])["status"], "todo")
+        self.assertEqual(self.whole(items=[{"id": "A", "title": "a", "piece": "P", "status": "done", "why": "seen"},
+                                           {"id": "B", "title": "b", "piece": "P", "status": "blocked", "why": "w"}],
+                                    pieces=[{"id": "P", "name": "p"}])["status"], "blocked")
+        self.assertEqual(self.whole(pieces=[{"id": "P", "name": "p"}], asks=[ask])["status"], "todo")
+        # A piece nobody has split into cards yet isn't something to start on.
+        self.assertEqual(self.whole("done", items=[stuck], asks=[ask], pieces=[{"id": "P", "name": "p"}])["status"],
+                         "blocked")
 
     def test_its_counts(self):
         found = self.whole("done", "todo", "parked", "dropped", asks=[{"id": "Q", "question": "q"}])
@@ -400,6 +419,11 @@ class Whole(unittest.TestCase):
 
     def test_a_card_follows_a_parked_board(self):
         self.assertEqual(model.from_refs(["board:a.json"], {"board:a.json": fact("parked")})[0], "parked")
+
+    def test_a_parked_board_says_nothing_about_the_other_refs(self):
+        for other in ("todo", "active", "review", "done", "blocked"):
+            facts = {"board:a.json": fact("parked"), "board:b.json": fact(other)}
+            self.assertEqual(model.from_refs(list(facts), facts)[0], other)
 
     def test_only_a_relative_path_is_a_ref(self):
         for good in ("board:a.json", "board:../b c/a.json"):
@@ -623,6 +647,81 @@ class Commands(unittest.TestCase):
         self.other("near.json", {"id": "X", "title": "x", "links": ["board:board.json"]})
         self.run_ok("refresh")
         self.assertEqual(self.status(), "todo")
+
+    def test_one_broken_board_does_not_stop_the_others(self):
+        good = self.other("good.json", {"id": "X", "title": "x", "status": "done", "why": "seen"})
+        self.run_ok("add", "items", json.dumps([{"id": "A", "title": "a", "refs": [good]},
+                                                {"id": "B", "title": "b", "refs": ["board:bad.json"]}]))
+        for text in ('{"title":"x","items":null}', "[" * 200000, '{"title": "\\ud800"}',
+                     '{"title":"x","read":"y","items":[{"id":"A","title":"a","refs":["ado:wi/1"]}]}',
+                     '{"title":"x","read_at":"2026-01-01T00:00:00+00:00","stale_after_hours":1e13}'):
+            self.run_ok("set", "A", "note=again")
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+            data["read"] = {}
+            self.path.write_text(json.dumps(data), encoding="utf-8")
+            (self.path.parent / "bad.json").write_text(text, encoding="utf-8")
+            self.run_board("refresh")
+            self.assertEqual(self.status("A"), "done", text[:60])
+
+    def test_a_file_that_is_not_a_board_leaks_nothing_into_the_page(self):
+        self.run_ok("add", "items", '{"id":"A","title":"a","refs":["board:private.json"]}')
+        for text in ('{"made-up-token": "v1", "customers": {}}', "{broken"):
+            (self.path.parent / "private.json").write_text(text, encoding="utf-8")
+            code, out = self.run_board("refresh")
+            self.assertEqual(code, 1)
+            for shown in (out, self.path.read_text(encoding="utf-8"),
+                          self.path.with_suffix(".html").read_text(encoding="utf-8")):
+                self.assertNotIn("made-up-token", shown)
+                self.assertNotIn(self.path.parent.name, shown)
+                self.assertNotIn("with set or remove", shown)
+
+    def test_a_link_back_does_not_make_a_board_look_fresh(self):
+        self.other("all.json", {"id": "X", "title": "x"})
+        self.run_ok("set", "board", 'links=["board:all.json"]')
+        self.run_ok("refresh")
+        self.assertNotIn("read_at", json.loads(self.path.read_text(encoding="utf-8")))
+        self.run_ok("add", "items", json.dumps({"id": "A", "title": "a", "refs": [WI]}))
+        with mock.patch.object(sources, "read_all", return_value={WI: {"error": "signed out"}}):
+            self.assertEqual(self.run_board("refresh")[0], 1)
+        self.assertNotIn("read_at", json.loads(self.path.read_text(encoding="utf-8")))
+
+    def test_a_board_that_was_never_read_says_so(self):
+        ref = self.other("other.json", {"id": "X", "title": "x"}, {"id": "Y", "title": "y", "refs": [WI]},
+                         changed=board.now())
+        self.run_ok("add", "items", json.dumps({"id": "A", "title": "a", "refs": [ref]}))
+        self.run_ok("refresh")
+        out = self.run_ok("summary")
+        self.assertIn("0 of 2 done, 1 not read (as of an unknown time)", out)
+        self.assertNotIn("ready to start", out)
+
+    def test_an_effort_without_cards_shows_no_empty_count(self):
+        ref = self.other("other.json", pieces=[{"id": "P", "name": "p", "status": "done", "why": "seen"}])
+        self.run_ok("add", "items", json.dumps({"id": "A", "title": "a", "refs": [ref]}))
+        self.run_ok("refresh")
+        out = self.path.with_suffix(".html").read_text(encoding="utf-8")
+        self.assertEqual(self.status(), "done")
+        self.assertNotIn("0 of 0", out)
+        self.assertNotIn('class="part"', out)
+
+    def test_a_board_named_twice_has_its_decisions_counted_once(self):
+        ref = self.other("other.json", {"id": "X", "title": "x"}, asks=[{"id": "Q", "question": "q"}])
+        self.run_ok("add", "items", json.dumps([{"id": i, "title": "a", "refs": [ref]} for i in "AB"]))
+        self.run_ok("refresh")
+        self.assertIn("1 open on other boards", self.path.with_suffix(".html").read_text(encoding="utf-8"))
+
+    def test_messages_tell_boards_with_the_same_file_name_apart(self):
+        for name in ("one", "two"):
+            ref = self.other(name + "/b.json", {"id": "X", "title": "x"}, read_at="2020-01-01T00:00:00+00:00")
+            self.run_ok("add", "items", json.dumps({"id": name, "title": "a", "refs": [ref]}))
+        self.run_ok("add", "items", '{"id": "gone", "title": "a", "refs": ["board:gone/b.json"]}')
+        out = self.run_board("refresh")[1]
+        for name in ("one/b.json, two/b.json", "gone/b.json: no board file"):
+            self.assertIn(name, out)
+
+    def test_an_old_board_that_is_only_linked_is_not_named(self):
+        self.other("all.json", {"id": "X", "title": "x"}, read_at="2020-01-01T00:00:00+00:00")
+        self.run_ok("set", "board", 'links=["board:all.json"]')
+        self.assertNotIn("own states are old", self.run_ok("refresh"))
 
     def test_refresh_names_a_board_whose_own_states_are_old(self):
         for read_at, named in (("2020-01-01T00:00:00+00:00", True), (board.now(), False)):
