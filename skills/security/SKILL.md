@@ -37,16 +37,30 @@ Core security principles and guidelines for AI agent operations.
 ## Command Security Checklist
 
 Before executing commands:
-1. No hardcoded secrets in arguments
+1. No secrets in arguments, neither hardcoded nor expanded from a variable
 2. Appropriate user context (not unnecessarily root)
 3. Understood side effects
 4. Safe error handling (no secret exposure)
+
+The shell expands `$API_TOKEN` before the program starts, so the value shows up in the process list.
+Pass it through stdin or a file that only you can read:
+
+```bash
+# printf is a shell builtin, so it starts no process of its own
+printf 'Authorization: Bearer %s\n' "$API_TOKEN" | curl -H @- https://api.example.com/
+# header-file has mode 600 and holds one header per line
+curl -H @header-file https://api.example.com/
+```
+
+`PASSWORD=value ./script.sh` leaves the value in the shell history. A secret manager's read command
+prints it, so pipe that output into the program that needs it.
 
 ## Files to Never Commit
 
 ```gitignore
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 secrets/
@@ -81,7 +95,3 @@ When editing files in public repos (check repo visibility via git remote or atta
 | SSH config | Service configs | Checking status |
 | Certificates | User accounts | Listing files |
 | DB credentials | File permissions | |
-
-## References
-
-- [Full security knowledge base](references/knowledge.md) - Complete security guidelines, anti-patterns, and examples
