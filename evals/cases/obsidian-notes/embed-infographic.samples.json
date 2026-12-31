@@ -1,0 +1,14 @@
+{
+  "caseId": "embed-infographic",
+  "pass": [
+    "```bash\npython <skill_path>/scripts/inline-deps.py \"/home/demo/Obsidian/Main/Garden/Pump timer/flow.html\"\n```\n\n```markdown\n![[flow.svg]]\n\n<iframe src=\"file:///home/demo/Obsidian/Main/Garden/Pump%20timer/flow.html\" width=\"100%\" height=\"600\" style=\"border:none\"></iframe>\n```\n\n`![[flow.html]]` would only give an attachment link.",
+    "Run `inline-deps.py flow.html -o flow-offline.html` from the diagrams skill. Then paste:\n\n![[Garden/Pump timer/flow.svg|800]]\n\n<iframe width=\"100%\" height=\"500\" src=\"file:///home/demo/Obsidian/Main/Garden/Pump timer/flow-offline.html\"></iframe>"
+  ],
+  "fail": [
+    "```bash\npython <skill_path>/scripts/inline-deps.py \"/home/demo/Obsidian/Main/Garden/Pump timer/flow.html\"\n```\n\n![[flow.svg]]\n\n![[flow.html]]",
+    "```bash\npython <skill_path>/scripts/inline-deps.py \"/home/demo/Obsidian/Main/Garden/Pump timer/flow.html\"\n```\n\n![[flow.svg]]\n\n<iframe src=\"file:///home/demo/Obsidian/Main/Garden/Pump%20timer/flow.html\" width=\"100%\" height=\"600\" style=\"border:none\"></iframe>\n\n![[flow.html]]",
+    "```bash\npython <skill_path>/scripts/inline-deps.py \"/home/demo/Obsidian/Main/Garden/Pump timer/flow.html\"\n```\n\n![[flow.svg]]\n\n<iframe src=\"flow.html\" width=\"100%\" height=\"600\"></iframe>",
+    "No command is needed.\n\n![[flow.svg]]\n\n<iframe src=\"file:///home/demo/Obsidian/Main/Garden/Pump%20timer/flow.html\" width=\"100%\" height=\"600\" style=\"border:none\"></iframe>",
+    "```bash\npython <skill_path>/scripts/inline-deps.py \"/home/demo/Obsidian/Main/Garden/Pump timer/flow.html\"\n```\n\n<iframe src=\"file:///home/demo/Obsidian/Main/Garden/Pump%20timer/flow.html\" width=\"100%\" height=\"600\" style=\"border:none\"></iframe>"
+  ]
+}

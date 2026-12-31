@@ -50,6 +50,44 @@ Feature: obsidian-notes skill evaluation
       dataview
       """
 
+  @case:claude-code-session-numbers @should-trigger
+  Scenario: exact tokens and turns of one Claude Code session
+    When the user asks:
+      """
+      I'm wrapping up a Claude Code session and need the metrics line of its Obsidian session summary. Which commands print the exact tokens, cost and turns of this one session? Show me the commands and say in one sentence which transcript records count as a turn. Don't run the commands.
+      """
+    Then the response matches regex named "tokens-by-session-id" with flags "i":
+      """
+      ccusage(?:@[\w.]+)?\s+session\b[^|]{0,80}\s(?:--id|-i)\b
+      """
+    And the response matches regex named "turns-from-the-user-only" with flags "i":
+      """
+      \borigin\b[^\n]{0,20}\bkind\b
+      """
+
+  @case:embed-infographic @should-trigger
+  Scenario: a picture and an interactive page in a note
+    When the user asks:
+      """
+      I made an infographic for my Obsidian note: `flow.html`, which is interactive and loads its drawing library from a CDN, and its export `flow.svg`. Both are next to the note, in `/home/demo/Obsidian/Main/Garden/Pump timer/`. The note should show the picture and, below that, the interactive version, also when I'm offline. Don't touch the files. Which command do I run on the HTML first, and which lines do I paste into the note?
+      """
+    Then the response matches regex named "embeds-the-svg" with flags "":
+      """
+      !\[\[(?:[^\]\n]*/)?flow\.svg(?:\|[^\]\n]*)?\]\]
+      """
+    And the response matches regex named "iframe-with-absolute-path" with flags "i":
+      """
+      <iframe\b[^>]*\bsrc=["']file:///home/demo/Obsidian/Main/Garden/Pump(?:%20| )timer/[\w.-]+\.html["']
+      """
+    And the response matches regex named "inlines-the-library-with-the-script" with flags "":
+      """
+      inline-deps\.py
+      """
+    And the response does not match regex named "no-html-embed-line" with flags "m":
+      """
+      ^\s*!\[\[[^\]\n]*\.html[^\]\n]*\]\]\s*$
+      """
+
   @case:callout-syntax @should-not-trigger
   Scenario: Markdown syntax only
     When the user asks:
