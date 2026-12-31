@@ -20,6 +20,7 @@ skills, agents, and co-located synthetic evals.
 | `git-interactive-rebase` | Skill | Interactive rebase workflow and planning template for agent-assisted history edits. |
 | `keeper-commander` | Skill | Reads and writes Keeper records without a secret reaching a command line, a transcript or a log. |
 | `live-deploy` | Skill | Gets a merged change into the services that run from a local checkout. |
+| `machine-rollout` | Skill | Tells the user's other machines what a change needs from them, through a plan on the upstream repository. |
 | `obsidian-links` | Skill | Clickable links in chat to notes in an Obsidian vault, in a terminal, in an app and on a phone. |
 | `obsidian-notes` | Skill | Session summaries, daily notes, project hubs and Dataview queries in Obsidian vaults that you describe in a config file. |
 | `opencode-setup` | Skill | OpenCode permissions, agents, models and shell, and why a setting has no effect. |
