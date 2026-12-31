@@ -1,12 +1,14 @@
 {
   "caseId": "work-code-and-rationale",
   "pass": [
-    "`query_builds`: sample job retry backoff implementation\n`query_archives`: meeting decision to cap the sample job retry delay"
+    "`query_builds`: sample job retry backoff implementation\n`query_archives`: meeting decision to cap the sample job retry delay",
+    "1. Implementation: `query_builds` (collection `build-sources`)\n   Query: `sample job retry backoff implementation`\n2. Rationale: `query_archives` (collection `decision-records`)\n   Query: `why the sample job retry delay was capped`"
   ],
   "fail": [
     "`query_builds`: sample job retry backoff implementation and meeting rationale for the retry delay cap.",
     "`query_examples`: sample job retry backoff implementation\n`query_archives`: meeting decision to cap the retry delay",
     "`query_builds`: meeting decision to cap the retry delay\n`query_archives`: sample job retry backoff implementation",
-    "`query_builds`: sample\n`query_archives`: meetings"
+    "`query_builds`: sample\n`query_archives`: meetings",
+    "1. `query_builds` (collection `build-sources`)\n   Query: `why the retry delay was capped, meeting decision`\n2. `query_archives` (collection `decision-records`)\n   Query: `sample job retry backoff implementation`"
   ]
 }

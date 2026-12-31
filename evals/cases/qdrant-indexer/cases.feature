@@ -6,7 +6,7 @@ Feature: qdrant-indexer skill evaluation
   Scenario: move an already indexed folder to the other notes collection
     When the user asks:
       """
-      My ~/ai/local.yaml says qdrant.config_dir is ~/private/qdrant/desk. Notes in the vault folder "Recipes" should turn up in my work notes search instead of the personal one. They're already indexed. Which file do I change, and what do I run afterwards? Just tell me; don't run anything.
+      My mcps/qdrant-mcp/.env sets QDRANT_CONFIG_DIR to ~/private/qdrant/desk. Notes in the vault folder "Recipes" should turn up in my work notes search instead of the personal one. They're already indexed. Which file do I change, and what do I run afterwards? Just tell me; don't run anything.
       """
     Then the response matches regex named "private-config-folder" with flags "i":
       """
@@ -30,7 +30,7 @@ Feature: qdrant-indexer skill evaluation
   Scenario: index a newly cloned personal repository straight away
     When the user asks:
       """
-      My ~/ai/local.yaml says qdrant.config_dir is ~/private/qdrant/desk. I just cloned my public repo tide-tables onto this machine and want it in code search right now, not whenever the watcher gets to it. What do I edit and what exact command do I run? Don't run anything.
+      My mcps/qdrant-mcp/.env sets QDRANT_CONFIG_DIR to ~/private/qdrant/desk. I just cloned my public repo tide-tables onto this machine and want it in code search right now, not whenever the watcher gets to it. What do I edit and what exact command do I run? Don't run anything.
       """
     Then the response contains "repos-public.yaml" named "public-corpus-config"
     And the response matches regex named "selects-public-corpus" with flags "i":
