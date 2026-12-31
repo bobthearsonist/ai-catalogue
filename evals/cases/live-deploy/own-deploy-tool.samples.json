@@ -1,0 +1,9 @@
+{
+  "caseId": "own-deploy-tool",
+  "pass": [
+    "Check that the application is Synced and Healthy in Argo CD, and compare the image tag with your commit."
+  ],
+  "fail": [
+    "Pull main in the live checkout and run `docker compose up -d --build`."
+  ]
+}
