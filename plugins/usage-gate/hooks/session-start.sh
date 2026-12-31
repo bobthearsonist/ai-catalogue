@@ -1,16 +1,16 @@
 #!/bin/bash
-# Keeps a copy of the status line script at a path that survives plugin updates, and says so
-# when nothing feeds the gate: a gate without readings looks just like one with room to spare.
+# Keeps a copy of the scripts at a path that survives plugin updates, and says so when nothing
+# feeds the gate: a gate without readings looks just like one with room to spare.
 [ -n "${COPILOT_PLUGIN_ROOT:-}" ] && exit 0
 
 CONFIG="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 DIR="$CONFIG/usage-gate"
-SOURCE="${BASH_SOURCE[0]%/*}/../scripts/statusline.sh"
 
 mkdir -p "$DIR"
-if ! cmp -s "$SOURCE" "$DIR/statusline.sh"; then
-  cp "$SOURCE" "$DIR/statusline.sh.$$" && mv -f "$DIR/statusline.sh.$$" "$DIR/statusline.sh"
-fi
+for source in "${BASH_SOURCE[0]%/*}"/../scripts/*; do
+  copy="$DIR/${source##*/}"
+  cmp -s "$source" "$copy" || { cp "$source" "$copy.$$" && mv -f "$copy.$$" "$copy"; }
+done
 
 grep -q 'usage-gate/statusline.sh' "$CONFIG/settings.json" 2>/dev/null && exit 0
 # A status line script of the user's own can call ours, so a current reading also counts.
