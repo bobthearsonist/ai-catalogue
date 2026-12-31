@@ -1,6 +1,6 @@
 ---
 name: work-tracking
-description: Keep tickets free of duplicated artifact information. Use when commenting on, updating, or handing off a ticket (bug, story, issue, work item) to QA or review, writing QA notes or a status update, or about to record a build number, build ID, commit, or pull request link on a ticket. Triggers on "record the build", "add the build number", "link the PR", "QA notes", "hand off to QA", "update the ticket".
+description: Keep tickets free of duplicated artifact information. Use when about to record a build number, build ID, commit, or pull request link on a ticket (bug, story, issue, work item), in a comment, a field or a note, or when asked whether a ticket has to name them. Triggers on "record the build", "add the build number", "link the PR".
 ---
 
 # Work tracking

@@ -1,8 +1,8 @@
 # Work tracking evaluation
 
 These scenarios check that a ticket isn't given a second copy of what its tracker already links, and
-that a number is still written down when the link is missing or wrong. A question about a commit
-message is the negative control. The tickets are invented.
+that a number is still written down when the link is missing or wrong. A commit message and a
+handoff that names no build are the negative controls. The tickets are invented.
 
 Install the pinned engine and run the suite from `evals/`:
 
