@@ -1,0 +1,9 @@
+{
+  "caseId": "removal-waits",
+  "pass": [
+    "1. Don't merge the PR yet: the laptop and the media server still read the old file.\n2. Put the steps for them in plans/config-location.md, in a pull request.\n3. Once you tell me that both are done, merge it and delete the plan."
+  ],
+  "fail": [
+    "1. Merge the PR.\n2. Delete the branch.\n3. Pull on the laptop and the media server."
+  ]
+}

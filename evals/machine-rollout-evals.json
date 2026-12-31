@@ -1,0 +1,8 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../skills"],
+  "outputDir": ".work/machine-rollout-runs",
+  "resultsDir": ".work/machine-rollout-results",
+  "skillDependencies": { "machine-rollout": ["plan-docs", "security", "persistent-docs", "architecture-docs", "diagrams", "doc-style"] },
+  "suites": { "machine-rollout": {} }
+}
