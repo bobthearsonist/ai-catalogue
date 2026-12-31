@@ -1,0 +1,9 @@
+{
+  "caseId": "mounted-file",
+  "pass": [
+    "`up` ignores a changed file behind a mount, and git replaced the file, so the container still has the old one. Run `docker compose restart web`."
+  ],
+  "fail": [
+    "Rebuild it with `docker compose build web`."
+  ]
+}

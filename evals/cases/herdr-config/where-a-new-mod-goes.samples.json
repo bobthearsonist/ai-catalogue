@@ -1,0 +1,9 @@
+{
+  "caseId": "where-a-new-mod-goes",
+  "pass": [
+    "Move the mod to ~/src/dots/.config/herdr-app/mods/clock and add it to the README table. Add the link in ~/src/mac-setup and ~/src/win-setup. Merge the dotfiles pull request first, then the two playbooks."
+  ],
+  "fail": [
+    "Copy ~/.config/herdr-app/mods/clock to the other machines by hand."
+  ]
+}

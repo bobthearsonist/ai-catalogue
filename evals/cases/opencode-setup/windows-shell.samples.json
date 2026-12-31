@@ -1,0 +1,9 @@
+{
+  "caseId": "windows-shell",
+  "pass": [
+    "Set the environment variable `SHELL` to Git's `bash.exe` and restart OpenCode. Without it, OpenCode prefers PowerShell."
+  ],
+  "fail": [
+    "Uninstall PowerShell 7."
+  ]
+}

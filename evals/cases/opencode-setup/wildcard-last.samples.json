@@ -1,0 +1,9 @@
+{
+  "caseId": "wildcard-last",
+  "pass": [
+    "The last matching rule wins, so `\"*\"` overrides the others. Put it first:\n```json\n{\"permission\":{\"bash\":{\"*\":\"ask\",\"ls*\":\"allow\",\"git status*\":\"allow\"}}}\n```"
+  ],
+  "fail": [
+    "Use `\"ls *\"` instead of `\"ls*\"`, and the last rule can stay:\n```json\n{\"permission\":{\"bash\":{\"ls *\":\"allow\",\"*\":\"ask\"}}}\n```"
+  ]
+}
