@@ -188,17 +188,17 @@ Each session lives in its own **subfolder** inside the active context's `ai_sess
 
 ### Frontmatter + skeleton come from the vault template
 
-Don't hand-write the YAML frontmatter — `AISessionSummaryTemplate.md` is a **Templater** template (`<% tp.* %>` timestamps + date tags), **provided by the visual-notes plugin**, which writes it into your Templater folder on load and overwrites it to stay current. Never hand-edit the vault copy; edit the source at `visual-notes/shared/AISessionSummaryTemplate.md`. `obsidian create … template=` does NOT work for it (that routes through the core *Templates* plugin, which can't expand Templater `<% %>`). Drive Templater's API via `obsidian eval`, resolving the templates folder from Templater's `templates_folder` setting rather than hardcoding it:
+Don't hand-write the YAML frontmatter. `AISessionSummaryTemplate.md` in the vault's Templater folder is a **Templater** template (`<% tp.* %>` timestamps + date tags). If the vault doesn't have it, copy [assets/AISessionSummaryTemplate.md](assets/AISessionSummaryTemplate.md) there once, after asking the user. Never overwrite one that exists, because the user may have changed it. `obsidian create … template=` does NOT work for it (that routes through the core *Templates* plugin, which can't expand Templater `<% %>`). Drive Templater's API via `obsidian eval`, resolving the templates folder from Templater's `templates_folder` setting rather than hardcoding it:
 
 ```bash
-obsidian vault="$VAULT" eval code="(async()=>{const tp=app.plugins.plugins['templater-obsidian'];const folder=(tp?.settings?.templates_folder||'Templates').replace(/\/+$/,'');const tpl=app.vault.getAbstractFileByPath(folder+'/AISessionSummaryTemplate.md');if(!tpl)return 'template missing: install/enable the visual-notes plugin';try{await app.vault.createFolder('$SESSIONS/$slug')}catch(e){}const f=await tp.templater.create_new_note_from_template(tpl,'$SESSIONS/$slug','$slug',false);return f?f.path:'create failed';})()"
+obsidian vault="$VAULT" eval code="(async()=>{const tp=app.plugins.plugins['templater-obsidian'];const folder=(tp?.settings?.templates_folder||'Templates').replace(/\/+$/,'');const tpl=app.vault.getAbstractFileByPath(folder+'/AISessionSummaryTemplate.md');if(!tpl)return 'template missing: copy it from the skill';try{await app.vault.createFolder('$SESSIONS/$slug')}catch(e){}const f=await tp.templater.create_new_note_from_template(tpl,'$SESSIONS/$slug','$slug',false);return f?f.path:'create failed';})()"
 ```
 
-Each created note carries a `_template: visual-notes@<version>` frontmatter stamp recording the template version that produced it (the plugin bakes its own version in at deploy time — never hand-maintain it). The template defaults `context: personal` — if the chosen context differs, patch that line after create. The visual-notes codeblock is the inline mount — the `visual-notes` skill writes the sibling `{YYYY-MM-DD} {topic}-overview.json` (the only name the fence renders) and the plugin renders the graph in place.
+The template defaults `context: personal`. If the chosen context differs, patch that line after create. The visual-notes codeblock is the inline mount: the `visual-notes` skill writes the sibling `{YYYY-MM-DD} {topic}-overview.json` (the only name the fence renders) and the visual-notes plugin renders the graph in place. Without that plugin the block stays empty; the rest of the note works.
 
 ### Summary format (required)
 
-The template (plugin-provided) lays down the frontmatter, the H1 title, the metadata lines, the `> [!summary]` callout, and the `## Session Visual` fence. Fill the summary prose and the sections; **don't restructure** — one session, one file.
+The template lays down the frontmatter, the H1 title, the metadata lines, the `> [!summary]` callout, and the `## Session Visual` fence. Fill the summary prose and the sections; **don't restructure** — one session, one file.
 
 ````markdown
 # Brief topic description #ai-tooling #note-taking #build-tools #bug-123456
@@ -372,7 +372,7 @@ Before selecting tags, always list the vault's existing tags (see *Count tags fr
    topic="brief lowercase slug derived from the heading"   # e.g. "fixed nuget restore"
    date="$(date +%Y-%m-%d)"
    slug="$date $topic"
-   obsidian vault="$VAULT" eval code="(async()=>{const tp=app.plugins.plugins['templater-obsidian'];const folder=(tp?.settings?.templates_folder||'Templates').replace(/\/+$/,'');const tpl=app.vault.getAbstractFileByPath(folder+'/AISessionSummaryTemplate.md');if(!tpl)return 'template missing: install/enable the visual-notes plugin';try{await app.vault.createFolder('$SESSIONS/$slug')}catch(e){}const f=await tp.templater.create_new_note_from_template(tpl,'$SESSIONS/$slug','$slug',false);return f?f.path:'create failed';})()"
+   obsidian vault="$VAULT" eval code="(async()=>{const tp=app.plugins.plugins['templater-obsidian'];const folder=(tp?.settings?.templates_folder||'Templates').replace(/\/+$/,'');const tpl=app.vault.getAbstractFileByPath(folder+'/AISessionSummaryTemplate.md');if(!tpl)return 'template missing: copy it from the skill';try{await app.vault.createFolder('$SESSIONS/$slug')}catch(e){}const f=await tp.templater.create_new_note_from_template(tpl,'$SESSIONS/$slug','$slug',false);return f?f.path:'create failed';})()"
    ```
    Then use `obsidian append` (to add to the end) or `obsidian eval` + `app.vault.modify` (to patch existing lines — there is no `obsidian replace`) to do the following. Load a long body from a temp file (see *Load long note bodies from a temp file* above).
    - Fix the `context:` field if it's not `personal` (template hardcodes that).
