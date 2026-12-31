@@ -202,7 +202,7 @@ The template lays down the frontmatter, the H1 title, the metadata lines, the `>
 
 ````markdown
 # Brief topic description #ai-tooling #note-taking #build-tools #bug-123456
-**Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 5
+**Time:** HH:MM | **Tokens:** 52k | **Cost:** $X.XX | **Turns:** 15 | **Tools Used:** 5
 **Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
 
 > [!summary] Session Summary
@@ -254,7 +254,7 @@ If a sample section is marked optional, omit it entirely when empty.
 Every summary includes a metrics line and an execution metadata line directly below the H1 title (above the `> [!summary]` callout). Only include values that are exact — never estimate.
 
 ```
-**Time:** HH:MM | **Tokens:** 52k | **Cost:** $1.24 | **Turns:** 15 | **Tools Used:** 5
+**Time:** HH:MM | **Tokens:** 52k | **Cost:** $X.XX | **Turns:** 15 | **Tools Used:** 5
 **Harness:** GitHub Copilot (VS Code) | **Model:** GPT-5.3-Codex | **Session:** session-id
 ```
 
