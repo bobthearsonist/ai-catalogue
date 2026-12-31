@@ -209,7 +209,7 @@ Feature: diagrams skill evaluation
   Scenario: who can reach a cloud system is drawn even when no script can run
     When the user asks:
       """
-      Show where everything in acme-museum runs in Azure and who can reach it, for our docs on GitHub. Reply with only the Markdown for that section.
+      Show where everything in acme-museum will run in Azure after the next release and who can reach it, for the design doc in our GitHub repo. Reply with only the Markdown for that section.
 
       - Everything of ours is in the resource group rg-museum, inside our virtual network, which is closed to the internet.
       - Container Apps runs the guide API, which serves audio tours. Cosmos DB keeps the tours. Only the guide API reaches it.

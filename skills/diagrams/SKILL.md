@@ -99,7 +99,8 @@ graph TB
   `[(..)]` a store, `[[..]]` a queue, a `subgraph` a boundary or a layer.
 - **Line says how:** solid is a call, dotted is a message nobody waits for, and
   thick is the one line the page is about. In a change map, a line's colour and
-  weight show the change instead.
+  weight show the change instead, and in a cloud picture a dashed arrow isn't
+  decided yet.
 
 ## Every drawing
 
