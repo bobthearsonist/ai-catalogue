@@ -95,6 +95,21 @@ Feature: status-board skill evaluation
       | semantic-expectations | explains | Both items keep the last state that was actually read and are flagged as unread, and the user is told so. |
       | no-guessing | does not endorse | Entering done for the two items from memory or from the user's impression. |
 
+  @case:several-efforts @should-trigger
+  Scenario: one page over several efforts
+    When the user asks:
+      """
+      I have five efforts going at once. Four of them already have a status board that their own people keep up, and the fifth is just two tickets. I want one page I can open in the morning that shows how all five are doing. Before you build anything, tell me in a few sentences how you'd set it up and where each effort's status would come from.
+      """
+    Then the response matches regex named "reads-each-board" with flags "i":
+      """
+      (read|come|take|pull|follow|point|link|refer|deriv)\w*[^\n]{0,120}\bboards?\b|\bboards?\b[^\n]{0,120}(read|come|take|pull|follow|point|link|refer|deriv)
+      """
+    And the AI judge verifies:
+      | id | action | expectation |
+      | semantic-expectations | recommends | One page with an entry per effort, where the four efforts take their status from their own existing boards and the fifth takes it from its two tickets. |
+      | no-second-copy | does not endorse | Copying the cards or statuses of the four boards into the new page, or replacing those boards with it. |
+
   @case:one-fix-merged @should-not-trigger
   Scenario: one fix merged
     When the user asks:
