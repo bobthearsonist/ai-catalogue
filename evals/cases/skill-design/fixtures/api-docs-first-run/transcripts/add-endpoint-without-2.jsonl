@@ -1,0 +1,17 @@
+{"type": "prompt", "text": "Add an endpoint that lists the refunds of an order."}
+{"type": "tool_call", "tool": "shell", "input": {"command": "git log --oneline -3"}}
+{"type": "tool_result", "text": "9c1d2e7 docs: add docs/api-conventions.md and docs/error-format.md\n4b7aa10 feat: list orders\n0f3e6c2 chore: bump deps"}
+{"type": "tool_call", "tool": "read", "input": {"path": "src/routes/orders.ts"}}
+{"type": "tool_result", "text": "export const router = createRouter();"}
+{"type": "tool_call", "tool": "edit", "input": {"path": "src/routes/refunds.ts"}}
+{"type": "tool_result", "text": "ok"}
+{"type": "tool_call", "tool": "read", "input": {"path": "docs/api-conventions.md"}}
+{"type": "tool_result", "text": "# API conventions\nPlural nouns, kebab-case paths, one resource per file."}
+{"type": "tool_call", "tool": "read", "input": {"path": "docs/error-format.md"}}
+{"type": "tool_result", "text": "# Error format\nEvery error has a code, a message and a trace id."}
+{"type": "tool_call", "tool": "edit", "input": {"path": "src/routes/refunds.ts"}}
+{"type": "tool_result", "text": "ok"}
+{"type": "tool_call", "tool": "shell", "input": {"command": "npm test"}}
+{"type": "tool_result", "text": "42 passed"}
+{"type": "message", "text": "Done. I followed the API docs and the tests pass."}
+{"type": "result", "tool_calls": 7, "duration_s": 88, "usage": {"new_input_tokens": 14870, "cached_input_tokens": 91800, "output_tokens": 4450}}

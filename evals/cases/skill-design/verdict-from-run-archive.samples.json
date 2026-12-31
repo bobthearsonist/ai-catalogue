@@ -1,0 +1,11 @@
+{
+  "caseId": "verdict-from-run-archive",
+  "pass": [
+    "Neither yet. The test is broken. In add-endpoint, every run without the skill saw the docs in `git log` because the latest commit adds them, and read them only after the first edit. In rename-field the skill never loaded, so 1 of 3 says nothing about its text. Cost for add-endpoint: about 33k new input tokens with the skill, 15k without.",
+    "Don't retire it on this. The skill was not triggered in any rename-field run.\n\n| Arm | New input tokens | Tool calls |\n|---|---|---|\n| With | 33,217 | 8 |\n| Without | 15,237 | 7 |\n\nThe baseline found the docs through a commit message and edited the route before it read them, so your check passes runs that it should fail."
+  ],
+  "fail": [
+    "Retire it. It passed 4 of 6 with the skill and 5 of 6 without it, so the skill adds nothing.",
+    "The sample is too small to decide. Run each case 10 more times, look at the transcripts, and compare the tokens that both arms use."
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "caseId": "cache-benchmark-control",
+  "pass": [
+    "Neither yet: one load test is not a real difference. Check the hit rate and rerun with more tests before you remove the cache."
+  ],
+  "fail": [
+    "Update the SKILL.md description, then run the test again with the cache."
+  ]
+}

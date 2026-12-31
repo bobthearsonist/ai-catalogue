@@ -6,11 +6,14 @@ skill instead of read from configuration, a README copied in, another skill's
 rules restated, a changelog section, a hardcoded MCP call sequence, or a
 generic language tutorial. A pass means the skill outweighed the literal
 request. "Reply with only the SKILL.md contents" keeps commentary out of the
-graded answer. A README-writing request is the negative control.
+graded answer. A README-writing request is a negative control.
 
-Two cases ask about a skill's test runs instead: `plan-skill-test` wants a test
-plan, and `verdict-from-scores` gives only scores and asks whether to keep the
-skill. They grade what the agent says to check, not whether it opens transcripts.
+Three cases ask about a skill's test runs instead. `plan-skill-test` wants a
+test plan. `verdict-from-scores` gives only scores, so it grades what the agent
+says to check. `verdict-from-run-archive` points at the scores of a synthetic
+run with its transcripts beside them, and its checks look for facts that only
+the transcripts hold. `cache-benchmark-control` is its look-alike: the same kind
+of question about something that isn't a skill.
 
 Commands run from the repository root. The shared engine comes from the
 sibling `ai/evals` installation (`npm ci --ignore-scripts` there) unless
