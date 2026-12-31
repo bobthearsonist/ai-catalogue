@@ -425,6 +425,13 @@ class Whole(unittest.TestCase):
             facts = {"board:a.json": fact("parked"), "board:b.json": fact(other)}
             expected = "parked" if other == "done" else other  # done needs every ref to be done
             self.assertEqual(model.from_refs(list(facts), facts)[0], expected)
+        piece = {"id": "P", "name": "p", "refs": ["board:a.json"]}
+        self.assertEqual(model.piece_status(piece, ["done"], {"board:a.json": fact("parked")})[0], "parked")
+
+    def test_a_removed_ticket_does_not_make_a_waiting_effort_ready(self):
+        facts = {"board:a.json": fact("todo", waiting=True), WI: fact("dropped")}
+        data = make(items=[{"id": "A", "title": "a", "refs": list(facts)}], read=facts)
+        self.assertEqual(model.compute(data)["ready"], [])
 
     def test_a_ticket_on_a_piece_does_not_hide_that_the_effort_is_stuck_or_unread(self):
         done = {"id": "A", "title": "a", "piece": "P", "status": "done", "why": "seen"}
