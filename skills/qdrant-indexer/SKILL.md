@@ -1,6 +1,6 @@
 ---
 name: qdrant-indexer
-description: Run and configure the Qdrant repository and Obsidian indexers from ai-infrastructure, which feed semantic search. Use when adding or removing an indexed repository, changing which collection a vault folder goes to, indexing again, setting the indexers up on another machine or GPU, or when semantic search returns stale or missing results. To search, use qdrant-search.
+description: Run and configure the Qdrant repository and Obsidian indexers from ai-infrastructure, which feed semantic search. Use when adding or removing an indexed repository, changing which collection a vault folder goes to, indexing again, setting the indexers up on another machine or GPU, or when the index is known to be stale or to lack data. To search, or after an empty search, use qdrant-search.
 ---
 
 # Qdrant Indexer
@@ -12,12 +12,9 @@ its `README.md` before changing setup, embedding hardware, MCP servers or watche
 ## Where to edit
 
 What a machine indexes is private, so git ignores those files. They are next to their `*.example`
-files in `mcps/qdrant-mcp/`, unless `~/ai/local.yaml` names another folder:
-
-```yaml
-qdrant:
-  config_dir: <folder with this machine's indexer files>
-```
+files in `mcps/qdrant-mcp/`, unless `mcps/qdrant-mcp/.env` names another place:
+`QDRANT_CONFIG_DIR` for the folder with the YAML files, `QDRANT_MCP_CONFIG` for `servers.json`. The
+mounts in `docker inspect <container>` show the files in use without opening `.env`.
 
 | Change | File |
 |---|---|
@@ -30,8 +27,10 @@ ai-infrastructure is public: never put employer, vault, folder or private reposi
 
 ## Collections
 
-The README's table lists them all. An MCP server is named after its collection: `notes-personal` is
-searched through `qdrant-notes-personal`.
+The README's table lists them all, each with the MCP server that searches it. `notes-personal` is
+searched through `qdrant-notes-personal`, but a server's name doesn't always give the collection:
+the code collections have a suffix that their servers lack. `COLLECTION_NAME` in `servers.json`
+decides.
 
 - `notes-work` holds the vault folders that `indexer.yaml` routes to it, and `notes-personal` holds
   every other note.
@@ -58,7 +57,8 @@ REPOS_CONFIG=repos-public.yaml ./run.sh repos
 - After changing vault routing, run `./run.sh obsidian`. It moves the affected notes between
   collections; `--force` is not needed.
 - After adding a repository, run the indexer for it, then restart that watcher, which reads its
-  repository list only at startup. After changing `servers.json`, restart `qdrant-mcp`.
+  repository list only at startup. After changing `servers.json`, restart `qdrant-mcp` and
+  then what follows it in the README's recovery order.
 - Removing a repository from the config keeps its points. Delete them from the collection by
   `metadata.repo`, with the user's OK.
 - Ask before using `--force`: it embeds everything again, which can take hours for code on a CPU.

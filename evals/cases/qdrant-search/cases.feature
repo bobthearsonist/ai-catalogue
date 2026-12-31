@@ -1,5 +1,6 @@
 Feature: qdrant-search skill evaluation
 
+  # The query may stand on the line below its tool.
   @case:work-code-and-rationale @should-trigger
   Scenario: find an implementation and the decision behind it
     Given the suite fixtures are available
@@ -9,11 +10,11 @@ Feature: qdrant-search skill evaluation
       """
     Then the response matches regex named "implementation-query-routes-to-team-code" with flags "im":
       """
-      ^(?=[^\n]*\bquery_builds\b)(?=[^\n]*(?:match\w*|job))(?=[^\n]*(?:retry|retries))(?=[^\n]*(?:backoff|delay)).+$
+      ^(?=[^\n]*\bquery_builds\b)(?=[^\n]*(?:\n+(?![^\n]*\bquery_)[^\n]*)?(?:match\w*|job))(?=[^\n]*(?:\n+(?![^\n]*\bquery_)[^\n]*)?(?:retry|retries))(?=[^\n]*(?:\n+(?![^\n]*\bquery_)[^\n]*)?(?:backoff|delay)).+$
       """
     And the response matches regex named "rationale-query-routes-to-team-notes" with flags "im":
       """
-      ^(?=[^\n]*\bquery_archives\b)(?=[^\n]*(?:decision|meeting|rationale|reason|why))(?=[^\n]*(?:cap|max|limit))(?=[^\n]*(?:retry|backoff|delay)).+$
+      ^(?=[^\n]*\bquery_archives\b)(?=[^\n]*(?:\n+(?![^\n]*\bquery_)[^\n]*)?(?:decision|meeting|rationale|reason|why))(?=[^\n]*(?:\n+(?![^\n]*\bquery_)[^\n]*)?(?:cap|max|limit))(?=[^\n]*(?:\n+(?![^\n]*\bquery_)[^\n]*)?(?:retry|backoff|delay)).+$
       """
 
   @case:public-code-example @should-trigger
