@@ -9,8 +9,8 @@ when you can't run a script or add a file. There, each boundary is a `subgraph`.
 
 ![Buyers reach the shop's API from the internet, and only the apps reach the orders and the files](cloud.svg)
 
-*D1. Production. Blue is ours, a dashed box is new, and a dashed arrow isn't decided
-yet.*
+*D1. The plan for production. Blue is ours, a dashed box is new, and a dashed arrow
+isn't decided yet.*
 
 ```json
 {
@@ -66,6 +66,9 @@ yet.*
 - **Every way in is an arrow across the border,** from the side that opens the
   connection to the box it really reaches. Its label says what crosses or how it
   signs in.
+- **Marks for new and undecided parts are for a plan, a design or a pull request.** A
+  docs page shows what exists: once a part is built, take its mark out of the spec
+  and draw the picture again.
 - **Leave three or four units** between boxes that an arrow joins, for its label, and
   keep the picture under 20 units high, so that it fits a screen.
 - **Leave out** host names, addresses, sizes and subscription IDs. They go stale, and

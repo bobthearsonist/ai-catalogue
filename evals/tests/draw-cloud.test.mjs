@@ -239,6 +239,10 @@ describe('draw_cloud.py', suite, () => {
     const { status, said } = await run(save(shop), '--out', out);
     assert.equal(status, 0, said);
     assert.ok(existsSync(out));
+    const png = await run(save(shop), '--out', join(folder, 'shop.png'));
+    assert.equal(png.status, 2);
+    assert.match(png.said, /--out names the SVG file; --png writes a PNG beside it/);
+    assert.ok(!existsSync(join(folder, 'shop.png')));
   });
 
   it('a PNG is drawn on request, kept up to date, and checked', async (context) => {

@@ -938,6 +938,8 @@ def parse_arguments():
     args = parser.parse_args()
     if bool(args.spec) == bool(args.find_icon):
         parser.error("give either a spec or --find-icon")
+    if args.out and args.out.suffix.lower() != ".svg":
+        parser.error("--out names the SVG file; --png writes a PNG beside it")
     return args
 
 
