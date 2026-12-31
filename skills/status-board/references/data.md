@@ -50,16 +50,16 @@ Never guess a rating.
 A board ref gives the other board's status, how much of it is done, how many of its
 own decisions are open, and when its states were read. `refresh` reads that file as
 it is and never changes it. Two boards can't both take their status from each other;
-to point back, use `links`. The other board counts as:
+to point back, use `links`. The other board counts as the first of these that fits:
 
 - **done** only when all its committed work is, and no decision is open
 - **in review** when all of it is finished, but something awaits acceptance or a
   decision is open
-- **in progress** when something on it is moving, or some of it is done and more can
-  start
-- **not read** when nothing is known to be moving and some of its work was never read
-- **blocked** when nothing on it is moving, no card can start, and a card is blocked
-  or a decision holds up committed work
+- **in progress** when something on it is moving
+- **not read** when some of its work was never read
+- **blocked** when no card can start, and a card is blocked or a decision holds up
+  committed work
+- **in progress** when some of it is done
 - **to do** otherwise. It is listed as ready only if one of its cards can start, or if
   it has no cards yet
 

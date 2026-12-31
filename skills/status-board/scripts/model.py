@@ -285,7 +285,7 @@ def piece_status(piece, statuses, facts):
             return typed, reason
         return own or ("parked" if "parked" in statuses else "dropped" if statuses else "todo"), why
     if kinds == {"done"}:
-        return "done", why
+        return ("parked" if own == "parked" else "done"), why
     if typed in ("blocked", "review"):
         return typed, reason
     if own == "blocked":
@@ -339,7 +339,9 @@ def compute(data):
                for i in home}
     def idle(row):
         """Whether the card stands for other boards on which no card can start."""
-        return bool(row.get("refs")) and all((facts.get(r) or {}).get("waiting") for r in row["refs"])
+        found = [facts.get(r) or {} for r in row.get("refs", [])]
+        live = [f for f in found if f.get("status") != "dropped"]
+        return bool(live) and all(f.get("waiting") for f in live)
 
     ready = [i["id"] for i in committed
              if status[i["id"]] == "todo" and not idle(i) and not waits[i["id"]] and not waits.get(i.get("piece"))
