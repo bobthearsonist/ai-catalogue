@@ -42,6 +42,9 @@ const fence = (body, caption = 'What the picture shows.', language = 'mermaid') 
 const neutral = '%%{init: {"theme": "neutral"}}%%';
 const graph = (body, caption) => fence(`graph TB\n${body}`, caption);
 const coloured = (body, caption = 'Red is hot.') => fence(`${neutral}\ngraph TB\n${body}`, caption);
+// The source beside it makes an embedded picture a drawing.
+writeFileSync(join(folder, 'shop.json'), '{}');
+const picture = (line, caption = '*D1. The shop.*') => `${line}\n${caption ? `\n${caption}\n` : ''}`;
 const codes = (content, ...options) => check(content, ...options).problems.map((item) => item.code);
 const messages = (content, ...options) => check(content, ...options).problems.map((item) => item.message);
 const has = (code, content, ...options) => codes(content, ...options).includes(code);
@@ -53,11 +56,17 @@ function each(code, triggering, passing, options = []) {
   });
 }
 
-each('no-diagram', ['# Title\n', fence('print()', '', 'python')], [graph('a -->|sends| b')], ['--require-diagram']);
+each(
+  'no-diagram',
+  ['# Title\n', fence('print()', '', 'python'), picture('![Logo](logo.svg)')],
+  [graph('a -->|sends| b'), picture('![A shop](shop.svg)')],
+  ['--require-diagram'],
+);
 
 each(
   'no-caption',
   [
+    picture('![A shop](shop.svg)', ''),
     graph('a -->|sends| b', ''),
     ...['## Next', '- item', '1. item', '| a | b |', '```\ncode\n```', '---', '</details>']
       .map((next) => graph('a -->|sends| b', next)),
@@ -291,10 +300,32 @@ test('a block condition may be as wide as its block', { skip }, () => {
   assert.ok(!has('long-label', block('rect', 'rgb(243, 245, 247, 0.123456789012)', 'a->>b: stop')));
 });
 
+test('an embedded picture is a diagram only when its source lies beside it', { skip }, () => {
+  const types = (page) => check(page).diagrams.map((item) => item.type);
+  for (const line of [
+    '![A shop](shop.svg)', '![A shop](shop.png =800x)', '![A shop](<shop.png> "The shop")', '[![A shop](shop.svg)](shop.svg)',
+    '![A shop with a [NEW] till](shop.svg)',
+  ])
+    assert.deepEqual(types(picture(line)), ['picture'], line);
+  for (const line of [
+    '![Logo](logo.svg)', '![Build](https://example.com/shop.svg)', 'See ![A shop](shop.svg) here.',
+    '```text\n![A shop](shop.svg)\n```', '<!--\n![A shop](shop.svg)\n-->', '    ![A shop](shop.svg)', '![A shop](.)',
+    // These could reach outside the page's folders, on Windows even another computer.
+    '![A shop](//192.0.2.1/shop.svg)', '![A shop](%5C%5C192.0.2.1%5Cshop.svg)', `![A shop](${join(folder, 'shop.svg').replaceAll('\\', '/')})`,
+  ])
+    assert.deepEqual(types(picture(line)), [], line);
+});
+
+each('no-alt-text', [picture('![](shop.svg)')], [picture('![A shop](shop.svg)')]);
+
 each(
   'unnumbered-diagram',
-  [graph('a -->|sends| b', '*D1. Sending.*') + graph('b -->|stores| c', '*Storing.*')],
   [
+    graph('a -->|sends| b', '*D1. Sending.*') + graph('b -->|stores| c', '*Storing.*'),
+    graph('a -->|sends| b', '*D1. Sending.*') + picture('![A shop](shop.svg)', '*The shop.*'),
+  ],
+  [
+    graph('a -->|sends| b', '*D1. Sending.*') + picture('![A shop](shop.svg)', '*D2. The shop.*'),
     graph('a -->|sends| b', 'Only one diagram.'),
     graph('a -->|sends| b', '*D1. Sending.*') + graph('b -->|stores| c', '**D2.** Storing.'),
     graph('a -->|sends| b', 'Figure 1: sending.') + graph('b -->|stores| c', 'Figure 2: storing.'),
@@ -522,7 +553,7 @@ test('host rules need --host', { skip }, () => {
 each(
   'host-syntax',
   [fence('A -> B', 'Caption.', 'plantuml'), '::: mermaid\ngraph TB\na -->|sends| b\n:::\n\nCaption.\n'],
-  [graph('a -->|sends| b')],
+  [graph('a -->|sends| b'), picture('![A shop](shop.svg)')],
   ['--host', 'github'],
 );
 
@@ -538,6 +569,7 @@ test('azure-devops syntax', { skip }, () => {
     graph('subgraph s\nb\nend\ns -->|sends| a'),
     graph('a["<b>Bold</b>"] -->|sends| b'),
     graph('a["fa:fa-user Person"] -->|sends| b'),
+    picture('![A shop](shop.svg)'),
   ];
   for (const page of rejected) assert.ok(has('host-syntax', page, '--host', 'azure-devops'), page);
   const accepted = [
@@ -545,6 +577,7 @@ test('azure-devops syntax', { skip }, () => {
     '::: mermaid\ngraph TB\na -->|sends| b\n:::\n\nCaption.\n',
     fence('sequenceDiagram\nA-->>B: reply'),
     fence('stateDiagram-v2\nstate c <<choice>>\nIdle --> c : check'),
+    picture('![A shop](shop.png)'),
   ];
   for (const page of accepted) assert.ok(!has('host-syntax', page, '--host', 'azure-devops'), page);
 });
