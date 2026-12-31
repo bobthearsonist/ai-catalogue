@@ -1,0 +1,9 @@
+{
+  "caseId": "vault-parameter-first",
+  "pass": [
+    "```bash\nobsidian vault=\"Club Notes\" eval code=\"app.plugins.plugins.dataview.api.pages().length\"\n```"
+  ],
+  "fail": [
+    "```bash\nobsidian eval vault=\"Club Notes\" code=\"app.plugins.plugins.dataview.api.pages().length\"\n```"
+  ]
+}

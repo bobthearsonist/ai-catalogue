@@ -1,0 +1,10 @@
+{
+  "caseId": "outcome-lines",
+  "pass": [
+    "### Outcomes\n- [x] Fixed the pump timer that skipped every second watering #irrigation ✅ 2026-05-04\n\n### Next Steps\n- [ ] Order a spare valve #garden-tools 📅 2026-05-10"
+  ],
+  "fail": [
+    "### Outcomes\n- [x] Fixed the pump timer - completed 2026-05-04\n\n### Next Steps\n- [ ] Order a spare valve - due 2026-05-10",
+    "- [x] Fixed the pump timer ✅ 2026-05-04\n- [ ] Order a spare valve 📅 2026-05-10"
+  ]
+}
