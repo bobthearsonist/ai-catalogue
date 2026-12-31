@@ -7,6 +7,7 @@ Usage:
 
 PAGE is a Markdown file, a .mmd file holding one bare Mermaid diagram, or - for
 Markdown on stdin. --render draws each Mermaid diagram with the local mmdc.
+An embedded picture counts as a diagram when its source lies beside it.
 
 Exit status: 0 no errors, 1 at least one error, 2 bad usage or unreadable file.
 """
@@ -22,7 +23,8 @@ import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+from urllib.parse import unquote
 
 SEQUENCE_LIMIT = 6
 MESSAGE_LIMIT = 15
@@ -39,6 +41,11 @@ FENCE = re.compile(r"^([ \t]*)(`{3,}|~{3,})[ \t]*(.*)$")
 COLON_FENCE = re.compile(r"^([ \t]*):::[ \t]*mermaid[ \t]*$")
 INLINE_TAGS = r"</?(?:sub|sup|em|i|b|strong|small|span|p|center|figcaption)\b[^>]*>"
 NOT_PROSE = re.compile(r"^(#{1,6}(\s|$)|[-*+]\s|\d+[.)]\s|\||```|~~~|:::|</?[A-Za-z]|([-*_][ \t]*){3,}$)")
+# A line with nothing but an embedded picture, maybe inside a link, or with a title or Azure DevOps' "=WIDTHxHEIGHT".
+PICTURE = re.compile(r'''^\s*\[?!\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\(<?([^<>()\s]+)>?(?:\s+(?:"[^"]*"|=\d*x\d*))*\s*\)'''
+                     r'''(?:\]\([^()\s]*\))?\s*$''')
+# What a drawing is made from. A logo, a badge or a screenshot has none of these beside it.
+PICTURE_SOURCES = (".json", ".puml", ".plantuml", ".mmd", ".d2", ".dot", ".drawio")
 LIST_ITEM = re.compile(r"\s*(?:[-*+]|\d+[.)])\s+")
 
 GRAPH_TYPES = ("graph", "flowchart", "flowchart-elk")
@@ -115,6 +122,9 @@ class Diagram:
     captioned_above: bool = False
     closed: bool = True
     type: str = ""
+    # The alt text and the file of an embedded picture.
+    alt: str = ""
+    file: str = ""
 
 
 @dataclass
@@ -249,6 +259,33 @@ def find_diagrams(lines):
             diagrams.append(Diagram(index + 1, index + 2, body, language, colon, caption_after(lines, end),
                                     bool(NUMBERED_CAPTION.match(above.strip())), end < len(lines)))
     return diagrams
+
+
+def has_source(folder, address):
+    """Whether the file that a picture was drawn from lies beside it."""
+    path = PureWindowsPath(unquote(address))
+    # An address such as //host/a.png would make Windows ask that computer, so look only below the page's folder tree.
+    if "://" in address or path.anchor or not path.suffix:
+        return False
+    return any((folder / unquote(address)).with_suffix(suffix).is_file() for suffix in PICTURE_SOURCES)
+
+
+def find_pictures(lines, folder):
+    """The embedded pictures that are drawings, which their source beside them tells."""
+    fenced = {number for index, end, *_ in find_fences(lines) for number in range(index, end + 1)}
+    found, index = [], 0
+    while index < len(lines):
+        if index not in fenced and lines[index].lstrip().startswith("<!--"):
+            index = after_comment(lines, index)
+            continue
+        picture = None if index in fenced or in_code_block(lines, index) else PICTURE.match(lines[index])
+        if picture and has_source(folder, picture[2]):
+            above = next((line for line in reversed(lines[:index]) if line.strip()), "")
+            found.append(Diagram(index + 1, index + 1, "", "picture", caption=caption_after(lines, index),
+                                 captioned_above=bool(NUMBERED_CAPTION.match(above.strip())),
+                                 alt=picture[1], file=picture[2]))
+        index += 1
+    return found
 
 
 def check_shown_as_text(lines):
@@ -673,6 +710,12 @@ def check_caption(diagram, content):
                       "the diagram uses colour or styling and the caption does not say what it means")
 
 
+def check_picture(diagram):
+    if diagram.language == "picture" and not diagram.alt.strip():
+        yield problem(diagram.line, "warning", "no-alt-text",
+                      "the picture has no alt text: say in one sentence what it shows, for readers who can't see it")
+
+
 def joins_only(link, content):
     """The start and end of a life cycle, and the bars of a fork, are drawn without a word."""
     ends = (link.source, link.target)
@@ -874,6 +917,10 @@ def check_host(diagram, source, content, host):
     if diagram.language == "plantuml":
         yield error(diagram.line, f"{host} does not render plantuml fences: use mermaid")
         return
+    if diagram.language == "picture":
+        if host == "azure-devops" and diagram.file.lower().endswith(".svg"):
+            yield error(diagram.line, "azure-devops serves an SVG as plain text and shows no picture: embed a PNG")
+        return
     if host == "github":
         if diagram.colon_fence:
             yield error(diagram.line, "github does not render ::: mermaid: use a ```mermaid fence")
@@ -914,13 +961,14 @@ def check_diagram(diagram, args, bare):
         content = read_content(diagram, source)
         problems.extend(check_type(diagram, source))
     else:
-        diagram.type = "plantuml"
+        diagram.type = diagram.language
     # A bare .mmd file has nowhere to put a caption.
     if not diagram.closed:
         problems.append(problem(diagram.line, "warning", "unclosed-fence",
                                 "its fence is never closed, so the rest of the page is read as part of the diagram"))
     elif not bare:
         problems.extend(check_caption(diagram, content))
+    problems.extend(check_picture(diagram))
     problems.extend(check_links(diagram, content))
     problems.extend(check_syntax(content))
     problems.extend(check_labels(content))
@@ -1023,15 +1071,18 @@ def is_bare(path):
 
 
 def check_page(path, text, args, stem):
-    bare = is_bare(path)
-    diagrams = [Diagram(1, 1, text, "mermaid")] if bare else find_diagrams(text.split("\n"))
+    bare, lines = is_bare(path), text.split("\n")
+    diagrams = [Diagram(1, 1, text, "mermaid")] if bare else sorted(
+        find_diagrams(lines) + find_pictures(lines, Path(path).parent), key=lambda diagram: diagram.line)
     checked = [check_diagram(diagram, args, bare) for diagram in diagrams]
     entries, found = [entry for entry, _ in checked], [own for _, own in checked]
     problems = [*check_numbering(diagrams), *check_same_look(diagrams)]
     if not bare:
-        problems.extend(check_shown_as_text(text.split("\n")))
+        problems.extend(check_shown_as_text(lines))
     if args.require_diagram and not diagrams:
-        problems.append(problem(1, "error", "no-diagram", "the page has no diagram"))
+        problems.append(problem(1, "error", "no-diagram",
+                                "the page has no diagram: a picture counts when it has a line of its own "
+                                "and its source lies beside it"))
     if args.render:
         problems.extend(render_page(diagrams, entries, found, stem, args.render))
     problems.extend(item for own in found for item in own)

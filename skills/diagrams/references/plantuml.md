@@ -1,8 +1,9 @@
 # PlantUML
 
 Same questions and same colours. GitHub and Azure DevOps don't render PlantUML, so
-embed an `.svg` there and keep the `.puml` beside it. `check_diagrams.py` reads
-only Mermaid, so check a PlantUML drawing's labels, size and caption by eye.
+embed an `.svg` on GitHub or a `.png` (`plantuml -tpng`) on Azure DevOps, and keep
+the `.puml` beside it. `check_diagrams.py` reads only its caption, so check the
+labels and the size by eye.
 
 ```text
 @startuml

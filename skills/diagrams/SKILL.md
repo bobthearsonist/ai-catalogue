@@ -144,7 +144,8 @@ only what was asked. Never drop a drawing without saying so.
 
 Keep the source inline in the page, in a language its host renders. When the host
 can't render what the drawing needs, such as PlantUML on GitHub, save the source
-and its `.svg` side by side and embed the SVG.
+and its `.svg` side by side and embed the SVG. Azure DevOps serves an SVG as plain
+text, so embed a `.png` there.
 
 - **PlantUML:** load [plantuml.md](references/plantuml.md) when the repository
   already uses it, or when Mermaid can't lay the drawing out.
