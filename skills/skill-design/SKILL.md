@@ -1,10 +1,11 @@
 ---
 name: skill-design
 description: >-
-  Design, review, or refactor AI agent skills (SKILL.md). Use before answering
-  questions or making changes involving skill authoring principles, what
-  belongs in a skill vs README/docs/config/AGENTS.md/company overlays,
-  durability, runtime instructions, side-effect boundaries, or skill evals.
+  Design, review, test, or refactor AI agent skills (SKILL.md). Use before
+  answering questions or making changes involving skill authoring principles,
+  what belongs in a skill vs README/docs/config/AGENTS.md/company overlays,
+  durability, runtime instructions, side-effect boundaries, or skill evals, and
+  before testing a skill or judging from its runs whether it is worth having.
 ---
 
 # Skill Design
