@@ -2,19 +2,19 @@
 name: plan-docs
 description: >-
   Use before creating, updating, closing or deleting an implementation plan, a
-  PLAN.md or any file under plans/, including when one step is finished or a
-  goal is dropped. Also when asked to design, plan, write up or start work that
-  takes several pull requests or commits, to pick up where earlier work left
-  off, what is left to do, or which plans or goals are in flight or finished.
-  Shows the change in drawings and says when a plan is deleted. A single PR or
-  commit needs no plan.
+  PLAN.md or any file under plans/, including when one step is finished or a goal is
+  dropped. Also when work takes several pull requests, when a change needs something
+  done on other machines or checkouts, to pick up where earlier work left off, or
+  when asked which goals are in flight. Shows the change in drawings and says when a
+  plan is deleted. Any other single PR or commit needs no plan.
 ---
 
 # Plan docs
 
 A **change** is one merged PR or direct commit. A **goal** is an outcome that
 takes several changes; its plan lists them as steps. One plan per goal. A
-single change, or a one-off working file such as a rebase plan, gets no plan.
+single change, or a one-off working file such as a rebase plan, gets no plan,
+unless other machines have to act on it (see below).
 
 **A plan that exists is in progress:** it is deleted when its goal finishes or
 is dropped, so treat every plan you find as live work without opening it.
@@ -64,6 +64,28 @@ the change before reading about it.
 The plan must let a new session resume the goal from it alone, show only the
 current state (edit in place; git has the history), and hold no findings or
 retrospective: route what you learn per `persistent-docs` when you learn it.
+
+## When other machines have to act
+
+A change that reaches a machine by a normal pull needs nothing here. When someone
+has to do something there (a setting, an install, a checkout to reset), the plan is
+how that machine finds out. That holds for a single change too.
+
+1. **Put the plan in a pull request on the upstream repository that those machines
+   pull**, before the change that needs it or together with it. Say in the first
+   sentence of the pull request who has to act, and what breaks if they update first.
+2. **Add a section "Set up a machine"** with one part for each kind of machine: it
+   uses the thing, it doesn't, it has already updated. Give exact commands, and a
+   check whose output shows that it worked.
+3. **Order the steps so that nothing is ever missing:** set the new thing up and see it
+   work, then remove the old one. The step that removes it waits for every machine,
+   since some update by themselves.
+4. **In a public repository, scrub it.** Name no machine, person, employer, account or
+   private repository, and describe the kind of machine instead. Check the diff, the
+   commit messages and the pull request text.
+
+On the other side: before you update or set up a machine, read the plans in
+`plans/` and in open pull requests of the repositories it uses.
 
 ## When a step lands
 
