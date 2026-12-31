@@ -4,9 +4,9 @@ description: >-
   Save AI session summaries and daily-note entries to the user's Obsidian vaults,
   with their contexts, templates, Tasks format and tags. Use when every item on the
   session's todo list is completed, when the user wraps up or asks for a session
-  summary, and for a daily note, a project hub note or its status, choosing a vault
-  or context, or a Dataview query. For other Obsidian CLI commands or Markdown
-  syntax, use obsidian:obsidian-cli and obsidian:obsidian-markdown.
+  summary, and for a daily note, a project hub note or its status, an infographic in
+  a note, choosing a vault or context, or a Dataview query. For other Obsidian CLI
+  commands or Markdown syntax, use obsidian:obsidian-cli and obsidian:obsidian-markdown.
 ---
 
 # Obsidian Notes
@@ -131,6 +131,21 @@ Check the vault's existing tags before choosing tags. Command syntax for `tags` 
 - Prefer tags the vault already uses (see *Count tags from the metadata cache* above) to keep naming consistent.
 - If unsure between similar tags, check usage with `obsidian vault="$VAULT" tag name="#tag" verbose`.
 - Only create a new tag when no close existing tag is found.
+
+## Embedding Infographics and Diagrams
+
+The `diagrams` skill draws them; this section puts the result in a note. Concept maps, daily overviews and session visuals come from `visual-notes` instead.
+
+1. Copy the HTML and the SVG into the note's folder.
+2. Embed the SVG with `![[<name>.svg]]`. It needs no absolute path, so it also works on other devices that have the vault.
+3. Embed the HTML only when the reader should interact with it. `![[<name>.html]]` gives just an attachment link, so use an iframe with the absolute path and `%20` for spaces:
+
+   ```html
+   <iframe src="file:///<absolute path>/<name>.html" width="100%" height="600" style="border:none"></iframe>
+   ```
+
+   - Run the `diagrams` skill's `scripts/inline-deps.py` on the HTML first. In Obsidian the page can't load other files from its folder, and a script from a CDN is missing offline.
+   - The iframe shows only in the desktop app, on a computer that has the file at that path. A vault on a network share shows it blank.
 
 ## Project Hub Notes
 
