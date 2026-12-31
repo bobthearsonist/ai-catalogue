@@ -4,8 +4,8 @@
 # half-hour marks on which 5-hour usage windows reset. The checker spends no usage unless a session
 # is actually paused, so the interval only decides how soon after a reset a session is nudged.
 #
-# The task runs the checker from ~/.claude/usage-resume, so link or copy resume-after-limit.mjs
-# there first; the checker keeps its state, log and heartbeat in that same folder.
+# The task runs the copy in ~/.claude/usage-gate, which the plugin keeps up to date. The checker
+# keeps its own state, log and heartbeat in ~/.claude/usage-resume.
 #
 # Run as the normal (non-elevated) user whose Claude Code sessions should be resumed:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File register-task.ps1
@@ -18,7 +18,7 @@ param(
         $fnmDefault = Join-Path $env:APPDATA 'fnm\aliases\default\node.exe'
         if (Test-Path $fnmDefault) { $fnmDefault } else { (Get-Command node -ErrorAction Stop).Source }
     ),
-    [string]$Script = (Join-Path $env:USERPROFILE '.claude\usage-resume\resume-after-limit.mjs'),
+    [string]$Script = (Join-Path $env:USERPROFILE '.claude\usage-gate\resume-after-limit.mjs'),
     [string]$TaskName = 'Claude usage-limit resume'
 )
 

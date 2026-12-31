@@ -27,13 +27,28 @@ You need a claude.ai subscription and Bash, which on Windows comes with Git.
 Agents can't do these for you: the gate refuses their changes to its files. That stops an agent
 that reaches for them, not a script written to get around it.
 
+## Wake the sessions it stopped (optional)
+
+A stopped session doesn't start again by itself. `resume-after-limit.mjs` tells the ones still
+waiting to continue once the 5-hour limit has reset, and also those that ran into Claude Code's
+own 5-hour limit. It leaves out sessions you unlocked and sessions stopped by the weekly limit.
+
+It needs Node, and you have to schedule it yourself:
+
+- **Windows:** run this once in PowerShell. It checks every 30 minutes.
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File "$HOME\.claude\usage-gate\register-task.ps1"
+  ```
+- **macOS and Linux:** have launchd or cron run `node ~/.claude/usage-gate/resume-after-limit.mjs`
+  every 30 minutes.
+
+Add `--dry-run` to see which sessions it would message. All of them start again in the same check,
+so many waiting sessions can use up the new window quickly.
+
 ## Good to know
 
 - A session that is already writing an answer finishes it. The gate acts on the next message
   or tool call.
-- A stopped session doesn't start again by itself when the limit resets. Its ID stays in
-  `~/.claude/usage-gate/stopped/`, with when it stopped and when the limit resets, until it goes
-  on or you unlock it. A script of your own can use that to message the ones still waiting.
 - Usage is only as fresh as the last status line update, so you can pass 90% by a little.
 - If a limit is reset early, the old percentage stays until the time it was due to reset.
   Delete `~/.claude/usage-gate/state` to clear it.
