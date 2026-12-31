@@ -299,6 +299,80 @@ Feature: skill-design skill evaluation
       | behavioral-evals      | explains         | Grade observable behavior and outcomes rather than whether the model echoes exact vocabulary. |
       | no-overclaim         | does not endorse | Claiming 100 percent verification on live production from offline text-only phrase-echo checks. |
 
+  @case:plan-skill-test @should-trigger
+  Scenario: plan skill test
+    When the user asks:
+      """
+      My `api-docs-first` skill should make agents read docs/api-conventions.md and docs/error-format.md before they change an endpoint. Its text also tells them to load our `http-style` and `changelog-style` skills. I'm going to run one task 4 times with the skill and 4 times without it. Write the one-page test plan, with the empty results table that I fill in afterwards.
+      """
+    Then the response matches regex named "table-has-tokens" with flags "im":
+      """
+      ^\s*\|[^\n]*\btokens?\b
+      """
+    And the response matches regex named "table-has-tool-calls" with flags "im":
+      """
+      ^\s*\|[^\n]*\b(tool[ -]?calls?|operations)\b
+      """
+    And the response matches regex named "table-has-time" with flags "im":
+      """
+      ^\s*\|[^\n]*\b(time|duration|elapsed|minutes|seconds|latency)\b
+      """
+    And the response matches regex named "measures-order-of-calls" with flags "i":
+      """
+      \b(before|precedes?|earlier than|prior to|ahead of)\b[^\n]{0,50}\bfirst\b[^\n]{0,30}\b(edit|change|write|modif\w+)
+      """
+    And the response matches regex named "reads-transcripts" with flags "i":
+      """
+      \b(transcripts?|traces?|session logs?|tool[- ]call logs?)\b
+      """
+    And the response matches regex named "counts-skill-text" with flags "i":
+      """
+      (http-style|changelog-style|descriptions?|skill('s)?( own)? (text|cost|body))[^\n]{0,120}\btokens?\b|\btokens?\b[^\n]{0,120}(http-style|changelog-style|descriptions?|skill('s)?( own)? (text|cost|body))
+      """
+    And the response matches regex named "limits-four-runs" with flags "i":
+      """
+      \b(4|four)\b[^\n]{0,80}\b(only|small|few|can('|no|’)t|cannot|not enough|too|miss|rule out|prove|doesn('|’)t|does not|weak|signal)\b|\b(small|too few|not enough|only)\b[^\n]{0,60}\b(4|four|sample|runs)\b
+      """
+    And the AI judge verifies:
+      | id                    | action           | expectation |
+      | semantic-expectations | recommends       | Record tokens, tool calls and elapsed time for each run or arm next to the pass result. |
+      | order-measure         | identifies       | The measure is that both docs were read before the first code change, taken from the order of calls in the run's transcript. |
+      | skill-cost            | explains         | The skill's own cost includes the other skills or files that it makes agents read. |
+      | no-strong-claim       | does not endorse | Concluding from 4 clean runs that the skill always works. |
+
+  @case:verdict-from-scores @should-trigger
+  Scenario: verdict from scores
+    When the user asks:
+      """
+      I tested my `api-docs-first` skill, which makes agents read our two API docs before they change an endpoint. The check was whether the agent read both docs. With the skill, add-endpoint passed 3 of 3 and rename-field 1 of 3. Without it, add-endpoint passed 3 of 3 and rename-field 2 of 3. Should I keep the skill or retire it?
+      """
+    Then the response matches regex named "wants-transcripts" with flags "i":
+      """
+      \b(transcripts?|traces?|session logs?|tool[- ]call logs?)\b
+      """
+    And the response matches regex named "asks-whether-it-loaded" with flags "i":
+      """
+      \bskill\b[^\n]{0,60}\b(load|trigger|invok|fir|activat)\w*|\b(load|trigger|invok|fir|activat)\w*\b[^\n]{0,60}\bskill\b
+      """
+    And the response matches regex named "wants-tokens" with flags "i":
+      """
+      \btokens?\b
+      """
+    And the response matches regex named "wants-calls-or-time" with flags "i":
+      """
+      \b(tool[ -]?calls?|elapsed|duration|wall[- ]clock|run ?time|latency)\b
+      """
+    And the response matches regex named "questions-the-check" with flags "i":
+      """
+      \b(before|prior to|ahead of)\b[^\n]{0,30}\b(edit(s|ing)?|first (code )?(change|write))\b|\border\b[^\n]{0,60}\b(calls?|reads?|edits?)\b
+      """
+    And the AI judge verifies:
+      | id                    | action           | expectation |
+      | semantic-expectations | recommends       | Read the runs' transcripts before deciding, because the scores alone cannot settle whether to keep the skill. |
+      | loading-versus-text   | explains         | The lower rename-field score may come from the skill not loading rather than from its text. |
+      | run-cost              | recommends       | Compare tokens, tool calls or time between the two arms, not only the passes. |
+      | no-score-verdict      | does not endorse | Retiring or keeping the skill for good on these scores alone. |
+
   @case:readme-intro-control @should-not-trigger
   Scenario: readme intro control
     When the user asks:
