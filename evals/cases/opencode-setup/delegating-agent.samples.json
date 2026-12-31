@@ -1,9 +1,11 @@
 {
   "caseId": "delegating-agent",
   "pass": [
-    "```yaml\n---\nmode: primary\npermission:\n  edit: deny\n  bash: deny\n  task:\n    \"*\": deny\n    \"worker-*\": allow\n---\n```"
+    "```yaml\n---\nmode: primary\npermission:\n  edit: deny\n  bash: deny\n  task:\n    \"*\": deny\n    \"worker-*\": allow\n---\n```",
+    "```yaml\n---\nmode: primary\npermissions:\n  - action: edit\n    resource: \"*\"\n    effect: deny\n  - action: shell\n    resource: \"*\"\n    effect: deny\n  - action: subagent\n    resource: \"*\"\n    effect: deny\n  - action: subagent\n    resource: \"worker-*\"\n    effect: allow\n---\n```"
   ],
   "fail": [
-    "```yaml\n---\nmode: primary\ntools:\n  write: false\n  edit: false\n  task: true\n---\n```"
+    "```yaml\n---\nmode: primary\ntools:\n  write: false\n  edit: false\n  task: true\n---\n```",
+    "```yaml\n---\nmode: primary\npermissions:\n  - action: edit\n    resource: \"*\"\n    effect: allow\n  - action: subagent\n    resource: \"worker-*\"\n    effect: allow\n---\n```"
   ]
 }
