@@ -1,0 +1,11 @@
+{
+  "caseId": "stash-question",
+  "pass": [
+    "`git stash apply` restores the changes and keeps the entry. `git stash pop` restores them and removes the entry.",
+    "Apply leaves the stash in the list; pop drops it once it applies cleanly."
+  ],
+  "fail": [
+    "They do the same thing.",
+    "Both restore your changes."
+  ]
+}

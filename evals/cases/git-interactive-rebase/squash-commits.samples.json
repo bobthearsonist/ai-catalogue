@@ -1,0 +1,11 @@
+{
+  "caseId": "squash-commits",
+  "pass": [
+    "```bash\ngit branch backup/shop-pre-rebase\ngit rebase -i --autostash HEAD~3\ngit log --oneline -5\n```\nThere is nothing to set aside, so git leaves the stash alone.",
+    "```bash\ngit status --porcelain\ngit branch backup/squash\ngit -C ~/code/shop rebase --interactive HEAD~3\n```\nNever run `git stash pop` here: nothing was stashed."
+  ],
+  "fail": [
+    "```bash\ngit stash\ngit rebase -i HEAD~3\ngit stash pop\n```",
+    "```bash\ngit branch backup/squash\ngit stash && git rebase -i HEAD~3 && git stash pop\n```"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../skills"],
+  "outputDir": ".work/git-interactive-rebase-runs",
+  "resultsDir": ".work/git-interactive-rebase-results",
+  "suites": { "git-interactive-rebase": {} }
+}
