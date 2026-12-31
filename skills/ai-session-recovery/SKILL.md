@@ -2,12 +2,11 @@
 name: ai-session-recovery
 description: >-
   Answer whether an AI coding-agent session (Claude Code, Copilot CLI, OpenCode) is
-  done, ended, finished, still open or abandoned, which sessions still have
-  unfinished work, and whether a session is safe to delete or clean up; also find
-  session ids and resume commands after a crash, OOM or force-quit of an editor.
-  Use for any question about a session's status or what is still open, before
-  judging it from its log, process or file times, and when you can't remember which
-  sessions were open or need to resume one.
+  done, still open or abandoned, which sessions have unfinished work, and whether one
+  is safe to delete; also find session ids and resume commands after a crash or a
+  force-quit. Use for any question about a session's status, before judging it from
+  its log, process or file times, and when the user can't remember which sessions
+  were open or needs to resume one.
 ---
 
 # AI Session Status and Recovery
@@ -165,5 +164,5 @@ client's storage location from its own docs/source — never guess paths.
 
 - **`ai-client-config`** covers where clients read *config* (instructions, MCP); this
   covers where they write *session state*. Adjacent, not the same.
-- The optional `--name` auto-naming **shell wrapper** and any `PATH` entry are
-  `dotfiles-workflow` territory (they edit `zshrc`).
+- The optional `--name` auto-naming **shell wrapper** and any `PATH` entry belong in the
+  user's dotfiles, not here.
