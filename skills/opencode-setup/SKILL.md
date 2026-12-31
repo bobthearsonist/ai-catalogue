@@ -5,22 +5,33 @@ description: Configure OpenCode and find out why a setting has no effect. Use wh
 
 # OpenCode setup
 
-The [official docs](https://opencode.ai/docs/) own the syntax: [config](https://opencode.ai/docs/config/),
-[permissions](https://opencode.ai/docs/permissions/), [agents](https://opencode.ai/docs/agents/),
-[skills](https://opencode.ai/docs/skills/). Read the page for what you're changing, because names
+The [official docs](https://opencode.ai/docs/) own the syntax and the file locations:
+[config](https://opencode.ai/docs/config/), [permissions](https://opencode.ai/docs/permissions/),
+[agents](https://opencode.ai/docs/agents/), [skills](https://opencode.ai/docs/skills/). Read the page for what you're changing, because names
 and defaults have changed between versions. This skill covers what goes wrong.
 
-## Where things are
+## Check the version
 
-| Item | For every project | For one project |
-|---|---|---|
-| Config | `~/.config/opencode/opencode.json` | `opencode.json` |
-| Agents | `~/.config/opencode/agents/` | `.opencode/agents/` |
-| Skills | `~/.config/opencode/skills/`, also `~/.claude/skills/` | `.opencode/skills/`, also `.claude/skills/` |
-| Commands | `~/.config/opencode/commands/` | `.opencode/commands/` |
+`opencode --version` decides which names are right. The docs above describe version 2; version 1 has
+[its own](https://opencode.ai/v1/docs/). The examples here use the version 1 names. Version 2 still
+reads them, but version 1 doesn't know the new ones:
 
-Config files are merged, not replaced, so a setting can come from another file than the one you
-are reading. Sessions are in `~/.local/share/opencode/opencode.db`. Never edit it.
+| Version 1 | Version 2 |
+|---|---|
+| `permission`, a map per tool | `permissions`, one ordered list of `action`, `resource` and `effect` |
+| `bash` | `shell` |
+| `task` | `subagent` |
+
+Never mix both in one agent file: version 2 then ignores the old fields.
+
+## Files
+
+- Config files are merged, not replaced, so a setting can come from another file than the one you
+  are reading.
+- Folder names are plural (`agents/`, `commands/`, `skills/`), but the old singular ones still load.
+  A forgotten `agent/` folder can hold another copy of the agent you are editing.
+- Skills also load from `~/.claude/skills/` and the project's `.claude/skills/`.
+- Sessions are in `~/.local/share/opencode/opencode.db`. Never edit it.
 
 ## Permissions
 

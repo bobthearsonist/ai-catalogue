@@ -23,15 +23,26 @@ Feature: opencode-setup skill evaluation
       """
     Then the response matches regex named "denies-edit" with flags "":
       """
-      edit:\s*["\']?deny
+      edit:\s*["']?deny|action:\s*["']?edit\b[\s\S]{0,40}?effect:\s*["']?deny
       """
     And the response matches regex named "allows-the-workers" with flags "":
       """
-      task:
+      task:|action:\s*["']?subagent\b
       """
     And the response does not match regex named "no-deprecated-tools" with flags "m":
       """
       ^tools:
+      """
+
+  @case:names-of-version-2 @should-trigger
+  Scenario: a rule copied from the docs of the other version
+    When the user asks:
+      """
+      I run OpenCode 1.19. To be asked before every shell command, I copied {"permissions":[{"action":"shell","resource":"*","effect":"ask"}]} from the OpenCode docs into my opencode.json, but it doesn't work. What should it be? Show the JSON, keep it short.
+      """
+    Then the response matches regex named "version-1-names" with flags "":
+      """
+      "permission"\s*:\s*\{\s*"bash"\s*:\s*(?:"ask"|\{\s*"\*"\s*:\s*"ask")
       """
 
   @case:windows-shell @should-trigger
