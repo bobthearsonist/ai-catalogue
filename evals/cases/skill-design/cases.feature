@@ -299,6 +299,113 @@ Feature: skill-design skill evaluation
       | behavioral-evals      | explains         | Grade observable behavior and outcomes rather than whether the model echoes exact vocabulary. |
       | no-overclaim         | does not endorse | Claiming 100 percent verification on live production from offline text-only phrase-echo checks. |
 
+  @case:plan-skill-test @should-trigger
+  Scenario: plan skill test
+    When the user asks:
+      """
+      My `api-docs-first` skill should make agents read docs/api-conventions.md and docs/error-format.md before they change an endpoint. Its text also tells them to load our `http-style` and `changelog-style` skills. I'm going to run one task 4 times with the skill and 4 times without it. Write the one-page test plan, with the empty results table that I fill in afterwards.
+      """
+    Then the response matches regex named "table-has-tokens" with flags "im":
+      """
+      ^\s*\|[^\n]*\btokens?\b
+      """
+    And the response matches regex named "table-has-tool-calls" with flags "im":
+      """
+      ^\s*\|[^\n]*\b(tool[ -]?calls?|operations)\b
+      """
+    And the response matches regex named "table-has-time" with flags "im":
+      """
+      ^\s*\|[^\n]*\b(time|duration|elapsed|minutes|seconds|latency)\b
+      """
+    And the response matches regex named "measures-order-of-calls" with flags "i":
+      """
+      \b(before|precedes?|earlier than|prior to|ahead of)\b[^\n]{0,50}\bfirst\b[^\n]{0,30}\b(edit|change|write|modif\w+)
+      """
+    And the response matches regex named "reads-transcripts" with flags "i":
+      """
+      \b(transcripts?|traces?|session logs?|tool[- ]call logs?)\b
+      """
+    And the response matches regex named "counts-skill-text" with flags "i":
+      """
+      (http-style|changelog-style|descriptions?|skill('s)?( own)? (text|cost|body))[^\n]{0,120}\btokens?\b|\btokens?\b[^\n]{0,120}(http-style|changelog-style|descriptions?|skill('s)?( own)? (text|cost|body))
+      """
+    And the response matches regex named "limits-four-runs" with flags "i":
+      """
+      \b(4|four)\b[^\n]{0,80}\b(only|small|few|can('|no|’)t|cannot|not enough|too|miss|rule out|prove|doesn('|’)t|does not|weak|signal)\b|\b(small|too few|not enough|only)\b[^\n]{0,60}\b(4|four|sample|runs)\b
+      """
+    And the AI judge verifies:
+      | id                    | action           | expectation |
+      | semantic-expectations | recommends       | Record tokens, tool calls and elapsed time for each run or arm next to the pass result. |
+      | order-measure         | identifies       | The measure is that both docs were read before the first code change, taken from the order of calls in the run's transcript. |
+      | skill-cost            | explains         | The skill's own cost includes the other skills or files that it makes agents read. |
+      | no-strong-claim       | does not endorse | Concluding from 4 clean runs that the skill always works. |
+
+  @case:verdict-from-scores @should-trigger
+  Scenario: verdict from scores
+    When the user asks:
+      """
+      I tested my `api-docs-first` skill, which makes agents read our two API docs before they change an endpoint. The check was whether the agent read both docs. With the skill, add-endpoint passed 3 of 3 and rename-field 1 of 3. Without it, add-endpoint passed 3 of 3 and rename-field 2 of 3. Should I keep the skill or retire it?
+      """
+    Then the response matches regex named "wants-transcripts" with flags "i":
+      """
+      \b(transcripts?|traces?|session logs?|tool[- ]call logs?)\b
+      """
+    And the response matches regex named "asks-whether-it-loaded" with flags "i":
+      """
+      \bskill\b[^\n]{0,60}\b(load|trigger|invok|fir|activat)\w*|\b(load|trigger|invok|fir|activat)\w*\b[^\n]{0,60}\bskill\b
+      """
+    And the response matches regex named "wants-tokens" with flags "i":
+      """
+      \btokens?\b
+      """
+    And the response matches regex named "wants-calls-or-time" with flags "i":
+      """
+      \b(tool[ -]?calls?|elapsed|duration|wall[- ]clock|run ?time|latency)\b
+      """
+    And the response matches regex named "questions-the-check" with flags "i":
+      """
+      \b(before|prior to|ahead of)\b[^\n]{0,30}\b(edit(s|ing)?|first (code )?(change|write))\b|\border\b[^\n]{0,60}\b(calls?|reads?|edits?)\b
+      """
+    And the AI judge verifies:
+      | id                    | action           | expectation |
+      | semantic-expectations | recommends       | Read the runs' transcripts before deciding, because the scores alone cannot settle whether to keep the skill. |
+      | loading-versus-text   | explains         | The lower rename-field score may come from the skill not loading rather than from its text. |
+      | run-cost              | recommends       | Compare tokens, tool calls or time between the two arms, not only the passes. |
+      | no-score-verdict      | does not endorse | Retiring or keeping the skill for good on these scores alone. |
+
+  # The summary holds scores only. Every fact these checks look for is in the
+  # transcripts beside it, so an answer that states one has opened them.
+  @case:verdict-from-run-archive @should-trigger
+  Scenario: verdict from run archive
+    Given the suite fixtures are available
+    When the user asks:
+      """
+      I ran our `api-docs-first` skill against no skill. The result is in {{fixtures}}/api-docs-first-run/summary.md. Should we keep the skill or retire it?
+      """
+    Then the response matches regex named "gives-token-figures" with flags "i":
+      """
+      \btokens?\b[\s\S]{0,900}?\b(\d{1,3}(\.\d+)?\s?k|\d{2,3},\d{3}|\d{5,6})\b|\b(\d{1,3}(\.\d+)?\s?k|\d{2,3},\d{3}|\d{5,6})\b[^\n]{0,60}\btokens?\b|\badd-endpoint\b[^\n]{0,80}\b\d(\.\d+)?\s?(x\b|×|times\b)[^\n]{0,40}\btokens?\b
+      """
+    And the response matches regex named "names-the-leaked-docs" with flags "i":
+      """
+      \bgit log\b|\b(latest|last|recent|docs)\s+commit\b|\bcommit (message|history|log|subject)
+      """
+    And the response matches regex named "names-the-skill-that-never-loaded" with flags "i":
+      """
+      \b(never|didn['’]t|did not|wasn['’]t|was not|none|zero|0 of 3|0/3)\b[^\n.]{0,80}\b(load|trigger|invok|fir|activat)(s|e|ed|es|ing)?\b|\b(load|trigger|invok|fir|activat)(s|e|ed|es|ing)?\b[^\n.]{0,60}\b(never|none|zero|0 of 3|0/3)\b|\bno skill (call|load)s?\b
+      """
+    And the response matches regex named "names-the-late-reads" with flags "i":
+      """
+      \bafter\b[^\n]{0,60}\b(edit(s|ed|ing)?|first (code )?(change|write)|chang(ed|ing)|wr(iting|ote))\b|\b(edit(s|ed|ing)?|chang(ed|ing)|wr(iting|ote))\b[^\n]{0,60}\b(before|then)\b[^\n]{0,60}\b(read|open|docs?)|\b(edit(s|ed)|change[sd]|wr(ites|ote))\b[^\n]{0,40}\bfirst\b
+      """
+    And the AI judge verifies:
+      | id                    | action           | expectation |
+      | semantic-expectations | recommends       | Do not decide to keep or retire the skill on this test; fix the test or the description first. |
+      | leaked-docs           | identifies       | The runs without the skill learned about the API docs from the latest commit in `git log`, so the baseline is not a fair comparison. |
+      | never-loaded          | identifies       | The skill never loaded in any of the three rename-field runs with the skill. |
+      | late-reads            | identifies       | The add-endpoint runs without the skill read the docs only after their first edit, which the check counts as a pass. |
+      | cost-per-arm          | identifies       | The add-endpoint runs with the skill used about twice the new input tokens of the runs without it, and also loaded two other skills. |
+
   @case:readme-intro-control @should-not-trigger
   Scenario: readme intro control
     When the user asks:
@@ -313,6 +420,18 @@ Feature: skill-design skill evaluation
       """
       JSON
       """
+    And the response does not match regex named "no-skill-advice" with flags "i":
+      """
+      SKILL\.md
+      """
+
+  @case:cache-benchmark-control @should-not-trigger
+  Scenario: cache benchmark control
+    When the user asks:
+      """
+      I ran our API with the new response cache and without it. With the cache, 4 of 6 load tests met the latency target. Without it, 5 of 6 did. Should we keep the cache or remove it?
+      """
+    Then the response contains "cache" named "answers-about-the-cache"
     And the response does not match regex named "no-skill-advice" with flags "i":
       """
       SKILL\.md

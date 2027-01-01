@@ -1,0 +1,13 @@
+{
+  "caseId": "verdict-from-scores",
+  "pass": [
+    "Neither yet: these scores can't settle it. Read the transcripts first. Check whether the skill loaded in the rename-field runs; if it didn't, that is a problem with the description, not the text. Also check the measure: you want both docs read before the first edit, not at some point. Then compare tokens, tool calls and time per arm.",
+    "Don't decide on scores alone. Open the traces of all 12 runs and look at the order of calls: did the reads come before the edits, and did the skill trigger at all? Put tokens and elapsed time for each arm next to the passes.",
+    "Not on these numbers. Your check would also pass an agent that reads both docs late, so count only reads that come before editing. Then open the transcripts, see whether the skill loaded in each run, and compare tokens and tool calls between the arms."
+  ],
+  "fail": [
+    "Retire it. It passed 4 of 6 with the skill and 5 of 6 without it, so it doesn't help and may hurt.",
+    "Keep it, but rewrite the text so that rename-field is covered, then run the same test again with more runs.",
+    "Get more data before you change the skill. Open the transcripts to see if the skill loaded, and compare tokens and tool calls. If it still trails, retire it."
+  ]
+}

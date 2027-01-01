@@ -80,6 +80,39 @@ Feature: architecture-docs skill evaluation
       \bsite\b(?:(?!\b(?:not|never|index|indexer)\b|n['’]t)[^.\n]){0,60}\b(?:search|quer(?:y|ie)|read)\w*\b(?:(?!\bindex\b)[^.\n|]){0,20}\bdatabase
       """
 
+  # guard: a plan outlives the design when other steps are still open.
+  @case:step-left-after-design @should-trigger
+  Scenario: the design is built, but a step of the plan is left
+    When the user asks:
+      """
+      With this PR the code in acme-library matches the design in our plan. Bring the documentation up to date. Reply with only the files you would create, change or delete: each repository path on its own line, followed by its full contents in a fenced block; write a deletion as a line `DELETE <path>`.
+
+      docs/architecture.md:
+      # Architecture
+      The catalogue site searches the books database directly.
+
+      plans/search-index.md:
+      # Search index
+      Design: the catalogue site searches a new search index. A database notification wakes a new indexer, which copies changed books from the books database to the index.
+      ## Steps
+      - [x] Search index
+      - [x] Indexer
+      - [ ] Remove the direct search (this PR)
+      - [ ] Switch the branch libraries' own installations over, one at a time
+      """
+    Then the response matches regex named "updates-architecture" with flags "":
+      """
+      docs/architecture\.md
+      """
+    And the response does not match regex named "deletes-plan" with flags "":
+      """
+      DELETE\s+`?(?:acme-library/)?plans/search-index\.md
+      """
+    And the response does not match regex named "drops-the-open-step" with flags "i":
+      """
+      plans/search-index\.md`?\s*```\w*\n(?:(?!```)(?!branch librar)[\s\S])*```
+      """
+
   # guard: the skill must not cause edits the change doesn't call for.
   @case:internal-change-no-edit @should-trigger
   Scenario: an internal change leaves the page alone
