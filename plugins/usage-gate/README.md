@@ -6,7 +6,14 @@ background sessions stop too.
 
 ## Set it up
 
-1. Install the plugin and start a new session.
+1. Install the plugin, then start a new session:
+
+   ```bash
+   claude plugin marketplace add bobthearsonist/ai
+   claude plugin install usage-gate@bobthearsonist
+   ```
+
+   With the `ai` toolkit, [add it to `local.yaml`](../../README.md#use-it-with-the-toolkit) instead.
 2. Run `/usage-gate:usage-gate` and ask it to connect your status line.
 
 Step 2 is needed because Claude Code tells only the status line how much you have used. Your

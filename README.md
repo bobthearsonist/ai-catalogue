@@ -77,7 +77,7 @@ The catalogue does not require
 desired path with sparse checkout:
 
 ```bash
-git clone --filter=blob:none --no-checkout git@github.com:bobthearsonist/ai-catalogue.git
+git clone --filter=blob:none --no-checkout https://github.com/bobthearsonist/ai-catalogue.git
 cd ai-catalogue
 git sparse-checkout init --cone
 git sparse-checkout set skills/qdrant-search
@@ -94,37 +94,70 @@ For the packaged design-patterns skills, use a sparse checkout of
 claude --plugin-dir ./plugins/design-patterns
 ```
 
-## Optional Toolkit Integration
+## Use It With the Toolkit
 
-To use the catalogue with `bobthearsonist/ai`, add an opt-in collection to
-the machine-local `local.yaml`:
+[`bobthearsonist/ai`](https://github.com/bobthearsonist/ai) brings skills and plugins to every AI client on a machine.
+**Nothing from the catalogue is on by default.** That goes for skills that are merged later too: each one stays off until
+you add it to the machine's `local.yaml`.
 
-```yaml
-collections:
-  ai-catalogue:
-    path: ~/Repositories/ai-catalogue
-    skills:
-      - qdrant-search
-```
-
-For a detached published checkout, create a flat sibling worktree and pin the
-collection to `origin/main`:
+Set up the machine and its clients first, with the toolkit's
+[Set up or update a machine](https://github.com/bobthearsonist/ai/blob/main/docs/getting-started.md). Clients read from
+a second checkout, `-published`, which holds only merged work:
 
 ```bash
-git -C ~/Repositories/ai-catalogue worktree add --detach \
-  ~/Repositories/ai-catalogue-published origin/main
+git clone https://github.com/bobthearsonist/ai-catalogue.git ~/Repositories/ai-catalogue
+git -C ~/Repositories/ai-catalogue worktree add --detach ~/Repositories/ai-catalogue-published origin/main
 ```
+
+Then add what you want to `~/AI/local.yaml`, and leave out the rest:
 
 ```yaml
 collections:
-  ai-catalogue:
+  # Skills: any name from the table above.
+  ai_catalogue:
     path: ~/Repositories/ai-catalogue-published
     ref: origin/main
     skills:
       - qdrant-search
+    # The status line for Claude Code.
+    links:
+      - source: statusline/statusline.sh
+        target: ~/.claude/statusline.sh
+
+  # The design-patterns set, which has a folder of its own.
+  ai_catalogue_design_patterns:
+    path: ~/Repositories/ai-catalogue-published
+    ref: origin/main
+    skills_dir: plugins/design-patterns/skills
+    skills:
+      - code-anti-patterns
+      - complexity-scoring
+      - design-patterns
+      - design-patterns-architecture
+      - design-patterns-gof
+      - design-patterns-system
+      - pattern-principles
+
+plugins:
+  # The usage gate for Claude Code.
+  usage-gate:
+    mode: published
+    marketplace: bobthearsonist
+    marketplace_source: bobthearsonist/ai
 ```
 
-Run the toolkit's `scripts/sync.sh` after changing `local.yaml`.
+Apply it:
+
+```bash
+cd ~/AI
+./scripts/plugins.sh
+./scripts/sync.sh
+```
+
+- **Status line and usage gate** need one more step in Claude Code:
+  [Client setup](https://github.com/bobthearsonist/ai/blob/main/docs/client-support.md#status-line-and-usage-gate).
+- **To try unmerged work,** point `path` at your own checkout and leave out `ref`. Every client then loads whatever
+  branch is checked out there.
 
 ## Evals
 
@@ -140,6 +173,11 @@ npm run test
 
 Run `npm run dry-run` to plan paired eval sessions without executing live
 inference.
+
+## Contributing
+
+[What belongs here](docs/what-belongs-here.md) says which skills this repository takes, which go elsewhere, and how to
+move one here from a private repository.
 
 ## License
 
