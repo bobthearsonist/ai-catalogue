@@ -33,7 +33,9 @@ not ask again, except where another rule needs the user's OK.
 Work in the repository's main working tree, not your worktree.
 
 1. Note the current commit, fetch, and list what `HEAD..origin/main` changes.
-   Other merges may be waiting too; deploy those stacks as well.
+   Other merges may be waiting too; deploy those stacks as well. Read
+   `plans/` on `origin/main` too, and if a plan asks something of this machine,
+   follow it in the order it gives (`machine-rollout`).
 2. `git merge --ff-only origin/main`. Git refuses rather than overwrite
    uncommitted edits, and leaves unrelated ones alone.
 3. If it refuses, stop and tell the user which files block it. The edits usually
