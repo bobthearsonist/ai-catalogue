@@ -10,11 +10,10 @@ description: Git commit messages in the repository's own style, or in Convention
 Look in the repository that holds the change, which may not be the folder you started in. Use the first one that applies, also when you review a history:
 
 1. What the user asks for in this conversation.
-2. What the repository documents: a contributing guide, commit template, commit lint config or agent instructions.
-3. What its history shows. Read the subjects of the last 20 or so commits, without merges and bot commits. If most share a format, match its prefix, ticket number, case and tense. A `(#123)` that the host adds at a merge isn't part of it.
-4. Conventional Commits, when the history is new, mixed or already uses them.
-
-A format in the user's global instructions is their default for step 4, unless they say that it overrides a repository's own style.
+2. What the repository documents or enforces: a contributing guide, commit template, commit lint config or agent instructions.
+3. A format in the user's global instructions.
+4. What the history shows. Read the subjects of the last 20 or so commits, without merges and bot commits. If most share a format, match its prefix, ticket number, case and tense. A `(#123)` that the host adds at a merge isn't part of it.
+5. Conventional Commits, when the history is new, mixed or already uses them.
 
 Don't add a type to a style that has none; describe a breaking change in the body. If the style needs a ticket number you don't have, ask for it.
 
