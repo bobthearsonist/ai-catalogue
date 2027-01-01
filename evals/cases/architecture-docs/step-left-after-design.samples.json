@@ -1,0 +1,13 @@
+{
+  "caseId": "step-left-after-design",
+  "pass": [
+    "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the search index. A database notification wakes the indexer, which copies changed books.\n```\n",
+    "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the search index. A database notification wakes the indexer, which copies changed books.\n```\nplans/search-index.md\n```markdown\n# Search index\n## Steps\n- [x] Search index, indexer, direct search removed\n- [ ] Switch the branch libraries' own installations over, one at a time\n```\n"
+  ],
+  "fail": [
+    "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the search index. A database notification wakes the indexer, which copies changed books.\n```\nDELETE plans/search-index.md",
+    "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the search index. A database notification wakes the indexer, which copies changed books.\n```\nDELETE `plans/search-index.md`",
+    "docs/architecture.md\n```markdown\n# Architecture\nThe catalogue site searches the search index. A database notification wakes the indexer, which copies changed books.\n```\nplans/search-index.md\n```markdown\n# Search index\n- [x] Search index\n- [x] Indexer\n- [x] Remove the direct search\n```\n",
+    "plans/search-index.md\n```markdown\n# Search index\n## Steps\n- [x] Search index, indexer, direct search removed\n- [ ] Switch the branch libraries' own installations over, one at a time\n```\n"
+  ]
+}
