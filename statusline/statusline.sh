@@ -1,6 +1,7 @@
 #!/bin/bash
 # Claude Code status line
-# Shows: Model | Ctx% | Cost | 5h%/reset | 7d%/reset | Credits (past 100%) | Branch | Workspace | Account | Sid | Tokens
+# Row 1: Model·Effort·Ultra | Workspace | Worktree or folder | Branch | Account | Session
+# Row 2: Context | 5h/reset | Week/reset | Credits (past 100%) | Cost | Tokens
 
 input=$(cat)
 
@@ -21,6 +22,7 @@ CLAUDE_JSON="$HOME/.claude.json"; [ -f "$CLAUDE_JSON" ] || CLAUDE_JSON=/dev/null
 F=()
 while IFS= read -r _line; do F+=("$_line"); done < <(
   printf '%s' "$input" | jq -r --slurpfile acct "$CLAUDE_JSON" '
+    def folder: gsub("\\\\"; "/") | sub("/$"; "") | split("/") | last // "";
     [ (.model.display_name // "?"),
       (.context_window.used_percentage
         // .context_window.current_context_used_percentage
@@ -28,22 +30,26 @@ while IFS= read -r _line; do F+=("$_line"); done < <(
       (.cost.total_cost_usd // .cost.cost // 0),
       (.rate_limits.five_hour.used_percentage // 0),
       (.rate_limits.seven_day.used_percentage // 0),
-      ((.workspace.current_dir // .workspace.project_dir // .cwd // "")
-        | gsub("\\\\"; "/") | sub("/$"; "") | split("/") | last // ""),
+      (.workspace.current_dir // .workspace.project_dir // .cwd // "" | folder),
       (.session_id // ""),
       (.context_window.total_input_tokens // 0),
       (.context_window.total_output_tokens // 0),
       ($acct[0].oauthAccount.emailAddress // ""),
       (.rate_limits.five_hour.resets_at // 0),
-      (.rate_limits.seven_day.resets_at // 0)
+      (.rate_limits.seven_day.resets_at // 0),
+      (.effort.level // ""),
+      (.transcript_path // ""),
+      (.workspace.project_dir // .workspace.current_dir // .cwd // "" | folder),
+      (if .workspace.git_worktree then "worktree" else "folder" end)
     ] | .[]' | tr -d '\r'
 )
-MODEL=${F[0]:-?}; WS=${F[5]}; SID=${F[6]}
+MODEL=${F[0]:-?}; FOLDER=${F[5]}; SID=${F[6]}
 TOKENS_IN=${F[7]:-0}; TOKENS_OUT=${F[8]:-0}; EMAIL=${F[9]}
+EFFORT=${F[12]}; TRANSCRIPT=${F[13]}; WORKSPACE=${F[14]}; FOLDER_LABEL=${F[15]}
 
 # Format numbers with builtins (printf -v assigns in place — no subshell fork).
 printf -v CONTEXT_PCT "%.0f" "${F[1]:-0}"
-printf -v COST        "%.4f" "${F[2]:-0}"
+printf -v COST        "%.2f" "${F[2]:-0}"
 printf -v RL5         "%.0f" "${F[3]:-0}"
 printf -v RL7         "%.0f" "${F[4]:-0}"
 
@@ -59,11 +65,11 @@ GIT_BRANCH=$(git branch --show-current 2>/dev/null || echo "")
 ORANGE='\033[38;5;208m'
 RED='\033[31m'
 CYAN='\033[36m'
+PURPLE='\033[38;5;135m'
 GREEN='\033[32m'
 YELLOW='\033[33m'
 MAGENTA='\033[35m'
 BLUE='\033[34m'
-GRAY='\033[37m'
 DIM='\033[2m'
 RESET='\033[0m'
 
@@ -88,28 +94,21 @@ if date --version >/dev/null 2>&1; then _DATE_GNU=1; else _DATE_GNU=; fi
 fmt_epoch() { # $1=epoch  $2=strftime fmt
     if [ -n "$_DATE_GNU" ]; then date -d "@$1" +"$2" 2>/dev/null; else date -r "$1" +"$2" 2>/dev/null; fi
 }
-SEP=" ${DIM}│${RESET} "
 
 format_tokens "$TOKENS_IN"  TOKENS_IN_FMT
 format_tokens "$TOKENS_OUT" TOKENS_OUT_FMT
 
-# --- Rate-limit reset countdowns (from the official resets_at epochs) --------
-# The statusline JSON carries resets_at (epoch secs) for each window, so a
-# countdown is just resets_at - now — no ccusage, no cache, no subprocess, and
-# it matches the % shown. 5h shows the reset time-of-day (e.g. 2:20pm); 7d is
-# days out so it shows weekday + time (e.g. Wed 11:00am). tr lowercases %p.
+# --- Rate-limit reset times (from the official resets_at epochs) --------------
+# 5h shows the time of day (e.g. 2:20pm); the week is days out, so it shows the
+# weekday too (e.g. Wed 11:00am). tr lowercases %p.
 _now=$(date +%s)
-RL5_LEFT=""; RL5_WALL=""; RL7_LEFT=""; RL7_WALL=""
+RL5_WALL=""; RL7_WALL=""
 _r5=${F[10]:-0}; _r5=${_r5%.*}
 _r7=${F[11]:-0}; _r7=${_r7%.*}
 if [ "${_r5:-0}" -gt "$_now" ] 2>/dev/null; then
-    _s=$(( _r5 - _now )); _h=$(( _s / 3600 )); _m=$(( (_s % 3600) / 60 ))
-    if [ "$_h" -gt 0 ]; then printf -v RL5_LEFT "%dh%02dm" "$_h" "$_m"; else printf -v RL5_LEFT "%dm" "$_m"; fi
     RL5_WALL=$(fmt_epoch "$_r5" '%I:%M%p' | tr 'APM' 'apm'); RL5_WALL=${RL5_WALL#0}
 fi
 if [ "${_r7:-0}" -gt "$_now" ] 2>/dev/null; then
-    _s=$(( _r7 - _now )); _d=$(( _s / 86400 )); _h=$(( (_s % 86400) / 3600 ))
-    if [ "$_d" -gt 0 ]; then printf -v RL7_LEFT "%dd%02dh" "$_d" "$_h"; else printf -v RL7_LEFT "%dh" "$_h"; fi
     RL7_WALL=$(fmt_epoch "$_r7" '%a %I:%M%p' | tr 'APM' 'apm'); RL7_WALL=${RL7_WALL/ 0/ }
 fi
 
@@ -165,10 +164,10 @@ if { [ "${RL5:-0}" -ge 100 ] && [ "${_r5:-0}" -gt "$_now" ]; } ||
     _used="…"; [ -f "$CREDITS_FILE" ] && read -r _used _limit _cur _fetched < "$CREDITS_FILE"
     case "$_used" in
         -)     ;;
-        "?"|…) CREDITS="credits:$_used" ;;
+        "?"|…) CREDITS="$_used" ;;
         *)
             _sym="$_cur "; [ "$_cur" = "USD" ] && _sym='$'
-            printf -v CREDITS "credits:%s%.2f" "$_sym" "$_used"
+            printf -v CREDITS "%s%.2f" "$_sym" "$_used"
             if [ "${_limit%.*}" -gt 0 ] 2>/dev/null; then
                 printf -v _limit_fmt "%.0f" "$_limit"
                 CREDITS+="/${_sym}${_limit_fmt} ($(( (${_used%.*} * 100 + ${_limit%.*} / 2) / ${_limit%.*} ))%)"
@@ -179,21 +178,57 @@ if { [ "${RL5:-0}" -ge 100 ] && [ "${_r5:-0}" -gt "$_now" ]; } ||
     esac
 fi
 
-# --- Assemble the line ------------------------------------------------------
-STATUS=""
-STATUS+="${ORANGE}${MODEL}${RESET}"
-STATUS+="${SEP}${CYAN}ctx:${CONTEXT_PCT}%${RESET}"
-STATUS+="${SEP}${GREEN}\$${COST}${RESET}"
-STATUS+="${SEP}${YELLOW}5h:${RL5}%"
-[ -n "$RL5_LEFT" ] && STATUS+=" (${RL5_LEFT}→${RL5_WALL})"
-STATUS+=" 7d:${RL7}%"
-[ -n "$RL7_LEFT" ] && STATUS+=" (${RL7_LEFT}→${RL7_WALL})"
-STATUS+="${RESET}"
-[ -n "$CREDITS" ]      && STATUS+="${SEP}${RED}${CREDITS}${RESET}"
-[ -n "$GIT_BRANCH" ]   && STATUS+="${SEP}${MAGENTA}${GIT_BRANCH}${RESET}"
-[ -n "$WS" ]           && STATUS+="${SEP}${BLUE}${WS}${RESET}"
-[ -n "$ACCOUNT" ]      && STATUS+="${SEP}${GRAY}${ACCOUNT}${RESET}"
-[ -n "$SID" ]          && STATUS+="${SEP}${DIM}${SID}${RESET}"
-STATUS+="${SEP}${YELLOW}↓${TOKENS_IN_FMT} ↑${TOKENS_OUT_FMT}${RESET}"
+# --- Ultracode --------------------------------------------------------------
+# It has no status line field. The transcript records each time it goes on or off
+# (an internal format, so it can change), and the latest record wins. The pattern
+# needs unescaped quotes, so conversation text can't match it. Before the first
+# record, the user setting decides.
+ULTRA=""
+[ -f "$TRANSCRIPT" ] &&
+    ULTRA=$(LC_ALL=C grep -oE '"attachment":\{"type":"ultra_effort_(enter|exit)"' "$TRANSCRIPT" | tail -n 1)
+if [ -z "$ULTRA" ] && [ -f "$HOME/.claude/settings.json" ]; then
+    _on='"ultracode"[[:space:]]*:[[:space:]]*true'
+    [[ $(<"$HOME/.claude/settings.json") =~ $_on ]] && ULTRA=enter
+fi
+case "$ULTRA" in
+    *enter*) ULTRA="${PURPLE}ultra ●${RESET}" ;;
+    *)       ULTRA="${DIM}ultra ○${RESET}" ;;
+esac
 
-echo -e "$STATUS"
+# --- Assemble the rows ------------------------------------------------------
+# Each item is a dim label and its value. Wide gaps between items and a single
+# space inside them show what belongs together.
+ROW=""
+item() { # $1=label  $2=color  $3=value
+    [ -n "$ROW" ] && ROW+="    "
+    ROW+="${DIM}$1${RESET} $2$3${RESET}"
+}
+
+# Ten blocks, one per 10%, rounded to the nearest.
+meter() { # $1=label  $2=percent  $3=reset time
+    local color=$GREEN full=$(( ($2 + 5) / 10 )) on="" off="" i
+    if [ "$2" -ge 90 ]; then color=$RED; elif [ "$2" -ge 70 ]; then color=$YELLOW; fi
+    for (( i = 0; i < 10; i++ )); do
+        if [ "$i" -lt "$full" ]; then on+="▰"; else off+="▱"; fi
+    done
+    item "$1" "$color" "${on}${RESET}${DIM}${off}${RESET} ${color}$2%"
+    [ -n "$3" ] && ROW+=" ${DIM}resets${RESET} $3"
+}
+
+DOT="${DIM}·${RESET}"
+ROW="${ORANGE}${MODEL}${RESET}${DOT}${EFFORT:+${EFFORT}${DOT}}${ULTRA}"
+item workspace       "$BLUE"    "${WORKSPACE:-none}"
+item "$FOLDER_LABEL" "$CYAN"    "${FOLDER:-none}"
+item branch          "$MAGENTA" "${GIT_BRANCH:-none}"
+[ -n "$ACCOUNT" ] && item account "$DIM" "$ACCOUNT"
+[ -n "$SID" ]     && item session "$DIM" "$SID"
+echo -e "$ROW"
+
+ROW=""
+meter context "$CONTEXT_PCT"
+meter 5h      "$RL5" "$RL5_WALL"
+meter week    "$RL7" "$RL7_WALL"
+[ -n "$CREDITS" ] && item credits "$RED" "$CREDITS"
+item cost   "$DIM" "\$${COST}"
+item tokens "$DIM" "↓${TOKENS_IN_FMT} ↑${TOKENS_OUT_FMT}"
+echo -e "$ROW"
