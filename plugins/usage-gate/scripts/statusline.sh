@@ -24,8 +24,9 @@ read_field seven_day resets_at;       RESET_7D=$VALUE
 # later reset wins, and until that reset the higher percentage wins, because usage only climbs.
 merge() { # $1=percent $2=reset time $3=recorded percent $4=recorded reset time -> PCT RESET
   PCT=$1; RESET=$2
-  case "$3" in ''|*[!0-9]*) return ;; esac
-  case "$4" in ''|*[!0-9]*) return ;; esac
+  # The gate ignores a damaged reading by the same rule, so don't keep one.
+  case "$3" in ''|*[!0123456789]*|????*) return ;; esac
+  case "$4" in ''|0?*|*[!0123456789]*|???????????*) return ;; esac
   if [ "$4" -gt "$2" ] || { [ "$4" -eq "$2" ] && [ "$3" -gt "$1" ]; }; then PCT=$3; RESET=$4; fi
 }
 

@@ -37,7 +37,7 @@ class TempHome(unittest.TestCase):
 class Gate(TempHome):
     def gate(self, five, week, event="prompt", prompt="hi", session="s-1", **env):
         """Returns the reason for a stop, or None when the gate lets the event through."""
-        self.state.write_text(f"{five[0]} {five[1]} {week[0]} {week[1]} org\n", newline="\n")
+        self.state.write_text(f"{five[0]} {five[1]} {week[0]} {week[1]} org\n", newline="\n", encoding="utf-8")
         out = self.run_script("hooks/usage-gate.sh", event, 
                               stdin=json.dumps({"session_id": session, "prompt": prompt}), **env)
         if not out:
@@ -98,6 +98,19 @@ class Gate(TempHome):
             self.skipTest("needs a locale that sorts other digits between 0 and 9")
         for typed in ("9\u00b2", "\u0669\u0665"):
             self.assertIsNone(self.gate(self.low, (14, self.now + DAY), USAGE_GATE_5H=typed, **locale), typed)
+
+    def test_a_damaged_reading_does_not_stop_everything(self):
+        later, week = self.now + HOUR, (14, self.now + DAY)
+        for damaged in (("9" * 25, later), ("95x", later), (95, "9" * 25), (95, f"0{later}"), ("9\u00b2", later)):
+            for event in ("prompt", "tool"):
+                with self.subTest(damaged, event=event):
+                    self.assertIsNone(self.gate(damaged, week, event))
+            with self.subTest(damaged, event="override"):
+                self.assertIsNone(self.gate(damaged, week, prompt="OVERRIDE go"))
+                self.assertIn("300 minutes", self.context)
+                (self.dir / "overrides" / "s-1").unlink()
+        # The other limit still counts.
+        self.assertIn("weekly", self.gate(("9" * 25, later), self.spent_week))
 
     def test_zero_stops_everything(self):
         self.assertIn("set to 0%", self.gate((0, self.now + HOUR), (14, self.now + DAY), USAGE_GATE_5H="0"))
@@ -195,6 +208,13 @@ class StatusLine(TempHome):
         out, state = self.render((40.7, self.now + HOUR), (20, self.now + DAY))
         self.assertEqual(out, "5h 40% | week 20%")
         self.assertEqual(state, ["40", str(self.now + HOUR), "20", str(self.now + DAY), "org-a"])
+
+    def test_replaces_a_damaged_reading(self):
+        five, week = (40, self.now + HOUR), (20, self.now + DAY)
+        for damaged in (f"{'9' * 25} {five[1]}", f"{'9' * 15} {five[1]}", f"95 {'9' * 25}", f"95 0{five[1]}"):
+            with self.subTest(damaged):
+                self.state.write_text(f"{damaged} 20 {week[1]} org-a\n", newline="\n")
+                self.assertEqual(self.render(five, week)[1], ["40", str(five[1]), "20", str(week[1]), "org-a"])
 
     def test_an_idle_session_cannot_lower_a_reading(self):
         five, week = (95, self.now + HOUR), (92, self.now + DAY)

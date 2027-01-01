@@ -25,6 +25,13 @@ else MISTYPED="$MISTYPED USAGE_GATE_7D is not a whole number from 0 to 999999999
 OVERRIDE_MAX=18000   # the length of a 5-hour window
 OFF_SECS=86400
 
+# A damaged state file must not stop everything. Comparing a number that is too long is an error,
+# which would count as over the limit, and a leading zero makes the arithmetic fail.
+is_reading() { # $1=percent used $2=reset time
+  case "$1" in ''|*[!0123456789]*|????*) return 1 ;; esac
+  case "$2" in ''|0?*|*[!0123456789]*|???????????*) return 1 ;; esac
+}
+
 IFS= read -rd '' input || :
 NOW=${EPOCHSECONDS:-$(date +%s)}
 
@@ -91,10 +98,8 @@ if [ "$EVENT" = prompt ] && [[ $input == *OVERRIDE* ]]; then
     # a weekly stop, so that gets the full length.
     until=$(( NOW + OVERRIDE_MAX )); PCT_5H=""; RESET_5H=""
     [ -r "$DIR/state" ] && read -r PCT_5H RESET_5H _ < "$DIR/state"
-    case "${PCT_5H:-x}${RESET_5H:-x}" in
-      *[!0-9]*) ;;
-      *) [ "$PCT_5H" -ge "$LIMIT_5H" ] && [ "$RESET_5H" -gt "$NOW" ] && [ "$RESET_5H" -lt "$until" ] && until=$RESET_5H ;;
-    esac
+    is_reading "$PCT_5H" "$RESET_5H" && [ "$PCT_5H" -ge "$LIMIT_5H" ] &&
+      [ "$RESET_5H" -gt "$NOW" ] && [ "$RESET_5H" -lt "$until" ] && until=$RESET_5H
     printf '%s\n' "$until" > "$GRANTS/$SESSION"
     rm -f "$STOPPED"
     # Without this, a session tends to put its work off until the limit resets.
@@ -119,8 +124,7 @@ UNDER=""
 RESET=0   # when the last of the limits in the way resets
 check() { # $1=name $2=percent used $3=reset time $4=limit
   local left when
-  case "$2" in ''|*[!0-9]*) return ;; esac
-  case "$3" in ''|*[!0-9]*) return ;; esac
+  is_reading "$2" "$3" || return
   # Usage only climbs until the reset, so a reading counts until then, however old it is.
   left=$(( $3 - NOW ))
   [ "$left" -gt 0 ] || return
