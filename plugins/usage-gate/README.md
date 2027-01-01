@@ -4,14 +4,49 @@ Stops Claude Code at 90% of your 5-hour or weekly usage limit, whichever comes f
 decide what the rest goes to. It stops new messages and also tool calls, so subagents and
 background sessions stop too.
 
+```mermaid
+%%{init: {"theme": "neutral"}}%%
+graph TB
+  claude["Claude Code"]:::outside
+  line["The gate's status line script"]:::ours
+  yours["Your own status line"]:::outside
+  state[("Last reading<br/>percent used, reset time")]:::ours
+  work["Your message,<br/>or a tool call"]:::outside
+  gate["The gate"]:::ours
+  result["Goes on,<br/>or stops at 90%"]:::outside
+  claude -->|"how much you have used"| line
+  line -->|"runs it as before"| yours
+  line ==>|"writes"| state
+  state ==>|"read before each one"| gate
+  work -->|"waits for"| gate
+  gate -->|"decides"| result
+  classDef ours fill:#dcebfb,stroke:#1f5fa8,stroke-width:2px,color:#0d2743
+  classDef outside fill:#f3f5f7,stroke:#8a949e,color:#22272c
+```
+
+*D1. How the gate knows your usage. Blue is this plugin, grey is outside it. Without the thick path, it stops nothing.*
+
 ## Set it up
 
-1. Install the plugin and start a new session.
-2. Run `/usage-gate:usage-gate` and ask it to connect your status line.
+1. Install the plugin, then start a new session:
 
-Step 2 is needed because Claude Code tells only the status line how much you have used. Your
-own status line keeps working. Until it is connected, the plugin says so at the start of each
-session.
+   ```bash
+   claude plugin marketplace add bobthearsonist/ai
+   claude plugin install usage-gate@bobthearsonist
+   ```
+
+   With the `ai` toolkit, [add it to `local.yaml`](../../README.md#use-it-with-the-toolkit) instead.
+2. If you want a status line of your own, such as [this one](../../statusline/README.md), set it up first. Then run
+   `/usage-gate:usage-gate` and ask it to connect the gate. Your status line looks the same as before.
+3. After the next reply, check in a terminal that it works. This sets the limit to 0% for one message, which must be
+   stopped with `USAGE GATE`:
+
+   ```bash
+   USAGE_GATE_5H=0 claude -p "hi"
+   ```
+
+Step 2 is needed because Claude Code tells only the status line how much you have used. Until it
+is connected, the plugin says so at the start of each session.
 
 You need a claude.ai subscription and Bash, which on Windows comes with Git.
 
