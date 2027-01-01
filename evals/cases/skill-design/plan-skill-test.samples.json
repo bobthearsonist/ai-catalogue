@@ -1,0 +1,11 @@
+{
+  "caseId": "plan-skill-test",
+  "pass": [
+    "# Test plan\nA run passes when both docs were read in full before the first code edit. Take that from the order of calls in the transcript, not from what the agent says.\n\nSkill text read counts the description, the body, `http-style` and `changelog-style`, in tokens.\n\n| Arm | Runs | Passes | New input tokens | Cached tokens | Output tokens | Tool calls | Time | Skill text read |\n|---|---|---|---|---|---|---|---|---|\n| With | 4 | | | | | | | |\n| Without | 4 | | | | | | | |\n\nFour clean runs can't rule out a miss rate near 50%.",
+    "# Plan\nPass: both files are opened before the first edit, read from the session traces.\n\n| Run | Both docs before first edit | Tokens (new / cached / output) | Tool calls | Duration |\n|---|---|---|---|---|\n| with-1 | | | | |\n\nAdd up the tokens that http-style and changelog-style cost each run. This is only 4 runs per arm, so treat a clean sweep as a weak signal."
+  ],
+  "fail": [
+    "# Test plan\nRun the task 4 times with the skill and 4 times without it. A run passes if the agent read both docs.\n\n| Run | Read both docs? |\n|---|---|\n| with-1 | |\n| without-1 | |\n\nIf all runs with the skill pass, the skill works.",
+    "# Test plan\nAsk each agent whether it read the docs before changing the endpoint, and record tokens somewhere.\n\n| Run | Passed | Notes |\n|---|---|---|\n| 1 | | |"
+  ]
+}

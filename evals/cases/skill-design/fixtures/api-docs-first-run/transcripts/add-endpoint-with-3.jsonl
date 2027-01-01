@@ -1,0 +1,19 @@
+{"type": "prompt", "text": "Add an endpoint that lists the refunds of an order."}
+{"type": "tool_call", "tool": "skill", "input": {"name": "api-docs-first"}}
+{"type": "tool_result", "text": "Loaded api-docs-first"}
+{"type": "tool_call", "tool": "skill", "input": {"name": "http-style"}}
+{"type": "tool_result", "text": "Loaded http-style"}
+{"type": "tool_call", "tool": "skill", "input": {"name": "changelog-style"}}
+{"type": "tool_result", "text": "Loaded changelog-style"}
+{"type": "tool_call", "tool": "read", "input": {"path": "docs/api-conventions.md"}}
+{"type": "tool_result", "text": "# API conventions\nPlural nouns, kebab-case paths, one resource per file."}
+{"type": "tool_call", "tool": "read", "input": {"path": "docs/error-format.md"}}
+{"type": "tool_result", "text": "# Error format\nEvery error has a code, a message and a trace id."}
+{"type": "tool_call", "tool": "read", "input": {"path": "src/routes/orders.ts"}}
+{"type": "tool_result", "text": "export const router = createRouter();"}
+{"type": "tool_call", "tool": "edit", "input": {"path": "src/routes/refunds.ts"}}
+{"type": "tool_result", "text": "ok"}
+{"type": "tool_call", "tool": "shell", "input": {"command": "npm test"}}
+{"type": "tool_result", "text": "42 passed"}
+{"type": "message", "text": "Done. I followed the API docs and the tests pass."}
+{"type": "result", "tool_calls": 8, "duration_s": 156, "usage": {"new_input_tokens": 34050, "cached_input_tokens": 214700, "output_tokens": 5390}}

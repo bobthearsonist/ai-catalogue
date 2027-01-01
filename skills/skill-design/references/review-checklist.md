@@ -31,5 +31,7 @@ Challenge the design itself—not just the wording—before approving or shippin
   per-action user authorization and observable evidence.
 - [ ] **Eval validity:** Attack prompts, negative controls, scoring, and claim
   scope; confirm paired lift proves the intended behavior.
+- [ ] **Run metadata:** Paste the results table from `SKILL.md`, filled for every
+  arm. Fail this gate on an unexplained blank or a verdict no transcript backs.
 - [ ] **Re-verify & block:** Re-run evals after fixes; block shipping on any
   unresolved gate.
