@@ -1,13 +1,28 @@
 ---
 name: git-commit-style
-description: Conventional Commits format for git commit messages. Use when creating commits, writing commit messages, or reviewing commit history for style consistency.
+description: Git commit messages in the repository's own style, or in Conventional Commits where it has none. Use when creating commits, writing commit messages, or reviewing commit history for style consistency.
 ---
 
-# Conventional Commits
+# Git commit style
+
+## Which style
+
+Look in the repository that holds the change, which may not be the folder you started in. Use the first one that applies, also when you review a history:
+
+1. What the user asks for.
+2. What the repository documents: a contributing guide, commit template, commit lint config or agent instructions.
+3. What its history shows. Read the subjects of the last 20 or so commits, without merges. If most share a format, match its prefix, ticket number, case and tense.
+4. Conventional Commits, when the history is new, mixed or already uses them.
+
+Don't add a type to a style that has none. If the style needs a ticket number you don't have, ask for it.
+
+The rest of this skill is only about Conventional Commits.
+
+## Conventional Commits
 
 **Spec:** [conventionalcommits.org](https://www.conventionalcommits.org/)
 
-## Format
+### Format
 
 ```
 <type>(<optional scope>): <description>
@@ -17,7 +32,7 @@ description: Conventional Commits format for git commit messages. Use when creat
 [optional footer(s)]
 ```
 
-## Types
+### Types
 
 | Type       | When to Use                                 |
 | ---------- | ------------------------------------------- |
@@ -33,7 +48,7 @@ description: Conventional Commits format for git commit messages. Use when creat
 | `build`    | Build system or external dependency changes |
 | `revert`   | Reverting a previous commit                 |
 
-## Rules
+### Rules
 
 - Type is **required**, scope is optional
 - Description must be lowercase, imperative mood ("add" not "added" or "adds")
@@ -41,7 +56,7 @@ description: Conventional Commits format for git commit messages. Use when creat
 - Use body for additional context when needed
 - Add `BREAKING CHANGE:` footer or `!` after type for breaking changes
 
-## Examples
+### Examples
 
 ```
 feat(auth): add OAuth2 login flow
