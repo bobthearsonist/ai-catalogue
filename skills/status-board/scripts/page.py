@@ -301,7 +301,10 @@ class Page:
             resume = f'<code>{esc(s["resume"])}</code>' if s.get("resume") else ""
             ended = f'ended {when(s["ended"])}' if s.get("ended") else ""
             info = " · ".join(esc(x) for x in (ended, s.get("harness"), s.get("note")) if x)
-            rows.append(f'<li{" class=ended" if ended else ""}><b>{esc(s["name"])}</b> <span class="meta">{info}{on}</span>{resume}</li>')
+            name, ident = f'<b>{esc(s["name"])}</b>', model.session_id(s)
+            if ident:
+                name = f'<a href="agent-session:{esc(ident)}" title="Opens in Herdr. Elsewhere, run the command below">{name}</a>'
+            rows.append(f'<li{" class=ended" if ended else ""}>{name} <span class="meta">{info}{on}</span>{resume}</li>')
         people = f'<section class="panel"><h2>{esc(self.terms["sessions"])}</h2><ul>{"".join(rows)}</ul></section>'
         return f'<div class="key">{key}</div>{people if rows else ""}'
 
