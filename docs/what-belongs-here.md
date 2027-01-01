@@ -3,12 +3,9 @@
 The catalogue holds skills, agents, plugins and scripts that **anyone could use, on any machine**, with their synthetic
 evals.
 
-| Content | Goes in |
-| --- | --- |
-| Useful to anyone, and not about one product or one setup | This repository |
-| Operates the toolkit itself: syncing, plugins, client setup | [`bobthearsonist/ai`](https://github.com/bobthearsonist/ai) |
-| About one repository or product, such as how to run its indexer | That repository, under `.claude/skills/`, so that it changes together with the code |
-| Private or personal, or about one organization | A private repository |
+Anything else has another home.
+[Where a skill belongs](https://github.com/bobthearsonist/ai/blob/main/docs/skills-agents-architecture.md#where-a-skill-belongs)
+in the `ai` repository lists them all.
 
 ## Rules
 
