@@ -79,6 +79,29 @@ class Gate(TempHome):
         self.assertIsNone(self.gate(self.low, self.spent_week, USAGE_GATE_7D="95"))
         self.assertIn("5-hour", self.gate(self.low, (1, self.now + DAY), USAGE_GATE_5H="5"))
 
+    def test_a_mistyped_percentage_does_not_stop_everything(self):
+        week = (14, self.now + DAY)
+        for typed, limit in (("95%", 95), (" 95 % ", 95), ("95.5", 90), ("0.95", 90), ("ninety", 90),
+                             ('95"', 90), ("9" * 20, 90)):
+            with self.subTest(typed):
+                self.assertIsNone(self.gate((limit - 1, self.now + HOUR), week, USAGE_GATE_5H=typed))
+                reason = self.gate((limit, self.now + HOUR), week, USAGE_GATE_5H=typed)
+                self.assertIn(f"(the gate is set to {limit}%)", reason)
+                self.assertEqual("USAGE_GATE_5H is not a whole number from 0 to 999999999" in reason, limit == 90)
+        self.assertIsNone(self.gate(self.low, self.spent_week, USAGE_GATE_7D="95%"))
+        self.assertIn("USAGE_GATE_7D is not", self.gate(self.low, self.spent_week, USAGE_GATE_7D="ninety"))
+
+    def test_digits_of_other_scripts_do_not_stop_everything(self):
+        # Only some locales count these as part of the range 0-9.
+        locale = {"LC_ALL": "en_US.UTF-8"}
+        if subprocess.run([BASH, "-c", "[[ \u00b2 =~ [0-9] ]]"], env={**os.environ, **locale}, capture_output=True).returncode:
+            self.skipTest("needs a locale that sorts other digits between 0 and 9")
+        for typed in ("9\u00b2", "\u0669\u0665"):
+            self.assertIsNone(self.gate(self.low, (14, self.now + DAY), USAGE_GATE_5H=typed, **locale), typed)
+
+    def test_zero_stops_everything(self):
+        self.assertIn("set to 0%", self.gate((0, self.now + HOUR), (14, self.now + DAY), USAGE_GATE_5H="0"))
+
     def test_override_covers_the_tool_calls_that_follow(self):
         self.assertIsNone(self.gate(self.low, self.spent_week, prompt="OVERRIDE go"))
         self.assertIn("approval to spend", self.context)
@@ -91,6 +114,8 @@ class Gate(TempHome):
         grant = self.dir / "overrides" / "s-1"
         self.gate((95, self.now + 2 * HOUR), (14, self.now + DAY), prompt="OVERRIDE")
         self.assertEqual(int(grant.read_text()), self.now + 2 * HOUR)
+        self.gate((95, self.now + HOUR), (14, self.now + DAY), prompt="OVERRIDE", USAGE_GATE_5H="95%")
+        self.assertEqual(int(grant.read_text()), self.now + HOUR)
         self.gate((5, self.now + 60), self.spent_week, prompt="OVERRIDE")
         self.assertAlmostEqual(int(grant.read_text()), self.now + 5 * HOUR, delta=60)
 

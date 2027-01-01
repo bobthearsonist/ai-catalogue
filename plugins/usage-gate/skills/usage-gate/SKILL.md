@@ -31,7 +31,7 @@ subscriptions, after the first reply of a session.
 | To go on in this session | They start a message with `OVERRIDE`. It lasts until the 5-hour limit resets, or 5 hours if the weekly limit is the one in the way |
 | It off in every session for 24 hours | They run `! touch ~/.claude/usage-gate/off` |
 | It back on | They run `! rm -rf ~/.claude/usage-gate/off ~/.claude/usage-gate/overrides` |
-| Another percentage | Set `USAGE_GATE_5H` or `USAGE_GATE_7D` under `env` in `settings.json` |
+| Another percentage | Set `USAGE_GATE_5H` or `USAGE_GATE_7D` to a whole number under `env` in `settings.json` |
 | To clear a reading after Anthropic reset a limit early | They run `! rm ~/.claude/usage-gate/state` |
 
 The gate refuses your changes to these files, so give the user the command. To read one, use
