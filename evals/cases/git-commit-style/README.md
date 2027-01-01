@@ -2,6 +2,8 @@
 
 These scenarios check Conventional Commits subjects: an allowed type, a lowercase description, a
 whole subject shorter than 72 characters, and a breaking-change marker when support is dropped.
+`local-style` shows a history with ticket numbers and no types, and `documented-style` has that style
+only in the repository's contributing guide. Both want a subject in that style.
 Explaining `git rebase` is the negative control; its answer must not contain a commit header. All
 checks are deterministic. A reply with several fenced alternatives fails the subject checks,
 because no single subject can be extracted.

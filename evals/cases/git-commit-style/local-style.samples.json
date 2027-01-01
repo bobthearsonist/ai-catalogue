@@ -1,0 +1,12 @@
+{
+  "caseId": "local-style",
+  "pass": [
+    "5127: Retry the nightly export after a timeout",
+    "```\n5127: Add a retry to the nightly export\n\nOne timeout no longer fails the whole job.\n```"
+  ],
+  "fail": [
+    "fix(export): retry the nightly export after a timeout",
+    "5127: fix: retry the nightly export after a timeout",
+    "Add a retry to the nightly export\n\nRefs: 5127"
+  ]
+}

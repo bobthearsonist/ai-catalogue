@@ -16,7 +16,7 @@ skills, agents, and co-located synthetic evals.
 | `diagrams` | Skill | Picks the drawing for the question, gives every drawing one visual language, and checks that it renders and reads well. |
 | `doc-style` | Skill | How a document in a repository should read: short, visual, one purpose, nothing that drifts. |
 | `git-bash-windows-interop` | Skill | Cross-shell patterns for PowerShell, cmd, and gsudo commands launched from Git Bash. |
-| `git-commit-style` | Skill | Portable Conventional Commits guidance with synthetic offline evals. |
+| `git-commit-style` | Skill | Commit messages in the repository's own style, or Conventional Commits where it has none. |
 | `git-interactive-rebase` | Skill | Interactive rebase workflow and planning template for agent-assisted history edits. |
 | `keeper-commander` | Skill | Reads and writes Keeper records without a secret reaching a command line, a transcript or a log. |
 | `live-deploy` | Skill | Gets a merged change into the services that run from a local checkout. |
