@@ -1,16 +1,13 @@
 ---
 name: clean-code
 description: >-
-  Use when the user asks you to clean up code by editing it in place: trim
-  redundant or narrating comments, delete stale comments, or rename vague
-  identifiers so the code reads without comments, keeping only comments that
-  explain why. Triggers include "clean code pass", "clean this up", "make it
-  self-documenting", "too many comments", "remove the noise comments", "tidy
-  the names". This skill edits files, unlike the read-only design-pattern
-  skills, and it never changes behaviour. Not for pattern analysis or
-  pattern-based refactoring (design-patterns), smell diagnosis
-  (code-anti-patterns), read-only clean code reviews, writing docs or doc
-  comments, formatter or lint fixes, or moving code between modules.
+  Use when asked to edit code in place to clean it up: trim redundant or
+  narrating comments, delete stale ones, or rename vague identifiers ("clean
+  code pass", "clean this up", "make it self-documenting", "too many comments",
+  "remove the noise comments", "tidy the names"). Keeps comments that explain
+  why and never changes behaviour. Not for read-only reviews, pattern
+  refactoring (design-patterns), smell diagnosis (code-anti-patterns), docs or
+  doc comments, formatting or lint, or moving code.
 ---
 
 # Clean Code
