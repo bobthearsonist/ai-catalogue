@@ -362,7 +362,7 @@ Before selecting tags, always list the vault's existing tags (see *Count tags fr
   - **Claude Code (< 2.1.132):** the env var isn't populated; ask the user to run `/status` and paste the session ID.
   - **Model:** use the model identifier baked into the harness/agent context for this session. If unknown, ask the user once.
   - Never infer or guess model identity.
-4. **Initialize the session visual** — invoke the `visual-notes` skill for the session note. It authors + pins the sibling `{slug}-overview.json` that the note's ` ```visual-notes ` fence renders inline (choose the agent or plugin engine per that skill — no default). See `visual-notes` for the mechanism.
+4. **Initialize the session visual** — if the `visual-notes` skill is installed, invoke it for the session note; otherwise skip this step and steps 8 and 12. It authors + pins the sibling `{slug}-overview.json` that the note's ` ```visual-notes ` fence renders inline (choose the agent or plugin engine per that skill — no default). See `visual-notes` for the mechanism.
 5. **Discover tags** — list the vault's existing tags (see *Count tags from the metadata cache* above) and review them before selecting.
 6. **Derive tags** — analyze session topics, MCP tools used, outcomes, and any ticket/issue references. Select the minimum set of tags that make each item findable via Dataview queries.
 7. **Build** the summary using the required format above. Include Tools Used, Outcomes (as `[x]` tasks), and any applicable optional sections. The H1 title is `# <topic> ...` (topic-only, tags appended) — `<topic>` becomes the session filename slug.
