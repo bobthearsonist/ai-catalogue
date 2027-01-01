@@ -1,7 +1,7 @@
 #!/bin/bash
 # Claude Code status line
-# Row 1: Model·Effort·Ultra | Workspace | Worktree or folder | Branch | Account | Session
-# Row 2: Context | 5h/reset | Week/reset | Credits (past 100%) | Cost | Tokens
+# Row 1: Model·Effort·Ultra | Workspace | Worktree or folder | Branch
+# Row 2: Context | 5h/reset | 7d/reset | Credits (past 100%) | Cost | Tokens | Account | Session
 
 input=$(cat)
 
@@ -40,7 +40,7 @@ while IFS= read -r _line; do F+=("$_line"); done < <(
       (.effort.level // ""),
       (.transcript_path // ""),
       (.workspace.project_dir // .workspace.current_dir // .cwd // "" | folder),
-      (if .workspace.git_worktree then "worktree" else "folder" end)
+      (if .workspace.git_worktree then "wt" else "dir" end)
     ] | .[]' | tr -d '\r'
 )
 MODEL=${F[0]:-?}; FOLDER=${F[5]}; SID=${F[6]}
@@ -99,7 +99,7 @@ format_tokens "$TOKENS_IN"  TOKENS_IN_FMT
 format_tokens "$TOKENS_OUT" TOKENS_OUT_FMT
 
 # --- Rate-limit reset times (from the official resets_at epochs) --------------
-# 5h shows the time of day (e.g. 2:20pm); the week is days out, so it shows the
+# 5h shows the time of day (e.g. 2:20pm); 7d is days out, so it shows the
 # weekday too (e.g. Wed 11:00am). tr lowercases %p.
 _now=$(date +%s)
 RL5_WALL=""; RL7_WALL=""
@@ -196,12 +196,12 @@ case "$ULTRA" in
 esac
 
 # --- Assemble the rows ------------------------------------------------------
-# Each item is a dim label and its value. Wide gaps between items and a single
-# space inside them show what belongs together.
+# Labels are short and dim. A value that explains itself has none.
+SEP=" ${DIM}│${RESET} "
 ROW=""
-item() { # $1=label  $2=color  $3=value
-    [ -n "$ROW" ] && ROW+="    "
-    ROW+="${DIM}$1${RESET} $2$3${RESET}"
+item() { # $1=label, or empty  $2=color  $3=value
+    [ -n "$ROW" ] && ROW+="$SEP"
+    ROW+="${1:+${DIM}$1${RESET} }$2$3${RESET}"
 }
 
 # Ten blocks, one per 10%, rounded to the nearest.
@@ -212,23 +212,23 @@ meter() { # $1=label  $2=percent  $3=reset time
         if [ "$i" -lt "$full" ]; then on+="▰"; else off+="▱"; fi
     done
     item "$1" "$color" "${on}${RESET}${DIM}${off}${RESET} ${color}$2%"
-    [ -n "$3" ] && ROW+=" ${DIM}resets${RESET} $3"
+    [ -n "$3" ] && ROW+=" ${DIM}→${RESET} $3"
 }
 
 DOT="${DIM}·${RESET}"
 ROW="${ORANGE}${MODEL}${RESET}${DOT}${EFFORT:+${EFFORT}${DOT}}${ULTRA}"
-item workspace       "$BLUE"    "${WORKSPACE:-none}"
+item ws              "$BLUE"    "${WORKSPACE:-none}"
 item "$FOLDER_LABEL" "$CYAN"    "${FOLDER:-none}"
-item branch          "$MAGENTA" "${GIT_BRANCH:-none}"
-[ -n "$ACCOUNT" ] && item account "$DIM" "$ACCOUNT"
-[ -n "$SID" ]     && item session "$DIM" "$SID"
+item br              "$MAGENTA" "${GIT_BRANCH:-none}"
 echo -e "$ROW"
 
 ROW=""
-meter context "$CONTEXT_PCT"
-meter 5h      "$RL5" "$RL5_WALL"
-meter week    "$RL7" "$RL7_WALL"
+meter ctx "$CONTEXT_PCT"
+meter 5h  "$RL5" "$RL5_WALL"
+meter 7d  "$RL7" "$RL7_WALL"
 [ -n "$CREDITS" ] && item credits "$RED" "$CREDITS"
-item cost   "$DIM" "\$${COST}"
-item tokens "$DIM" "↓${TOKENS_IN_FMT} ↑${TOKENS_OUT_FMT}"
+item "" "$DIM" "\$${COST}"
+item "" "$DIM" "↓${TOKENS_IN_FMT} ↑${TOKENS_OUT_FMT}"
+[ -n "$ACCOUNT" ] && item "" "$DIM" "$ACCOUNT"
+[ -n "$SID" ]     && item "" "$DIM" "$SID"
 echo -e "$ROW"

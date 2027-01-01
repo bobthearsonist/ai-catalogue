@@ -45,7 +45,7 @@ class StatusLine(unittest.TestCase):
         self.assertEqual(done.stderr, "")
         self.assertFalse(self.started.exists())
         plain = re.sub(r"\x1b\[[\d;]*m", "", done.stdout)
-        return [row.split("    ") for row in plain.splitlines()]
+        return [row.split(" │ ") for row in plain.splitlines()]
 
     def transcript(self, *lines):
         path = self.home / "session.jsonl"
@@ -65,23 +65,22 @@ class StatusLine(unittest.TestCase):
             workspace={"project_dir": "C:\\src\\home", "current_dir": "C:\\src\\demo"},
             session_id="s-1",
         )
-        self.assertEqual(where, ["Opus·high·ultra ○", "workspace home", "folder demo", "branch feat/demo",
-                                 "account @example", "session s-1"])
+        self.assertEqual(where, ["Opus·high·ultra ○", "ws home", "dir demo", "br feat/demo"])
         # The clock times depend on the time zone.
-        self.assertRegex(usage.pop(1), r"^5h ▰▰▰▰▰▰▱▱▱▱ 61% resets \d{1,2}:\d\d[ap]m$")
-        self.assertRegex(usage.pop(1), r"^week ▰▰▰▰▰▰▰▰▰▰ 97% resets \w{3} \d{1,2}:\d\d[ap]m$")
-        self.assertEqual(usage, ["context ▰▰▰▰▱▱▱▱▱▱ 42%", "cost $1.50", "tokens ↓1.2M ↑8.9K"])
+        self.assertRegex(usage.pop(1), r"^5h ▰▰▰▰▰▰▱▱▱▱ 61% → \d{1,2}:\d\d[ap]m$")
+        self.assertRegex(usage.pop(1), r"^7d ▰▰▰▰▰▰▰▰▰▰ 97% → \w{3} \d{1,2}:\d\d[ap]m$")
+        self.assertEqual(usage, ["ctx ▰▰▰▰▱▱▱▱▱▱ 42%", "$1.50", "↓1.2M ↑8.9K", "@example", "s-1"])
 
     def test_copes_with_what_is_missing(self):
         empty = "▱" * 10
         self.assertEqual(self.render(), [
-            ["?·ultra ○", "workspace none", "folder none", "branch feat/demo"],
-            [f"context {empty} 0%", f"5h {empty} 0%", f"week {empty} 0%", "cost $0.00", "tokens ↓0 ↑0"],
+            ["?·ultra ○", "ws none", "dir none", "br feat/demo"],
+            [f"ctx {empty} 0%", f"5h {empty} 0%", f"7d {empty} 0%", "$0.00", "↓0 ↑0"],
         ])
 
     def test_names_a_linked_worktree(self):
         where, _ = self.render(workspace={"project_dir": "/w/home", "current_dir": "/r/demo-fix", "git_worktree": "demo-fix"})
-        self.assertEqual(where[1:3], ["workspace home", "worktree demo-fix"])
+        self.assertEqual(where[1:3], ["ws home", "wt demo-fix"])
 
     def test_ultra_follows_the_latest_record(self):
         on = '{"attachment":{"type":"ultra_effort_enter"}}'

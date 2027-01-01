@@ -4,21 +4,22 @@ A status line for Claude Code that shows what a session is running and where, an
 context window and of your usage limits is used.
 
 ```text
-Opus 5·high·ultra ○    workspace demo    worktree api-fix-login    branch fix/login    account @example    session <session ID>
-context ▰▰▰▰▱▱▱▱▱▱ 42%    5h ▰▰▰▰▰▰▱▱▱▱ 61% resets 2:28pm    week ▰▰▱▱▱▱▱▱▱▱ 23% resets Sat 11:28am    cost $1.50    tokens ↓1.2M ↑8.9K
+Opus 5·high·ultra ○ │ ws demo │ wt api-fix-login │ br fix/login
+ctx ▰▰▰▰▱▱▱▱▱▱ 42% │ 5h ▰▰▰▰▰▰▱▱▱▱ 61% → 2:28pm │ 7d ▰▰▱▱▱▱▱▱▱▱ 23% → Sat 11:28am │ $1.50 │ ↓1.2M ↑8.9K │ @example │ <session ID>
 ```
 
 | Part | Meaning |
 |---|---|
 | `Opus 5·high·ultra ○` | Model, effort level, and whether ultracode is on (`●`) or off (`○`) for the session |
-| `workspace` | Folder that Claude Code was started in |
-| `worktree` or `folder` | Folder that the session is in now, and whether that is a linked Git worktree |
-| `branch` | Git branch of that folder |
-| `account` | Domain of the account's email address, to tell accounts apart |
-| `session` | For resuming the session |
-| `context` | Context window used |
-| `5h`, `week` | Usage limits used, and when they reset |
-| `cost`, `tokens` | Cost of the session, and its input and output tokens |
+| `ws` | Workspace: the folder that Claude Code was started in |
+| `wt` or `dir` | Folder that the session is in now: `wt` if that is a linked Git worktree, otherwise `dir` |
+| `br` | Git branch of that folder |
+| `ctx` | Context window used |
+| `5h`, `7d` | 5-hour and weekly limit used, and when they reset |
+| `$1.50` | Cost of the session |
+| `↓1.2M ↑8.9K` | Input and output tokens |
+| `@example` | Domain of the account's email address, to tell accounts apart |
+| `<session ID>` | For resuming the session |
 
 The bars are green, then yellow from 70% and red from 90%. Effort, account and session are left out
 when there are none. Claude Code doesn't tell a status line about ultracode, so the script reads it
