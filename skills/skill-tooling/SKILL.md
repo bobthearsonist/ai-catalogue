@@ -21,7 +21,8 @@ configured skill root, e.g., `skills/<name>/SKILL.md`) with optional
 
 - `name`: 1–64 lowercase letters, digits, and single hyphens (no leading,
   trailing, or consecutive hyphens); must match the folder name.
-- `description`: 1–1024 characters (cross-client cap).
+- `description`: 1–1024 characters (cross-client cap). Put every trigger and
+  exclusion in the first 500, because some clients cut off the rest.
 - Optional YAML keys: supported fields only (`license`, `allowed-tools`,
   `metadata`).
 
