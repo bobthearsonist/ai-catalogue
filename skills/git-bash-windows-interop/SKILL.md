@@ -174,7 +174,7 @@ gsudo powershell -Command 'Start-WebAppPool -Name "MyAppPool"'
 powershell -Command 'Import-Module IISAdministration; Get-IISSite'
 
 # Restart IIS (alternative to iisreset)
-gsudo powershell -Command 'Stop-Service W3SVC -Force; Stop-Service WAS -Force; Start-Service WAS; Start-Service WAS'
+gsudo powershell -Command 'Stop-Service W3SVC -Force; Stop-Service WAS -Force; Start-Service WAS; Start-Service W3SVC'
 ```
 
 ### Windows Services
@@ -283,9 +283,3 @@ bash "$HOME/.claude/skills/git-bash-windows-interop/scripts/win-gsudo-encoded" \
 | Command does nothing | Eaten by wrong shell | Add `Write-Host` to debug |
 | `bash: !: event not found` | History expansion | Use single quotes or `set +H` |
 | `$?` always true in bash after PS | Bash `$?` vs PS `$?` | Check `$LASTEXITCODE` in PS |
-
-## Related Skills
-
-- `gsudo-elevation` - Full gsudo patterns and DPAPI issues
-- `iis-management` - IIS control without elevation  
-- `windows-powershell-patterns` - PowerShell-specific gotchas

@@ -122,8 +122,11 @@ notes. If there is one, update it in the same turn as the event:
   repository and say where.
 - Link the board from the effort's plan or project note, where a new session
   starts. A board nothing links to doesn't get updated.
+- If some readers of the plan can't open the board, such as in a shared or public
+  repository, link it from the project note only, and keep the states in the plan
+  as well. This takes precedence over the advice in `plan-docs` to leave them out.
 - Keep one board per effort; a board of boards doesn't replace them. If another
-  page shows the same status, propose replacing it. Leave a page where people
+  page shows the same status, propose replacing it, unless it is such a plan. Leave a page where people
   comment or sign off, and link to it.
 - When the effort ends, ask whether to keep the board as a record or delete it.
 

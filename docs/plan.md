@@ -7,7 +7,7 @@
 - `bobthearsonist/ai-catalogue` owns opt-in, portable public skills, agents,
   and their synthetic evals.
 - Product repositories own product-coupled skills and hooks.
-- `ai&#45;private` remains the home for private and personal content.
+- A private repository remains the home for private and personal content.
 
 ## Distribution
 
@@ -32,7 +32,7 @@ history may be pushed while any hit remains.
 ## Pilot
 
 `qdrant-search` is the pilot. Its skill and co-located evals move from
-`ai&#45;private` with scrubbed ancestry at a specific source commit. This is a
+a private repository with scrubbed ancestry at a specific source commit. This is a
 clean cutover: the catalogue becomes the public source of truth, while the
 private repo no longer publishes that component.
 

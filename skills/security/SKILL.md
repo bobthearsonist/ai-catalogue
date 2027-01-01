@@ -83,8 +83,9 @@ A credential's value never goes in a tracked file, not even as a fallback.
 When editing files in public repos (check repo visibility via git remote or attachment metadata):
 
 - **Never hardcode usernames, real names, emails, or machine-specific paths** in committed files
+- **Never name a machine, its owner, an employer or a private repository**, in files, commit messages or pull request text. Describe the kind of machine instead
 - Use generic placeholders in examples: "your-username", "YourCompany", `/path/to/...`
-- Before committing, scan changed files for PII leaks: home directory paths, usernames, email addresses
+- Before committing or opening a pull request, scan the changed files, the commit message and the pull request text for PII leaks: home directory paths, usernames, email addresses
 - Keep personal identifiers and configuration in gitignored files (`local.yaml`, `.env`, `config.local.*`)
 
 ## Risk Levels
