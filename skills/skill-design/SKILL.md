@@ -78,7 +78,7 @@ creating an overlapping skill. Give every shared fact one canonical owner:
 
 - Before running a test or trusting its score, write down the behavior the skill
   must cause and check that the measure proves all of it ("tests ran before the
-  commit", not "tests ran"). Confirm any proxy with the user.
+  commit", not "tests ran"). Confirm any proxy with the user, or state it.
 - Report four measures separately: **triggering/discovery**, **correctness**,
   **paired lift** (vs no-skill or prior version), and **efficiency**.
 - Never judge a skill from scores alone. Fill one row per arm from the
@@ -87,14 +87,16 @@ creating an overlapping skill. Give every shared fact one canonical owner:
   | Arm | Runs | Score | Tokens: new / cached / output | Tool calls | Time | Skill text read |
   |---|---|---|---|---|---|---|
 
-  Skill text read is the description, the body, and all they make agents open.
-  Mark unreliable numbers, such as time on a busy machine.
+  New tokens include cache writes. Count each reply's usage once: some clients
+  repeat it across records. Skill text read is the description, the body, and
+  all they make agents open. Mark unreliable numbers, such as time on a busy
+  machine.
 - Check every arm's transcripts for what loaded, in what order, and what first
   revealed it. A skill that never loaded is a discovery failure; a baseline that
   found the answer through the test setup, such as the latest commit, is a
   broken test.
-- Give the sample size: 4 clean passes still allow a miss rate near 50%;
-  showing under 5% takes about 60.
+- Give the sample size: at 95% confidence, 4 clean passes still allow a miss
+  rate near 50%; showing under 5% takes about 60.
 - Keep deterministic checks separate from LLM-judge scores.
 - Write realistic, natural user prompts (no leading phrasing or skill wording)
   with negative controls; grade observable outcomes, not phrase repetition.
