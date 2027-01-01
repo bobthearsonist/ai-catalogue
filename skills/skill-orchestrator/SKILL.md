@@ -67,7 +67,7 @@ Separate read-only readiness checks from release execution:
   approve, or alter branch protection; if enforcement cannot be verified, note
   it, stop, and hand off.
 - Small requests may combine phases but never skip the overlap audit,
-  eval-first baseline commit, post-edit eval rerun (reporting actual scores, or
-  stopping if the harness cannot run), `skill-tooling` validation,
+  eval-first baseline commit, post-edit eval rerun (reporting `skill-design`'s
+  results table, or stopping if the harness cannot run), `skill-tooling` validation,
   `skill-design` review checklist, or per-action authorization before outward
   mutation. Preserve user-owned and unrelated work during cleanup.
