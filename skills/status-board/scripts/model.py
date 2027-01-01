@@ -2,6 +2,8 @@
 
 Everything the page shows is computed here from one JSON file. Nothing derived is written back.
 """
+import re
+
 import words
 
 SETTLED = {"done", "dropped"}
@@ -27,6 +29,9 @@ FIELDS = {
 REQUIRED = {"phases": ["name"], "rows": ["name"], "pieces": ["name"], "items": ["title"],
             "asks": ["question"], "sessions": ["name"]}
 LISTS = {"needs", "refs", "links", "on"}
+# A whole session ID of Claude Code or Copilot CLI, OpenCode, or Goose. Never part of a path or a longer word.
+SESSION_ID = re.compile(r"(?<![\w/\\.-])(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|ses_[0-9A-Za-z]{8,64}"
+                        r"|[0-9]{8}_[0-9]{1,9})(?!\.?[\w/\\-])")
 
 
 def problems(data):
@@ -145,6 +150,16 @@ def source_problems(found):
         out += [f"sources.{name}.states: '{v}' isn't one of {', '.join(MEANINGS)}"
                 for v in states.values() if v not in MEANINGS]
     return out
+
+
+def session_id(session):
+    """A session's full ID, or None when its fields don't say for certain which one it is."""
+    resume, note = (str(session.get(f) or "") for f in ("resume", "note"))
+    found = set(SESSION_ID.findall(resume))
+    short = re.search(r"\battach ([0-9a-f]{8})(?![\w-])", resume)
+    if short and not found:  # a note can name other sessions too
+        found = {i for i in SESSION_ID.findall(note) if i.startswith(short[1])}
+    return found.pop() if len(found) == 1 else None
 
 
 def tracked(data):

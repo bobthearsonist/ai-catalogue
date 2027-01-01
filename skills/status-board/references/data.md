@@ -32,6 +32,12 @@ Order in the file is the order on the page, so `pieces` are in delivery order. `
 changes it. An ask's `answer` stays in the file as the record; the page shows only
 open asks.
 
+A session's name links to `agent-session:<full ID>`, which the
+[Herdr](https://herdr.dev) app can open. The ID comes from `resume`. If the command
+has only a short one, as in `claude attach 1a2b3c4d`, write `Session <full ID>` in
+`note`. Without a full ID there is no link. A browser can't open these links, so give
+`resume` too.
+
 `impact` is `high`, `medium` or `low`: how much the work matters, as the user rates
 it. The page shows the word alone beside the id, with a red, amber or green dot; the
 key names what it rates.

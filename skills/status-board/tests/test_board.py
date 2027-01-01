@@ -4,6 +4,7 @@ import io
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -497,6 +498,46 @@ class PageOutput(unittest.TestCase):
         out = page.render(data)
         self.assertEqual(out.count('id="i-loose"'), 1)
         self.assertEqual(out.count("<details class=\"phase\""), 2)
+
+
+class SessionLinks(unittest.TestCase):
+    ID, OTHER = "1a2b3c4d-0000-4000-8000-00000000000a", "9f8e7d6c-0000-4000-8000-00000000000b"
+
+    def check(self, expected, **fields):
+        session = {"id": "S", "name": "Cart <work>", **fields}
+        self.assertEqual(model.session_id(session), expected, fields)
+        out = page.render(make(sessions=[session]))
+        self.assertEqual(re.findall(r'href="agent-session:([^"]*)"', out), [expected] if expected else [], fields)
+        self.assertIn("<b>Cart &lt;work&gt;</b>", out)
+        return out
+
+    def test_the_resume_command_names_the_session(self):
+        for command in ("claude --resume {}", 'cd "/Users/sam/My work" && claude --resume {}', "copilot --resume={}",
+                        'cd "C:\\Users\\Sam" ; claude --resume "{}"', "claude --resume '{}' && echo done"):
+            out = self.check(self.ID, resume=command.format(self.ID))
+            self.assertIn(f"<code>{page.esc(command.format(self.ID))}</code>", out)
+        self.check("ses_d57036ca4ffe0pgDrQ", resume="opencode --session ses_d57036ca4ffe0pgDrQ")
+        self.check("20270101_12", resume="goose session --resume --session-id 20270101_12")
+
+    def test_an_ended_session_is_linked_too(self):
+        self.check(self.ID, resume=f"claude --resume {self.ID}", ended="2027-01-01")
+
+    def test_a_short_id_needs_the_full_one_in_the_note(self):
+        attach = "claude attach 1a2b3c4d"
+        self.check(self.ID, resume=attach, note=f"Session {self.ID}. Finished")
+        self.check(self.ID, resume=attach, note=f"Took over from {self.OTHER}; session {self.ID}")
+        self.check(None, resume=attach)
+        self.check(None, resume=attach, note=f"Took over from {self.OTHER}")
+
+    def test_an_id_that_is_cut_malformed_or_not_certain_is_never_linked(self):
+        self.check(None)
+        self.check(None, note=f"Session {self.ID}")
+        self.check(None, resume=f"claude --resume {self.ID} --session-id {self.OTHER}")
+        self.check(None, resume=f"cd /tmp/{self.ID} && claude --continue")
+        self.check(None, resume=f"claude --resume /logs/{self.ID}.jsonl")
+        for bad in (self.ID[:-1], self.ID + "0", self.ID + "-x", self.ID.upper(), self.ID + ".jsonl", "ses_short",
+                    "2027_1", "x" + self.ID):
+            self.check(None, resume=f"claude --resume {bad}")
 
 
 class Reference(unittest.TestCase):
