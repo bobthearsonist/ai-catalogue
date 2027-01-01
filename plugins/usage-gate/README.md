@@ -22,7 +22,7 @@ You need a claude.ai subscription and Bash, which on Windows comes with Git.
 | To go on in this session | Start a message with `OVERRIDE`. It lasts until the 5-hour limit resets, or 5 hours if the weekly limit stopped you |
 | It off in every session for 24 hours | `! touch ~/.claude/usage-gate/off` |
 | It back on early | `! rm -rf ~/.claude/usage-gate/off ~/.claude/usage-gate/overrides` |
-| Another percentage | Set `USAGE_GATE_5H` or `USAGE_GATE_7D` under `env` in `settings.json` |
+| Another percentage | Set `USAGE_GATE_5H` or `USAGE_GATE_7D` to a whole number under `env` in `settings.json` |
 
 Agents can't do these for you: the gate refuses their changes to its files. That stops an agent
 that reaches for them, not a script written to get around it.

@@ -11,8 +11,17 @@
 
 EVENT=$1
 DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/usage-gate"
-LIMIT_5H=${USAGE_GATE_5H:-90}
-LIMIT_7D=${USAGE_GATE_7D:-90}
+LIMIT_5H=90
+LIMIT_7D=90
+MISTYPED=""
+# Comparing with anything but a whole number is an error, which would count as over the limit and
+# stop everything. More than nine digits could overflow, with the same result. The digits are
+# spelled out, because in some locales [0-9] also matches characters such as a superscript 2.
+LIMIT_RE='^[[:space:]]*([0123456789]{1,9})[[:space:]]*%?[[:space:]]*$'
+if [[ ${USAGE_GATE_5H:-90} =~ $LIMIT_RE ]]; then LIMIT_5H=${BASH_REMATCH[1]}
+else MISTYPED="$MISTYPED USAGE_GATE_5H is not a whole number from 0 to 999999999, so the gate uses ${LIMIT_5H}%."; fi
+if [[ ${USAGE_GATE_7D:-90} =~ $LIMIT_RE ]]; then LIMIT_7D=${BASH_REMATCH[1]}
+else MISTYPED="$MISTYPED USAGE_GATE_7D is not a whole number from 0 to 999999999, so the gate uses ${LIMIT_7D}%."; fi
 OVERRIDE_MAX=18000   # the length of a 5-hour window
 OFF_SECS=86400
 
@@ -135,7 +144,7 @@ if [ "$SESSION" != none ]; then
 fi
 
 # Nothing below needs JSON escaping.
-WHY="USAGE GATE:${OVER}${UNDER}"
+WHY="USAGE GATE:${OVER}${UNDER}${MISTYPED}"
 HOW="To go on in this session for up to $(( OVERRIDE_MAX / 3600 )) hours, the user starts a message with OVERRIDE. To turn the gate off in every session for $(( OFF_SECS / 3600 )) hours, the user runs: ! touch ~/.claude/usage-gate/off"
 
 if [ "$EVENT" = tool ]; then
