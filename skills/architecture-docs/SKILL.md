@@ -178,8 +178,8 @@ change that alters no answer needs no docs edit.
 - **Built:** a change that lands part of the design updates those drawings and
   texts in the same change, checked against the code as it leaves it, in the
   present tense and in the ordinary colours, without the change marks and the
-  steps. Once the pages show the whole design, delete the plan, unless the team
-  keeps finished ones.
+  steps. Once the pages show the whole design and nobody has a step of the plan left
+  to do, delete the plan, unless the team keeps finished ones.
 
 In an unattended run, don't stop to ask: write from what you have.
 
