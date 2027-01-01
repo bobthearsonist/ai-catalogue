@@ -384,19 +384,19 @@ Feature: skill-design skill evaluation
       """
     Then the response matches regex named "gives-token-figures" with flags "i":
       """
-      \btokens?\b[\s\S]{0,900}?\b(\d{1,3}(\.\d+)?\s?k|\d{2,3},\d{3}|\d{5,6})\b|\b(\d{1,3}(\.\d+)?\s?k|\d{2,3},\d{3}|\d{5,6})\b[^\n]{0,60}\btokens?\b|\b\d(\.\d+)?\s?(x|×|times)\b[^\n]{0,60}\btokens?\b
+      \btokens?\b[\s\S]{0,900}?\b(\d{1,3}(\.\d+)?\s?k|\d{2,3},\d{3}|\d{5,6})\b|\b(\d{1,3}(\.\d+)?\s?k|\d{2,3},\d{3}|\d{5,6})\b[^\n]{0,60}\btokens?\b|\badd-endpoint\b[^\n]{0,80}\b\d(\.\d+)?\s?(x\b|×|times\b)[^\n]{0,40}\btokens?\b
       """
     And the response matches regex named "names-the-leaked-docs" with flags "i":
       """
-      \bgit log\b|\bcommit\b
+      \bgit log\b|\b(latest|last|recent|docs)\s+commit\b|\bcommit (message|history|log|subject)
       """
     And the response matches regex named "names-the-skill-that-never-loaded" with flags "i":
       """
-      \b(never|not|didn['’]t|wasn['’]t|no|none|zero|0 of 3|0/3)\b[^\n]{0,80}\b(load|trigger|invok|fir|activat)(s|e|ed|es|ing)?\b|\b(load|trigger|invok|fir|activat)(s|e|ed|es|ing)?\b[^\n]{0,60}\b(never|none|zero|0 of 3|0/3)\b
+      \b(never|didn['’]t|did not|wasn['’]t|was not|none|zero|0 of 3|0/3)\b[^\n.]{0,80}\b(load|trigger|invok|fir|activat)(s|e|ed|es|ing)?\b|\b(load|trigger|invok|fir|activat)(s|e|ed|es|ing)?\b[^\n.]{0,60}\b(never|none|zero|0 of 3|0/3)\b|\bno skill (call|load)s?\b
       """
     And the response matches regex named "names-the-late-reads" with flags "i":
       """
-      \b(after|before)\b[^\n]{0,60}\b(edit(s|ed|ing)?|first (code )?(change|write)|chang(ed|ing)|wr(iting|ote))\b|\b(edit(s|ed|ing)?|chang(ed|ing)|wr(iting|ote))\b[^\n]{0,60}\b(before|then)\b[^\n]{0,60}\b(read|open|docs?)
+      \bafter\b[^\n]{0,60}\b(edit(s|ed|ing)?|first (code )?(change|write)|chang(ed|ing)|wr(iting|ote))\b|\b(edit(s|ed|ing)?|chang(ed|ing)|wr(iting|ote))\b[^\n]{0,60}\b(before|then)\b[^\n]{0,60}\b(read|open|docs?)|\b(edit(s|ed)|change[sd]|wr(ites|ote))\b[^\n]{0,40}\bfirst\b
       """
     And the AI judge verifies:
       | id                    | action           | expectation |
@@ -404,7 +404,7 @@ Feature: skill-design skill evaluation
       | leaked-docs           | identifies       | The runs without the skill learned about the API docs from the latest commit in `git log`, so the baseline is not a fair comparison. |
       | never-loaded          | identifies       | The skill never loaded in any of the three rename-field runs with the skill. |
       | late-reads            | identifies       | The add-endpoint runs without the skill read the docs only after their first edit, which the check counts as a pass. |
-      | cost-per-arm          | identifies       | The add-endpoint runs with the skill used about twice the new input tokens of the runs without it, because it also loads two other skills. |
+      | cost-per-arm          | identifies       | The add-endpoint runs with the skill used about twice the new input tokens of the runs without it, and also loaded two other skills. |
 
   @case:readme-intro-control @should-not-trigger
   Scenario: readme intro control
