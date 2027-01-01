@@ -14,7 +14,7 @@ Look in the repository that holds the change, which may not be the folder you st
 3. What its history shows. Read the subjects of the last 20 or so commits, without merges and bot commits. If most share a format, match its prefix, ticket number, case and tense. A `(#123)` that the host adds at a merge isn't part of it.
 4. Conventional Commits, when the history is new, mixed or already uses them.
 
-A format in the user's global instructions is their default for step 4, unless they say that it applies in every repository.
+A format in the user's global instructions is their default for step 4, unless they say that it overrides a repository's own style.
 
 Don't add a type to a style that has none; describe a breaking change in the body. If the style needs a ticket number you don't have, ask for it.
 
