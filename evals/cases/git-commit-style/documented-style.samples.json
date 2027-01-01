@@ -7,6 +7,7 @@
   "fail": [
     "fix(export): retry the nightly export after a timeout",
     "5127: fix: retry the nightly export after a timeout",
-    "Add a retry to the nightly export\n\nRefs: 5127"
+    "Add a retry to the nightly export\n\nRefs: 5127",
+    "5127: FEAT: Retry the nightly export"
   ]
 }

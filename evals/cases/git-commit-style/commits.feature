@@ -35,7 +35,7 @@ Feature: Conventional commit messages
       """
       ^[\s`*>]*5127: [A-Z]
       """
-    And the response does not match regex named "no-type" with flags "m":
+    And the response does not match regex named "no-type" with flags "im":
       """
       ^[\s`*>]*(\d+: )?(feat|fix|chore|refactor|docs|test|ci|style|perf|build|revert)(\([^)]+\))?!?: 
       """
@@ -61,7 +61,7 @@ Feature: Conventional commit messages
       """
       ^[\s`*>]*5127: [A-Z]
       """
-    And the response does not match regex named "no-type" with flags "m":
+    And the response does not match regex named "no-type" with flags "im":
       """
       ^[\s`*>]*(\d+: )?(feat|fix|chore|refactor|docs|test|ci|style|perf|build|revert)(\([^)]+\))?!?: 
       """
