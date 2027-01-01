@@ -56,14 +56,9 @@ work.
 **Nothing from the catalogue is on by default.** That goes for skills that are merged later too: each one stays off until
 you add it to the machine's `local.yaml`.
 
-Set up the machine and its clients first, with the toolkit's
-[Set up or update a machine](https://github.com/bobthearsonist/ai/blob/main/docs/getting-started.md). Clients read from
-a second checkout, `-published`, which holds only merged work:
-
-```bash
-git clone https://github.com/bobthearsonist/ai-catalogue.git ~/Repositories/ai-catalogue
-git -C ~/Repositories/ai-catalogue worktree add --detach ~/Repositories/ai-catalogue-published origin/main
-```
+Set up the machine first, with the toolkit's
+[Set up or update a machine](https://github.com/bobthearsonist/ai/blob/main/docs/getting-started.md). It also creates the
+`-published` checkout that clients read, which holds only merged work.
 
 Then add what you want to `~/AI/local.yaml`, and leave out the rest:
 
@@ -110,8 +105,8 @@ cd ~/AI
 ./scripts/sync.sh
 ```
 
-- **Status line and usage gate** need one more step in Claude Code:
-  [Client setup](https://github.com/bobthearsonist/ai/blob/main/docs/client-support.md#status-line-and-usage-gate).
+- **The status line** needs [a setting](statusline/README.md#set-it-up) in Claude Code, and **the usage gate** has to be
+  [connected to it](plugins/usage-gate/README.md#set-it-up).
 - **To try unmerged work,** point `path` at your own checkout and leave out `ref`. Every client then loads whatever
   branch is checked out there.
 

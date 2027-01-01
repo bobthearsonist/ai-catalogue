@@ -40,16 +40,6 @@ You need [`jq`](https://jqlang.org/) and Bash, which on Windows comes with Git.
 
 ## With the usage gate
 
-The [`usage-gate`](../plugins/usage-gate/README.md) plugin has to be the status line itself, because
-that is how it learns your usage. Its script then runs the command in
-`~/.claude/usage-gate/my-statusline.sh`, so both work together:
-
-1. Put this line in `~/.claude/usage-gate/my-statusline.sh`:
-
-   ```bash
-   bash ~/.claude/statusline.sh
-   ```
-
-2. In `settings.json`, set the command to `bash ~/.claude/usage-gate/statusline.sh`.
-
-If this status line is already set up, `/usage-gate:usage-gate` makes both changes for you.
+The [`usage-gate`](../plugins/usage-gate/README.md) plugin has to be the status line itself, because that is how it learns
+your usage. It then runs this one, so you see no difference. Set this status line up first, and then
+[connect the gate](../plugins/usage-gate/README.md#set-it-up).

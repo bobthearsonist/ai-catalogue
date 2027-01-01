@@ -36,7 +36,14 @@ graph TB
    ```
 
    With the `ai` toolkit, [add it to `local.yaml`](../../README.md#use-it-with-the-toolkit) instead.
-2. Run `/usage-gate:usage-gate` and ask it to connect your status line.
+2. If you want a status line of your own, such as [this one](../../statusline/README.md), set it up first. Then run
+   `/usage-gate:usage-gate` and ask it to connect the gate. Your status line looks the same as before.
+3. After the next reply, check in a terminal that it works. This sets the limit to 0% for one message, which must be
+   stopped with `USAGE GATE`:
+
+   ```bash
+   USAGE_GATE_5H=0 claude -p "hi"
+   ```
 
 Step 2 is needed because Claude Code tells only the status line how much you have used. Until it
 is connected, the plugin says so at the start of each session.
