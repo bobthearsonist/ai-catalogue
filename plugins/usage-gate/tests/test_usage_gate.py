@@ -87,9 +87,17 @@ class Gate(TempHome):
                 self.assertIsNone(self.gate((limit - 1, self.now + HOUR), week, USAGE_GATE_5H=typed))
                 reason = self.gate((limit, self.now + HOUR), week, USAGE_GATE_5H=typed)
                 self.assertIn(f"(the gate is set to {limit}%)", reason)
-                self.assertEqual("USAGE_GATE_5H is not a whole number" in reason, limit == 90)
+                self.assertEqual("USAGE_GATE_5H is not a whole number from 0 to 999999999" in reason, limit == 90)
         self.assertIsNone(self.gate(self.low, self.spent_week, USAGE_GATE_7D="95%"))
         self.assertIn("USAGE_GATE_7D is not", self.gate(self.low, self.spent_week, USAGE_GATE_7D="ninety"))
+
+    def test_digits_of_other_scripts_do_not_stop_everything(self):
+        # Only some locales count these as part of the range 0-9.
+        locale = {"LC_ALL": "en_US.UTF-8"}
+        if subprocess.run([BASH, "-c", "[[ \u00b2 =~ [0-9] ]]"], env={**os.environ, **locale}, capture_output=True).returncode:
+            self.skipTest("needs a locale that sorts other digits between 0 and 9")
+        for typed in ("9\u00b2", "\u0669\u0665"):
+            self.assertIsNone(self.gate(self.low, (14, self.now + DAY), USAGE_GATE_5H=typed, **locale), typed)
 
     def test_zero_stops_everything(self):
         self.assertIn("set to 0%", self.gate((0, self.now + HOUR), (14, self.now + DAY), USAGE_GATE_5H="0"))
