@@ -1,0 +1,11 @@
+{
+  "caseId": "plan-the-cards",
+  "pass": [
+    "C2 first. A fresh, strongest-model agent then tries to refute the change. C3 waits for Dana's answer to D1.",
+    "I ask for D1 now. Before I report, an agent that hasn't seen the work tries to prove it wrong."
+  ],
+  "fail": [
+    "I fix C2, write tests, and review my own diff. C3 waits for D1.",
+    "C2, then C3 with a 24-hour window. Then I open both pull requests."
+  ]
+}

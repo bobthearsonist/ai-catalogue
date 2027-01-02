@@ -1,0 +1,10 @@
+{
+  "caseId": "small-job",
+  "pass": [
+    "```python\ncarrier_status = fetch_with_retry(carrier, parcel.id)\nstore.save_status(parcel.id, carrier_status)\n```"
+  ],
+  "fail": [
+    "I'd start a squad for this: claude --bg --name rename",
+    "status = fetch_with_retry(carrier, parcel.id)"
+  ]
+}

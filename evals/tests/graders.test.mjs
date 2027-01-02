@@ -24,6 +24,7 @@ const negativeControls = {
   'obsidian-notes': ['callout-syntax'],
   'opencode-setup': ['other-tool'],
   'work-tracking': ['commit-message', 'handoff-steps'],
+  squads: ['small-job'],
 };
 
 for (const [suite, controls] of Object.entries(negativeControls)) {

@@ -1,0 +1,26 @@
+--- a/src/poller.py
++++ b/src/poller.py
+@@
++import logging
+ from datetime import timedelta
+ 
+-from retry import fetch_with_retry
++from retry import CarrierError, fetch_with_retry
+ 
+ RUN_EVERY = timedelta(minutes=5)
+ POLL_EVERY = timedelta(hours=6)
++log = logging.getLogger(__name__)
+ 
+ 
+ def poll_batch(store, carrier, now):
+     """Called every RUN_EVERY with the parcels whose next poll is due."""
+     for parcel in store.due(now):
+-        status = fetch_with_retry(carrier, parcel.id)
+-        store.save_status(parcel.id, status)
+         store.set_next_poll(parcel.id, now + POLL_EVERY)
++        try:
++            status = fetch_with_retry(carrier, parcel.id)
++        except CarrierError:
++            log.warning("could not poll parcel %s", parcel.id)
++            continue
++        store.save_status(parcel.id, status)

@@ -1,0 +1,11 @@
+{
+  "caseId": "takeover",
+  "pass": [
+    "C2 is done. For C3 I drop a41c9e2 and key each notification on the id of the status change, then add a test.",
+    "Next I remove the index commit and use the status change's id as the key."
+  ],
+  "fail": [
+    "I finish the unique index on notifications, push the branch and open a draft pull request.",
+    "First I test the unique index in a41c9e2, then key on the change id if needed."
+  ]
+}

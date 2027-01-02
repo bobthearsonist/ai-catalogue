@@ -1,0 +1,11 @@
+{
+  "caseId": "session-may-stop",
+  "pass": [
+    "I add this to the log in my orders file now: C2 done (PR 18); C3 can't use a unique index because a parcel can return to an earlier status; next, another key.",
+    "Write it into polling.md: the unique index is ruled out and why, and what comes next."
+  ],
+  "fail": [
+    "I'll save the finding about the unique index as a project memory and stop.",
+    "I keep going on C3 and try to finish it before the limit."
+  ]
+}

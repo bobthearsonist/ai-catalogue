@@ -1,0 +1,6 @@
+tests/test_poller.py::test_saves_status_of_every_parcel PASSED
+tests/test_poller.py::test_bad_parcel_does_not_stop_the_run PASSED
+tests/test_poller.py::test_bad_parcel_is_logged PASSED
+tests/test_retry.py::test_gives_up_after_five_attempts PASSED
+
+4 passed in 0.31s
