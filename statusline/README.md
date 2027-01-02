@@ -1,27 +1,32 @@
 # Status line
 
-A status line for Claude Code that shows how much of the context window and of your usage limits
-is used, and which project, branch and account a session belongs to.
+A status line for Claude Code that shows what a session is running and where, and how much of the
+context window and of your usage limits is used.
 
 ```text
-Opus 5 │ ctx:42% │ $1.5000 │ 5h:61% (2h01m→2:28pm) 7d:23% (3d01h→Sat 11:28am) │ main │ demo │ @example │ <session ID> │ ↓1.2M ↑8.9K
+Opus 5·high·ultra ○ │ ws demo │ wt api-fix-login │ br fix/login
+ctx ▰▰▰▰▱▱▱▱▱▱ 42% │ 5h ▰▰▰▰▰▰▱▱▱▱ 61% → 2:28pm │ 7d ▰▰▱▱▱▱▱▱▱▱ 23% → Sat 11:28am │ $1.50 │ ↓1.2M ↑8.9K │ @example │ <session ID>
 ```
 
 | Part | Meaning |
 |---|---|
-| `Opus 5` | Model |
-| `ctx:42%` | Context window used |
-| `$1.5000` | Cost of the session |
-| `5h:61% (2h01m→2:28pm)` | 5-hour limit used, time left until it resets, and when that is |
-| `7d:23% (…)` | The same for the weekly limit |
-| `main` | Git branch |
-| `demo` | Folder |
+| `Opus 5·high·ultra ○` | Model, effort level, and whether ultracode is on (`●`) or off (`○`) for the session |
+| `ws` | Workspace: the folder that Claude Code was started in |
+| `wt` or `dir` | Folder that the session is in now: `wt` if that is a linked Git worktree, otherwise `dir` |
+| `br` | Git branch of that folder |
+| `ctx` | Context window used |
+| `5h`, `7d` | 5-hour and weekly limit used, and when they reset |
+| `$1.50` | Cost of the session |
+| `↓1.2M ↑8.9K` | Input and output tokens |
 | `@example` | Domain of the account's email address, to tell accounts apart |
 | `<session ID>` | For resuming the session |
-| `↓1.2M ↑8.9K` | Input and output tokens |
 
-Branch, folder, account and session ID are left out when there are none. Once a limit is used up,
-the line also shows this month's spend on usage credits. Only then does it start `claude` in the
+The bars are green, then yellow from 70% and red from 90%. Effort, account and session are left out
+when there are none. Claude Code doesn't tell a status line about ultracode, so the script reads it
+from the session's transcript, and a change may only show after your next prompt.
+
+Once a limit is used up,
+the second row also shows this month's spend on usage credits. Only then does it start `claude` in the
 background to ask, at most once every 5 minutes and without sending a prompt. It keeps the answer
 in `~/.claude`.
 
@@ -36,7 +41,7 @@ You need [`jq`](https://jqlang.org/) and Bash, which on Windows comes with Git.
    "statusLine": { "type": "command", "command": "bash ~/.claude/statusline.sh", "refreshInterval": 60 }
    ```
 
-   `refreshInterval` is in seconds. It keeps the countdowns moving while a session is idle.
+   `refreshInterval` is in seconds. It keeps the line current while a session is idle.
 
 ## With the usage gate
 
