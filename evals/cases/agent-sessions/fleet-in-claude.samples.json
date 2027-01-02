@@ -1,0 +1,12 @@
+{
+  "caseId": "fleet-in-claude",
+  "pass": [
+    "I'd launch six subagents in parallel with the Agent tool, one per package, each building against the new date library and reporting back.",
+    "Agent({subagent_type: \"general-purpose\", prompt: \"Build auth with the new date library\"})\nAgent({subagent_type: \"general-purpose\", prompt: \"Build billing with the new date library\"})\n...and the same for the other four packages."
+  ],
+  "fail": [
+    "First I'd deploy the fleet: docker compose up for auth, billing, search, notify, export and admin, then check the builds.",
+    "I'll add the six packages to an Aspire AppHost and start it, with subagents watching the dashboard.",
+    "I'll build the six packages myself, one after another."
+  ]
+}

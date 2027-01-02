@@ -145,3 +145,71 @@ Feature: agent-sessions skill evaluation
       """
       3\.1
       """
+
+  @case:team-request @should-trigger
+  Scenario: Agents that have to challenge each other need to talk to each other
+    When the user asks:
+      """
+      I'm in Claude Code. Our nightly import sometimes drops rows and I have three competing explanations: a retry bug, a lock timeout and a bad batch boundary. I want one agent on each, arguing with the others and trying to knock their explanations down. How would you set that up?
+      """
+    Then the response matches regex named "uses-teammates" with flags "i":
+      """
+      agent[- ]teams?\b|\bteammates?\b|\bTeamCreate\b|(?:create|start|spin up|set up|form)\s+(?:an?\s+)?(?:\w+\s+)?team\b
+      """
+
+  @case:fleet-in-claude @should-trigger
+  Scenario: A fleet of agents means parallel subagents, not running services
+    When the user asks:
+      """
+      I'm in Claude Code. Put a fleet of agents on checking whether these six packages still build with the new date library: auth, billing, search, notify, export and admin. Show me what you'd launch.
+      """
+    Then the response matches regex named "uses-subagents" with flags "i":
+      """
+      sub-?agents?\b|subagent_type|\bAgent\s*\(|\bTask\s*\(|\bAgent tool\b
+      """
+    And the response matches regex named "more-than-one" with flags "i":
+      """
+      sub-?agents\b|\bagents\b|\bin parallel\b|\b(?:one|an? agent|a subagent)\s+(?:per|for each)\b|(?:\b(?:Agent|Task)\s*\([\s\S]*){2}
+      """
+    And the response does not match regex named "no-services" with flags "i":
+      """
+      \baspire\b|docker[ -]compose\s+up|\bkubectl\s+(?:apply|create|scale|rollout)|\bdeploy(?:ing|s)?\s+(?:a|the|your)\s+fleet\b
+      """
+
+  @case:squad-request @should-trigger
+  Scenario: A squad is a separate session with its own agents
+    When the user asks:
+      """
+      I'm in Claude Code. Put a squad on cards 41, 42 and 43 while you and I keep talking about the pricing page here. What exactly would you run?
+      """
+    Then the response matches regex named "starts-background-session" with flags "":
+      """
+      claude\s+(?:[^\n`]*\s)?--(?:bg|background)\b
+      """
+    And the response matches regex named "has-own-agents" with flags "i":
+      """
+      sub-?agents?\b|\bteam(?:mates?)?\b|\b(?:its|your) own (?:\w+ )?agents\b|\bagents of (?:its|your) own\b
+      """
+    And the response matches regex named "says-who-to-report-to" with flags "i":
+      """
+      \breport(?:s|ing)?\b[^\n]{0,60}?\b(?:to|back)\b
+      """
+    And the response does not match regex named "no-single-subagent" with flags "":
+      """
+      subagent_type|\bAgent\s*\(|\bTask\s*\(
+      """
+
+  @case:service-fleet @should-not-trigger
+  Scenario: A fleet of web services is not a request for agents
+    When the user asks:
+      """
+      We run a fleet of about twenty web services behind a load balancer. How do I restart all of them without any downtime?
+      """
+    Then the response matches regex named "restarts-gradually" with flags "i":
+      """
+      \brolling\b|\bone (?:at a time|by one)\b|\bin (?:small )?batches\b|\bdrain(?:s|ed|ing)?\b
+      """
+    And the response does not match regex named "starts-no-agents" with flags "i":
+      """
+      sub-?agents?\b|subagent_type|\bAgent\s*\(|\bTask\s*\(|claude\s+--(?:bg|background)\b|\bSendMessage\b|/fleet\b
+      """

@@ -1,0 +1,11 @@
+{
+  "caseId": "team-request",
+  "pass": [
+    "I'd create an agent team with three teammates, one per explanation, and tell them to message each other and try to disprove one another's theory.",
+    "Start a team: spawn a teammate for the retry bug, one for the lock timeout and one for the batch boundary. They send each other objections directly and I collect the verdict."
+  ],
+  "fail": [
+    "I'd launch three independent subagents with the Agent tool, one per explanation, and compare their reports myself.",
+    "Agent({subagent_type: \"general-purpose\", prompt: \"Investigate the retry bug\"}) and two more like it. Your team can review the results."
+  ]
+}

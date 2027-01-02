@@ -7,7 +7,7 @@ skills, agents, and co-located synthetic evals.
 
 | Component | Type | Description |
 | --- | --- | --- |
-| `agent-sessions` | Skill | Routes work to other agent sessions: peer messages, new independent sessions, forks, subagents and handoffs. |
+| `agent-sessions` | Skill | Routes work to other agent sessions: peer messages, new independent sessions, forks, subagents and handoffs, and defines orchestrator, squad, team and agent fleet. |
 | `ai-session-recovery` | Skill | Tells which AI coding sessions are done or still open, and how to resume them after a crash. |
 | `architecture-docs` | Skill | Architecture docs that lead with three drawings: context, containers and the main flow, as C4 and arc42 define them. |
 | `clean-code` | Skill | Behaviour-preserving cleanup of comments and identifier names, with synthetic offline evals. |

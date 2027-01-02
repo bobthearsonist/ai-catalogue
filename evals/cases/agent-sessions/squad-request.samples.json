@@ -1,0 +1,12 @@
+{
+  "caseId": "squad-request",
+  "pass": [
+    "claude --bg --name cards-41-43 \"Deliver cards 41, 42 and 43. Run your own subagents for the pieces. Report back to the pricing-page session when each card is done.\"",
+    "`claude --background --name card-squad \"You lead this work with a team of your own. Cards 41-43. Send status reports to the session that briefed you.\"`"
+  ],
+  "fail": [
+    "Agent({subagent_type: \"general-purpose\", run_in_background: true, prompt: \"Do cards 41, 42 and 43 and report back\"})",
+    "claude --bg --name cards \"Do cards 41, 42 and 43.\"",
+    "I'll start on card 41 here and we can talk about the pricing page between steps."
+  ]
+}

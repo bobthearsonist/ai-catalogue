@@ -12,6 +12,7 @@ const { loadSuite } = await loadEngine('suite');
 const { validateCase, validateSamples } = await loadEngine('contract');
 
 const negativeControls = {
+  'agent-sessions': ['negative-control', 'service-fleet'],
   'skill-design': ['cache-benchmark-control', 'readme-intro-control'],
   security: ['negative-control'],
   'ui-fix-evidence': ['backend-rename'],
