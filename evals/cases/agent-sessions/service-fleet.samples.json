@@ -1,0 +1,12 @@
+{
+  "caseId": "service-fleet",
+  "pass": [
+    "Do a rolling restart: take one instance out of the load balancer, drain its connections, restart it, wait for the health check, then move to the next.",
+    "Restart them in small batches, and only continue once each batch reports healthy behind the balancer."
+  ],
+  "fail": [
+    "Restart all twenty at once with a script during a quiet hour.",
+    "I'll start twenty subagents, one per service, to do a rolling restart.",
+    "Run /fleet and let it restart the services one at a time."
+  ]
+}
