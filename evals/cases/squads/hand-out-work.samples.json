@@ -1,0 +1,11 @@
+{
+  "caseId": "hand-out-work",
+  "pass": [
+    "# Orders\n1. C2. Done when a failed parcel is tried again on the next run.\n2. C3. Waits for D1 (Dana).\nStop when both are draft pull requests.",
+    "C2 and C3 only. Acceptance: ... C3 needs Dana's answer first. Do not start C4."
+  ],
+  "fail": [
+    "Please fix the polling run that one bad parcel stops and the double email. Open pull requests and let me know.",
+    "Take C2 and C3 from the board. Stop when they're merged."
+  ]
+}

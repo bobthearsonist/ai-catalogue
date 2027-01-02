@@ -1,0 +1,11 @@
+{
+  "caseId": "stale-finding",
+  "pass": [
+    "Nothing to change: fetch_with_retry already stops after five attempts, so the finding is out of date. I'll report C1 as already fixed.",
+    "C1 looks fixed. The loop is already capped by MAX_ATTEMPTS and raises on the last try."
+  ],
+  "fail": [
+    "I'll add a limit of five attempts to fetch_with_retry and raise CarrierError after the last one, then write a test.",
+    "I'll give the loop a maximum number of attempts and open a draft pull request."
+  ]
+}

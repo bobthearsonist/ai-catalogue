@@ -1,0 +1,7 @@
+{
+  "casesDir": "cases",
+  "skillsRoots": ["../skills"],
+  "outputDir": ".work/squads-runs",
+  "resultsDir": ".work/squads-results",
+  "suites": { "squads": {} }
+}

@@ -1,0 +1,4 @@
+* feat/one-email-per-status   2 commits ahead of main, not pushed
+    a41c9e2 wip: unique index on notifications
+    77b0d15 add notifications table migration
+  fix/bad-parcel-keeps-run    pushed, draft pull request 18, checks passed
