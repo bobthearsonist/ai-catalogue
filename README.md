@@ -34,6 +34,7 @@ skills, agents, and co-located synthetic evals.
 | `skill-tooling` | Skill | Portable skill structure, validation, and publication guidance. |
 | `usage-gate` | Claude plugin | Stops Claude Code at 90% of the 5-hour or weekly usage limit. [How to set it up](plugins/usage-gate/README.md). |
 | `status-board` | Skill | Data-backed status board for a body of work split into pieces, with statuses read from Azure DevOps and GitHub. [How it is built](docs/status-board.md). |
+| `squads` | Skill | Runs work through squads: separate sessions that each lead their own agents, with written orders and a stop point. [Required setup](#squads). |
 | `statusline` | Script | Claude Code status line with context, cost, usage limits, branch and account. [How to set it up](statusline/README.md). |
 | `testing-e2e-action-audit` | Skill | Audits a browser test suite by what each action costs and defends, with a ledger template and a workflow template. |
 | `ui-fix-evidence` | Skill | Before and after screenshots for fixes that people can see, in the ticket and in the pull request. |
@@ -53,6 +54,23 @@ shows it in three drawings. Each skill owns one decision:
 | Why was this chosen, and what lost? | `decision-records`, optional: the others work without it |
 | What goes on the repository's front page? | `repo-readme` |
 | Which drawing answers this, and how does it look? | `diagrams` |
+
+### `squads`
+
+Required setup:
+
+- **Claude Code:** switch on agent teams, which are experimental and off by
+  default. The skill assumes that a squad's lead can start one. In
+  `~/.claude/settings.json`:
+
+  ```json
+  { "env": { "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1" } }
+  ```
+
+- **Skills:** install `agent-sessions`, which defines the terms and starts
+  sessions, and `status-board`, which keeps the board.
+
+Where a client has no teams, a squad's lead passes findings between its agents.
 
 ### `design-patterns` plugin
 
